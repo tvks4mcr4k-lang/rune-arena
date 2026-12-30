@@ -49,6 +49,7 @@ const ICON_PATHS = {
   chain: '<circle cx="8" cy="8" r="3.2"/><circle cx="16" cy="8" r="3.2"/><circle cx="8" cy="16" r="3.2"/><circle cx="16" cy="16" r="3.2"/><path d="M11.2 8h1.6M8 11.2v1.6M16 11.2v1.6M11.2 16h1.6"/>',
   ironArmor: '<path d="M7 4h10l1.5 5L17 20H7L5.5 9z"/><path d="M12 4v16M7.5 9.5h9M8 14.5h8"/>',
   evolve: '<path d="M12 21v-8"/><path d="M12 13C12 9.5 9.5 7 5.5 7c0 4 2.5 6 6.5 6z"/><path d="M12 10.5c0-3.5 2.5-6 6.5-6 0 4-2.5 6-6.5 6z"/>',
+  devolve: '<path d="M12 21c0-4.5-.8-7.5-3.5-9.5"/><path d="M8.5 11.5C5.5 10.5 3.7 12 3.2 15c3 .6 5.2-.8 5.3-3.5z"/><path d="M10.8 15.2c2.8-.8 4.8.4 5.4 3.3-3 .8-5.2-.5-5.4-3.3z"/><path d="M18.5 3.5v6M15.8 7l2.7 2.7L21.2 7"/>',
   omniscient: '<ellipse cx="12" cy="4.2" rx="6.2" ry="2.1"/><path d="M2.5 14.5S6 8.8 12 8.8s9.5 5.7 9.5 5.7S18 20.2 12 20.2 2.5 14.5 2.5 14.5z"/><circle cx="12" cy="14.5" r="3"/><circle cx="12" cy="14.5" r="1" fill="currentColor" stroke="none"/>',
   rune: '<path d="M12 3l6 9-6 9-6-9z"/><path d="M12 8v8M9 11l3-1.5 3 1.5"/>',
   grab: '<path d="M8 12V6.5a1.8 1.8 0 0 1 3.6 0V11M11.6 10V4.8a1.8 1.8 0 0 1 3.6 0V11M15.2 10.5V6.8a1.8 1.8 0 0 1 3.6 0V14a7 7 0 0 1-7 7h-.6a7 7 0 0 1-5.6-2.8L3.4 14a1.9 1.9 0 0 1 3-2.3L8 13.5"/>',
@@ -82,7 +83,7 @@ const CARD_ICON = {
   a01: 'shield', a02: 'bigShield', a03: 'cloth', a04: 'leather',
   a05: 'mirror', a06: 'chain', a07: 'ironArmor',
   h01: 'flask', h02: 'heart', h03: 'rain',
-  m01: 'poison', m02: 'snow', m03: 'cleanse', m04: 'barrier', m05: 'ambush', m06: 'evolve',
+  m01: 'poison', m02: 'snow', m03: 'cleanse', m04: 'barrier', m05: 'ambush', m06: 'evolve', m07: 'devolve',
   x01: 'omniscient',
 };
 function cardIconName(c) { return CARD_ICON[c.id] || 'sparkles'; }
@@ -120,6 +121,7 @@ const CATALOG = [
     ['m04', '結界', '自分か味方に障壁6（攻撃1発を最大6まで肩代わりして壊れる）。'],
     ['m05', '不意打ち', '敵1人を不意打ち状態にする（15秒間、その相手への攻撃が0.8秒で着弾）。'],
     ['m06', '進化', '自分の最大HP+10、現在HPも10回復。重ねがけ可。'],
+    ['m07', '退化', '敵1人の最大HP-10（現在HPが新しい最大HPを超えていたらそこまで下がる。下限10・重ねがけ可・浄化では戻らない）。'],
   ]],
 ];
 
@@ -507,6 +509,8 @@ function isEnemy(p) {
 function selectedCard() { return snap ? snap.myHand.find(c => c && c.uid === selectedCardUid) || null : null; }
 function validTarget(card, p) {
   if (!p.alive) return false;
+  // 退化は最大HPの下限（10）に達した相手には使えない
+  if (card.effect === 'devolve') return isEnemy(p) && p.maxHp > 10;
   if (card.target === 'enemy') return isEnemy(p);
   if (card.target === 'ally') return !isEnemy(p);
   if (card.target === 'self') return p.id === snap.myId;
@@ -901,7 +905,9 @@ function playerPanel(p, compact, narrow) {
   if (targetable) badge = `<span class="tap-hint">${card.target === 'enemy' ? 'タップで攻撃' : 'タップで使う'}</span>`;
   else if (locked) badge = '<span class="lock-badge">狙い中</span>';
   else if (dim) {
-    const reason = p.id === snap.myId ? '自分' : isEnemy(p) ? '敵・使えない' : '味方・攻撃できない';
+    const reason = p.id === snap.myId ? '自分'
+      : card.effect === 'devolve' && isEnemy(p) ? '最大HP下限'
+      : isEnemy(p) ? '敵・使えない' : '味方・攻撃できない';
     badge = `<span class="dim-badge">${reason}</span>`;
   }
   // 予告帯は最寄りの1件だけにし、残りは帯内の「他N件」にまとめる（高さを一定に保つ）
@@ -1022,7 +1028,7 @@ function renderBattle() {
       `${esc(locked.name)} を狙い中${gaugeWait ? `・${gaugeWait}` : ''}`,
       locked.id === snap.myId || !isEnemy(locked)
         ? '回復・浄化・結界・進化カードをタップで、そのまま使えます。'
-        : '攻撃・毒・凍結・不意打ちカードをタップで、そのまま使えます。',
+        : '攻撃・毒・凍結・不意打ち・退化カードをタップで、そのまま使えます。',
       '<button class="mini-btn" id="btn-unlock" type="button">解除</button>');
     $('btn-unlock').onclick = () => { lockedTargetId = null; render(); };
   } else if (m && m.frozen) {

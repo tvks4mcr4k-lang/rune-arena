@@ -52,7 +52,7 @@ async function main() {
     check('バトル配置は敵→選択行→手札',
       top.text.indexOf('id="enemies"') < top.text.indexOf('id="selection-status"') &&
       top.text.indexOf('id="selection-status"') < top.text.indexOf('id="hand"'));
-    check('アセット参照がv16', top.text.includes('/style.css?v=16') && top.text.includes('/app.js?v=16'));
+    check('アセット参照がv17', top.text.includes('/style.css?v=17') && top.text.includes('/app.js?v=17'));
     check('遊び方の数値が新しい', top.text.includes('約9秒') && top.text.includes('約4.5秒後に着弾') &&
       top.text.includes('初期HP') && top.text.includes('50') && top.text.includes('不意打ち') &&
       top.text.includes('ランダムマッチ') && !top.text.includes('7.5秒') && !top.text.includes('9.5秒'));
@@ -70,9 +70,9 @@ async function main() {
     check('sw.js 200', sw.status === 200);
     check('sw.js Content-Type javascript', /javascript/.test(sw.headers.get('content-type') || ''));
     check('sw.js は /api/ をキャッシュしない', sw.text.includes("startsWith('/api/')"));
-    check('sw.js バージョン付きキャッシュ', sw.text.includes("rune-arena-v16") && sw.text.includes('?v=16'));
+    check('sw.js バージョン付きキャッシュ', sw.text.includes("rune-arena-v17") && sw.text.includes('?v=17'));
 
-    const appJs = await req('GET', '/app.js?v=16');
+    const appJs = await req('GET', '/app.js?v=17');
     check('カード一覧に不意打ちと新数値', appJs.text.includes('不意打ち') && appJs.text.includes('障壁6') &&
       appJs.text.includes('4秒止める') && !appJs.text.includes('障壁10') && !appJs.text.includes('6秒止める'));
     check('遊び方に結界1発破壊の説明', top.text.includes('1発で壊れます'));
@@ -80,9 +80,9 @@ async function main() {
     const catalogText = appJs.text.slice(appJs.text.indexOf('const CATALOG'), appJs.text.indexOf('];', appJs.text.indexOf('const CATALOG')));
     check('カード一覧に隠しカードが載っていない', catalogText.length > 0 && !catalogText.includes('x01') && !catalogText.includes('全知全能'));
     check('カード一覧の結界説明が1発破壊', catalogText.includes('1発を最大6まで肩代わりして壊れる'));
-    check('カード一覧に新カード全種と24種表記',
-      ['短剣','槍','弓','鎌','大剣','布の服','革鎧','鏡の盾','鎖帷子','鉄鎧','進化'].every(n => catalogText.includes(n)) &&
-      top.text.includes('全24種'));
+    check('カード一覧に新カード全種と25種表記',
+      ['短剣','槍','弓','鎌','大剣','布の服','革鎧','鏡の盾','鎖帷子','鉄鎧','進化','退化'].every(n => catalogText.includes(n)) &&
+      top.text.includes('全25種'));
     check('ホームにランダムマッチとチャットUI',
       top.text.includes('id="btn-match"') && top.text.includes('id="chat-panel"') && top.text.includes('id="chat-input"'));
 
@@ -105,9 +105,9 @@ async function main() {
     check('許可リスト外のアイコンは弾かれる',
       badIcon.json.snapshot.players.find(p => p.id === badIcon.json.playerId).icon === null);
     check('手札10枚', cpu.json.snapshot.myHand.length === 10);
-    const POOL24 = ['w01','w02','w03','w04','w05','w06','w07','w08','a01','a02','a03','a04','a05','a06','a07','h01','h02','h03','m01','m02','m03','m04','m05','m06'];
+    const POOL25 = ['w01','w02','w03','w04','w05','w06','w07','w08','a01','a02','a03','a04','a05','a06','a07','h01','h02','h03','m01','m02','m03','m04','m05','m06','m07'];
     // 隠しカード（x01）は0.05%で混ざり得るため許容する
-    check('手札は24種＋隠しのみ', cpu.json.snapshot.myHand.every(c => POOL24.includes(c.id) || c.id === 'x01'));
+    check('手札は25種＋隠しのみ', cpu.json.snapshot.myHand.every(c => POOL25.includes(c.id) || c.id === 'x01'));
     check('初期HP・最大HPは50', cpu.json.snapshot.players.every(p => p.hp === 50 && p.maxHp === 50));
     check('カードに属性フィールドが無い', cpu.json.snapshot.myHand.every(c => !('element' in c)));
     check('プレイヤーに火傷・強化が無い',
@@ -312,11 +312,11 @@ async function main() {
     check('カテゴリ比 武器35/防具30/回復15/奇跡20',
       byType.weapon === 350 && byType.armor === 300 && byType.heal === 150 && byType.miracle === 200,
       JSON.stringify(byType));
-    check('奇跡6種がほぼ等しい出現率',
-      eng.CARDS.filter(c => c.type === 'miracle').length === 6 &&
-      eng.CARDS.filter(c => c.type === 'miracle').every(c => c.weight === 33 || c.weight === 34));
-    check('カード総数は24種＋隠し1種',
-      eng.CARDS.filter(c => !c.hidden).length === 24 && eng.CARDS.filter(c => c.hidden).length === 1 &&
+    check('奇跡7種がほぼ等しい出現率',
+      eng.CARDS.filter(c => c.type === 'miracle').length === 7 &&
+      eng.CARDS.filter(c => c.type === 'miracle').every(c => c.weight === 28 || c.weight === 29));
+    check('カード総数は25種＋隠し1種',
+      eng.CARDS.filter(c => !c.hidden).length === 25 && eng.CARDS.filter(c => c.hidden).length === 1 &&
       eng.CARDS.filter(c => c.type === 'weapon').length === 8 &&
       eng.CARDS.filter(c => c.type === 'armor').length === 7);
 
@@ -380,7 +380,7 @@ async function main() {
       (() => { const c = eng.CARDS.find(x => x.id === 'x01'); return c && c.hidden === true && c.power === 90 && c.powerLabel === '90%' && c.weight === 0 && c.desc.includes('現在HPの90%'); })());
     check('唯一神20秒・間隔ペナルティ12秒・確率0.05%',
       eng.GOD_MS === 20000 && eng.GOD_GAUGE_MS === 12000 && eng.OMNISCIENT_CHANCE === 0.0005);
-    // 抽選ロジック: 0.05%未満で隠し、それ以外は従来24種のウェイト抽選
+    // 抽選ロジック: 0.05%未満で隠し、それ以外は従来25種のウェイト抽選
     const origRandom = Math.random;
     let seq = [0.0004];
     Math.random = () => (seq.length ? seq.shift() : 0.5);
@@ -388,7 +388,7 @@ async function main() {
     seq = [0.0006, 0];
     check('抽選: 0.06%の目では通常カード', eng.drawCardDef().id === 'w04');
     seq = [0.0005, 0.999];
-    check('抽選: ちょうど0.05%は通常側（末尾の奇跡）', eng.drawCardDef().id === 'm06');
+    check('抽選: ちょうど0.05%は通常側（末尾の奇跡）', eng.drawCardDef().id === 'm07');
     Math.random = origRandom;
     let godDraws = 0;
     const DRAWS = 200000;
@@ -631,6 +631,73 @@ async function main() {
     const healCard = give(pG, 'h02');
     eng.playCard(g3, pG, healCard.uid, pG.id, U + 37000);
     check('回復は新しい最大HPまで', pG.hp === 68);
+    // 退化: 最大HP-10・現在HPも新しい最大HPまで・重ねがけ・下限10・浄化で戻らない
+    reset3(pG); reset3(pH); pH.hp = 30;
+    ready(pG, U + 38000);
+    const dev1 = give(pG, 'm07');
+    check('退化を使える', eng.playCard(g3, pG, dev1.uid, pH.id, U + 38000) === null);
+    check('退化: 30/50→30/40（現在HPはそのまま）', pH.hp === 30 && pH.maxHp === 40);
+    pH.hp = 40;
+    ready(pG, U + 39000);
+    const dev2 = give(pG, 'm07');
+    eng.playCard(g3, pG, dev2.uid, pH.id, U + 39000);
+    check('退化: 40/40→30/30（現在HPも下がる）', pH.hp === 30 && pH.maxHp === 30);
+    reset3(pH);
+    ready(pG, U + 39500);
+    eng.playCard(g3, pG, give(pG, 'm07').uid, pH.id, U + 39500);
+    check('退化: 50/50→40/40', pH.hp === 40 && pH.maxHp === 40);
+    // 進化した相手にも効く（70/70→60/60）
+    pH.hp = 70; pH.maxHp = 70;
+    ready(pG, U + 40000);
+    eng.playCard(g3, pG, give(pG, 'm07').uid, pH.id, U + 40000);
+    check('退化: 進化後70/70→60/60', pH.hp === 60 && pH.maxHp === 60);
+    // 重ねがけで下限10まで
+    for (let i = 0; i < 5; i++) {
+      ready(pG, U + 41000 + i * 1000);
+      eng.playCard(g3, pG, give(pG, 'm07').uid, pH.id, U + 41000 + i * 1000);
+    }
+    check('退化は重ねがけ可・下限10', pH.hp === 10 && pH.maxHp === 10 && eng.MIN_MAX_HP === 10);
+    // 下限に達した相手には使えず、カードもゲージも消費しない
+    ready(pG, U + 47000);
+    const devFloor = give(pG, 'm07');
+    const devErr = eng.playCard(g3, pG, devFloor.uid, pH.id, U + 47000);
+    check('下限の相手には使えない（消費なし）',
+      typeof devErr === 'string' && pG.hand[0] && pG.hand[0].uid === devFloor.uid && pG.gaugeMs >= eng.GAUGE_MS);
+    // 浄化では戻らない
+    ready(pH, U + 48000);
+    eng.playCard(g3, pH, give(pH, 'm03').uid, pH.id, U + 48000);
+    check('退化は浄化で戻らない', pH.maxHp === 10);
+    // 自分・味方には使えない
+    ready(pG, U + 49000);
+    const devSelf = give(pG, 'm07');
+    check('退化は自分に使えない', typeof eng.playCard(g3, pG, devSelf.uid, pG.id, U + 49000) === 'string' && pG.maxHp === 50);
+    const gTeam = eng.createGame('team');
+    const pT1 = eng.makePlayer('T1', false, 0);
+    const pT2 = eng.makePlayer('T2', false, 0);
+    const pT3 = eng.makePlayer('T3', false, 1);
+    const pT4 = eng.makePlayer('T4', false, 1);
+    gTeam.players.push(pT1, pT2, pT3, pT4); gTeam.hostId = pT1.id;
+    eng.startBattle(gTeam);
+    ready(pT1, U + 50000);
+    const devAlly = give(pT1, 'm07');
+    check('退化は味方に使えない',
+      typeof eng.playCard(gTeam, pT1, devAlly.uid, pT2.id, U + 50000) === 'string' && pT2.maxHp === 50);
+    // CPUは最大HPの高い相手（進化した相手）に退化を使う
+    const gCpuDev = eng.createGame('solo');
+    const cpuDev = eng.makePlayer('CPUテスト', true, null);
+    const foeLow = eng.makePlayer('低', false, null);
+    const foeHigh = eng.makePlayer('高', false, null);
+    gCpuDev.players.push(cpuDev, foeLow, foeHigh); gCpuDev.hostId = cpuDev.id;
+    eng.startBattle(gCpuDev);
+    foeHigh.hp = 70; foeHigh.maxHp = 70;
+    cpuDev.hand = cpuDev.hand.map(() => null);
+    cpuDev.hand[0] = { uid: uidSeq++, defId: 'm07' };
+    ready(cpuDev, U + 51000);
+    cpuDev.cpuReadyAt = U + 51000;
+    const origRandomDev = Math.random;
+    Math.random = () => 0.1;
+    try { eng.cpuAct(gCpuDev, cpuDev, U + 51000); } finally { Math.random = origRandomDev; }
+    check('CPUは最大HPの高い相手に退化を使う', foeHigh.maxHp === 60 && foeHigh.hp === 60 && foeLow.maxHp === 50);
     eng.startBattle(g3);
     check('再戦で最大HP50に戻る', g3.players.every(p => p.maxHp === 50 && p.hp === 50));
 

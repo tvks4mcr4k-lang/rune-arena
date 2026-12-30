@@ -20,6 +20,7 @@ const GOD_MS = 20000;           // 隠しバフ「唯一神」の持続時間（
 const GOD_GAUGE_MS = 12000;     // 全知全能使用後の行動間隔（次の1ターンだけ。その後は通常に戻る）
 const OMNISCIENT_CHANCE = 0.0005; // 隠しカード「全知全能」を引く確率（1枚ごとに0.05%）
 const MAX_HP = 50;
+const MIN_MAX_HP = 10;          // 「退化」で下げられる最大HPの下限
 const HAND_SIZE = 10;
 const MAX_PLAYERS = 8;
 const GAME_TTL_MS = 2 * 60 * 60 * 1000;
@@ -58,13 +59,14 @@ const CARDS = [
   { id: 'h01', name: '回復薬',   type: 'heal',   power: 10, weight: 90, icon: '🧪', keyword: '回復10',     target: 'ally',       desc: '自分か味方を10回復。' },
   { id: 'h02', name: '大回復',   type: 'heal',   power: 18, weight: 30, icon: '❤️', keyword: '回復18',     target: 'ally',       desc: '自分か味方を18回復。' },
   { id: 'h03', name: '恵みの雨', type: 'heal',   power: 7,  weight: 30, icon: '🌧️', keyword: '全体回復',   target: 'allAllies',  effect: 'healAll', desc: '自分と味方全員を7回復。' },
-  // 奇跡 6（合計200=20%を6種でほぼ等分）
-  { id: 'm01', name: '毒',       type: 'miracle', power: 0, weight: 33, icon: '☠️', keyword: '継続2',         target: 'enemy',      effect: 'poison', desc: '敵1人を毒状態にする（5秒ごとに2ダメージ）。' },
-  { id: 'm02', name: '凍結',     type: 'miracle', power: 0, weight: 33, icon: '🧊', keyword: 'ゲージ停止', target: 'enemy',      effect: 'freeze', desc: '敵1人の行動ゲージを4秒止める。' },
-  { id: 'm03', name: '浄化',     type: 'miracle', power: 0, weight: 33, icon: '🕊️', keyword: '状態異常',   target: 'ally',       effect: 'cleanse', desc: '自分か味方の状態異常をすべて治す。' },
-  { id: 'm04', name: '結界',     type: 'miracle', power: 6, weight: 33, icon: '🔮', keyword: '障壁6',     target: 'ally',       effect: 'shield', desc: '自分か味方に障壁6（攻撃1発を最大6まで肩代わりして壊れる）。' },
-  { id: 'm05', name: '不意打ち', type: 'miracle', power: 0, weight: 34, icon: '⚡', keyword: '着弾0.8秒',  target: 'enemy',      effect: 'ambush', desc: '敵1人を不意打ち状態にする（15秒間、その相手への攻撃が0.8秒で着弾）。' },
-  { id: 'm06', name: '進化',     type: 'miracle', power: 10, weight: 34, icon: '🧬', keyword: '最大HP+10', target: 'self',       effect: 'evolve', desc: '自分の最大HP+10、現在HPも10回復。重ねがけ可。' },
+  // 奇跡 7（合計200=20%を7種でほぼ等分）
+  { id: 'm01', name: '毒',       type: 'miracle', power: 0, weight: 29, icon: '☠️', keyword: '継続2',         target: 'enemy',      effect: 'poison', desc: '敵1人を毒状態にする（5秒ごとに2ダメージ）。' },
+  { id: 'm02', name: '凍結',     type: 'miracle', power: 0, weight: 29, icon: '🧊', keyword: 'ゲージ停止', target: 'enemy',      effect: 'freeze', desc: '敵1人の行動ゲージを4秒止める。' },
+  { id: 'm03', name: '浄化',     type: 'miracle', power: 0, weight: 29, icon: '🕊️', keyword: '状態異常',   target: 'ally',       effect: 'cleanse', desc: '自分か味方の状態異常をすべて治す。' },
+  { id: 'm04', name: '結界',     type: 'miracle', power: 6, weight: 29, icon: '🔮', keyword: '障壁6',     target: 'ally',       effect: 'shield', desc: '自分か味方に障壁6（攻撃1発を最大6まで肩代わりして壊れる）。' },
+  { id: 'm05', name: '不意打ち', type: 'miracle', power: 0, weight: 28, icon: '⚡', keyword: '着弾0.8秒',  target: 'enemy',      effect: 'ambush', desc: '敵1人を不意打ち状態にする（15秒間、その相手への攻撃が0.8秒で着弾）。' },
+  { id: 'm06', name: '進化',     type: 'miracle', power: 10, weight: 28, icon: '🧬', keyword: '最大HP+10', target: 'self',       effect: 'evolve', desc: '自分の最大HP+10、現在HPも10回復。重ねがけ可。' },
+  { id: 'm07', name: '退化',     type: 'miracle', power: 10, powerLabel: '-10', weight: 28, icon: '🥀', keyword: '最大HP低下', target: 'enemy',    effect: 'devolve', desc: '敵1人の最大HP-10（現在HPが新しい最大HPを超えていたらそこまで下がる。下限10・重ねがけ可・浄化では戻らない）。' },
   // 隠しカード（カード一覧・遊び方には載せない。抽選はウェイトではなく0.05%の独立判定）
   { id: 'x01', name: '全知全能', type: 'god', power: 90, powerLabel: '90%', weight: 0, icon: '👁️', keyword: '防御不能', target: 'enemy', effect: 'omniscient', hidden: true,
     desc: '敵1人の現在HPの90%を削る（即時・防御不能・防具も結界も無視。残りHPは現在HPの10%・切り上げで、単独では倒せない）。自分は20秒間「唯一神」となり全ての攻撃を無効化するが、代償として次の1ターンだけ行動間隔が12秒になる。' },
@@ -74,8 +76,8 @@ const TOTAL_WEIGHT = CARDS.reduce((sum, c) => sum + c.weight, 0);
 
 let uidSeq = 1;
 function drawCardDef() {
-  // 隠しカードは1枚ごとに0.05%の独立判定。外れた場合は従来24種のウェイト比のまま引く
-  // （24種の出現比は全体の99.95%に収まる形でほぼ維持される）
+  // 隠しカードは1枚ごとに0.05%の独立判定。外れた場合は従来25種のウェイト比のまま引く
+  // （25種の出現比は全体の99.95%に収まる形でほぼ維持される）
   if (Math.random() < OMNISCIENT_CHANCE) return CARD_BY_ID.get('x01');
   let r = Math.random() * TOTAL_WEIGHT;
   let def = CARDS[CARDS.length - 2]; // ウェイト0の隠しカードには落ちない
@@ -383,6 +385,8 @@ function playCard(game, player, cardUid, targetId, now) {
     if (!target || !target.alive) return '対象を選んでください';
     if (def.target === 'enemy' && !isEnemy(game, player, target)) return '味方は対象にできません';
     if (def.target === 'ally' && isEnemy(game, player, target)) return '敵は対象にできません';
+    // 退化は最大HPの下限（10）に達した相手には使えない（カードもゲージも消費しない）
+    if (def.effect === 'devolve' && (target.maxHp || MAX_HP) <= MIN_MAX_HP) return 'これ以上最大HPを下げられません';
   }
 
   player.hand[idx] = null; // 使ったスロットだけ空にする（補充は同じ位置）
@@ -409,6 +413,12 @@ function playCard(game, player, cardUid, targetId, now) {
         player.maxHp = (player.maxHp || MAX_HP) + def.power;
         player.hp = Math.min(player.maxHp, player.hp + def.power);
         pushEvent(game, 'heal', player.id, def.power, `進化！最大HP${player.maxHp}`);
+        break;
+      case 'devolve':
+        // 進化と対になる恒久変化（浄化では戻らない）。現在HPは新しい最大HPまで下がる
+        target.maxHp = Math.max(MIN_MAX_HP, (target.maxHp || MAX_HP) - def.power);
+        target.hp = Math.min(target.hp, target.maxHp);
+        pushEvent(game, 'status', target.id, def.power, `退化！最大HP${target.maxHp}`);
         break;
     }
   } else if (def.type === 'god') {
@@ -508,6 +518,15 @@ function cpuAct(game, cpu, now) {
   if (afflicted && cleanses.length && Math.random() < 0.8) {
     playCard(game, cpu, cleanses[0].c.uid, afflicted.id, now); return;
   }
+  // 退化は最大HPの高い相手（進化した相手）ほど有効。下限に達した相手には使わない
+  const devolves = hand.filter(x => x.def.effect === 'devolve');
+  if (devolves.length && Math.random() < 0.7) {
+    const candidates = enemies.filter(e => (e.maxHp || MAX_HP) > MIN_MAX_HP);
+    if (candidates.length) {
+      const target = candidates.sort((a, b) => (b.maxHp || MAX_HP) - (a.maxHp || MAX_HP) || b.hp - a.hp)[0];
+      playCard(game, cpu, devolves[0].c.uid, target.id, now); return;
+    }
+  }
   // 2) 全体攻撃（敵が複数）
   const aoe = hand.filter(x => x.def.target === 'allEnemies');
   if (aoe.length && enemies.length >= 2 && enemies.some(e => e.godUntil <= now) && Math.random() < 0.8) {
@@ -549,8 +568,8 @@ function cpuAct(game, cpu, now) {
     }
     if (bestPair) { playCard(game, cpu, bestPair.w.c.uid, bestPair.e.id, now); return; }
   }
-  // 5) 回復・結界など使えるもの（温存中の全知全能はここで使わない）
-  const misc = hand.filter(x => x.def.type !== 'armor' && x.def.type !== 'god');
+  // 5) 回復・結界など使えるもの（温存中の全知全能と、対象を選ぶ退化はここで使わない）
+  const misc = hand.filter(x => x.def.type !== 'armor' && x.def.type !== 'god' && x.def.effect !== 'devolve');
   if (misc.length) {
     const m = pick(misc);
     const target = m.def.target === 'ally' ? cpu.id : m.def.target === 'enemy' ? enemies[0].id : null; // self/全体は対象なし
@@ -1106,7 +1125,7 @@ if (require.main === module) {
 // テスト用（npm test のユニット検証から使う）
 module.exports = {
   CARDS, GAUGE_MS, IMPACT_MS, FREEZE_MS, AMBUSH_MS, AMBUSH_IMPACT_MS,
-  GOD_MS, GOD_GAUGE_MS, OMNISCIENT_CHANCE, MAX_HP,
+  GOD_MS, GOD_GAUGE_MS, OMNISCIENT_CHANCE, MAX_HP, MIN_MAX_HP,
   CHAT_MAX_LEN, CHAT_HISTORY, CHAT_INTERVAL_MS, CHAT_STAMPS, MATCH_SIZE,
   get MATCH_WAIT_MS() { return MATCH_WAIT_MS; },
   setMatchWaitMs(ms) { MATCH_WAIT_MS = ms; },
