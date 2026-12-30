@@ -11,8 +11,11 @@ const crypto = require('crypto');
 const PORT = Number(process.env.PORT) || 3000;
 const PUBLIC_DIR = path.join(__dirname, 'public');
 
-const GAUGE_MS = 9500;          // 行動ゲージ満タンまで（全員一律）
-const IMPACT_MS = 3000;         // 攻撃の着弾カウントダウン
+const GAUGE_MS = 7500;          // 行動ゲージ満タンまで（全員一律）
+const IMPACT_MS = 4000;         // 攻撃の着弾カウントダウン
+const FREEZE_MS = 4000;         // 凍結でゲージが止まる時間
+const AMBUSH_MS = 15000;        // 不意打ち状態の持続時間
+const AMBUSH_IMPACT_MS = 800;   // 不意打ち状態の相手への攻撃の着弾時間
 const MAX_HP = 40;
 const HAND_SIZE = 10;
 const MAX_PLAYERS = 8;
@@ -35,11 +38,12 @@ const CARDS = [
   { id: 'h01', name: '回復薬',   type: 'heal',   power: 10, weight: 18, icon: '🧪', keyword: '回復10',     target: 'ally',       desc: '自分か味方を10回復。' },
   { id: 'h02', name: '大回復',   type: 'heal',   power: 18, weight: 6,  icon: '❤️', keyword: '回復18',     target: 'ally',       desc: '自分か味方を18回復。' },
   { id: 'h03', name: '恵みの雨', type: 'heal',   power: 7,  weight: 6,  icon: '🌧️', keyword: '全体回復',   target: 'allAllies',  effect: 'healAll', desc: '自分と味方全員を7回復。' },
-  // 奇跡 4
-  { id: 'm01', name: '毒',       type: 'miracle', power: 0, weight: 10, icon: '☠️', keyword: '継続2',         target: 'enemy',      effect: 'poison', desc: '敵1人を毒状態にする（5秒ごとに2ダメージ）。' },
-  { id: 'm02', name: '凍結',     type: 'miracle', power: 0, weight: 10, icon: '🧊', keyword: 'ゲージ停止', target: 'enemy',      effect: 'freeze', desc: '敵1人の行動ゲージを6秒止める。' },
-  { id: 'm03', name: '浄化',     type: 'miracle', power: 0, weight: 10, icon: '🕊️', keyword: '状態異常',   target: 'ally',       effect: 'cleanse', desc: '自分か味方の状態異常をすべて治す。' },
-  { id: 'm04', name: '結界',     type: 'miracle', power: 10, weight: 10, icon: '🔮', keyword: '障壁10',    target: 'ally',       effect: 'shield', desc: '自分か味方に障壁10（ダメージを肩代わり）。' },
+  // 奇跡 5（カテゴリ合計40=20%を5種で等分）
+  { id: 'm01', name: '毒',       type: 'miracle', power: 0, weight: 8, icon: '☠️', keyword: '継続2',         target: 'enemy',      effect: 'poison', desc: '敵1人を毒状態にする（5秒ごとに2ダメージ）。' },
+  { id: 'm02', name: '凍結',     type: 'miracle', power: 0, weight: 8, icon: '🧊', keyword: 'ゲージ停止', target: 'enemy',      effect: 'freeze', desc: '敵1人の行動ゲージを4秒止める。' },
+  { id: 'm03', name: '浄化',     type: 'miracle', power: 0, weight: 8, icon: '🕊️', keyword: '状態異常',   target: 'ally',       effect: 'cleanse', desc: '自分か味方の状態異常をすべて治す。' },
+  { id: 'm04', name: '結界',     type: 'miracle', power: 6, weight: 8, icon: '🔮', keyword: '障壁6',     target: 'ally',       effect: 'shield', desc: '自分か味方に障壁6（ダメージを肩代わり）。' },
+  { id: 'm05', name: '不意打ち', type: 'miracle', power: 0, weight: 8, icon: '⚡', keyword: '着弾0.8秒',  target: 'enemy',      effect: 'ambush', desc: '敵1人を不意打ち状態にする（15秒間、その相手への攻撃が0.8秒で着弾）。' },
 ];
 const CARD_BY_ID = new Map(CARDS.map(c => [c.id, c]));
 const TOTAL_WEIGHT = CARDS.reduce((sum, c) => sum + c.weight, 0);
@@ -107,7 +111,7 @@ function makePlayer(name, isCpu, team, icon, photo) {
     team: team == null ? null : team,
     hp: MAX_HP, alive: true, hand: Array(HAND_SIZE).fill(null), // 固定10スロット（空きはnull）
     gaugeMs: 0, gaugeUpdatedAt: Date.now(), frozenUntil: 0,
-    poisonUntil: 0, nextDotAt: 0,
+    poisonUntil: 0, nextDotAt: 0, ambushUntil: 0,
     shield: 0,
     cpuReadyAt: 0, cpuPlans: new Map(),
   };
@@ -173,9 +177,9 @@ function startBattle(game) {
   game.startedAt = now;
   for (const p of game.players) {
     p.hp = MAX_HP; p.alive = true; p.hand = drawHand();
-    p.gaugeMs = Math.floor(Math.random() * 6000);
+    p.gaugeMs = Math.floor(Math.random() * 4800);
     p.gaugeUpdatedAt = now; p.frozenUntil = 0;
-    p.poisonUntil = 0; p.shield = 0;
+    p.poisonUntil = 0; p.ambushUntil = 0; p.shield = 0;
     p.cpuReadyAt = 0; p.cpuPlans = new Map();
   }
   pushEvent(game, 'info', null, 0, 'バトル開始！');
@@ -228,11 +232,16 @@ function applyStatus(game, target, effect, now) {
   if (effect === 'poison') { target.poisonUntil = now + 20000; target.nextDotAt = now + 5000; pushEvent(game, 'status', target.id, 0, '毒！'); }
   if (effect === 'freeze') {
     settleGauge(target, now);
-    target.frozenUntil = Math.max(target.frozenUntil, now + 6000);
+    target.frozenUntil = Math.max(target.frozenUntil, now + FREEZE_MS);
     pushEvent(game, 'status', target.id, 0, '凍結！');
   }
+  if (effect === 'ambush') {
+    // 重ねがけは残り時間を15秒に更新するだけ（着弾はさらに短くならない）
+    target.ambushUntil = now + AMBUSH_MS;
+    pushEvent(game, 'status', target.id, 0, '不意打ち！');
+  }
 }
-function cleansePlayer(p) { p.poisonUntil = 0; p.frozenUntil = 0; p.gaugeUpdatedAt = Date.now(); }
+function cleansePlayer(p) { p.poisonUntil = 0; p.frozenUntil = 0; p.ambushUntil = 0; p.gaugeUpdatedAt = Date.now(); }
 function healPlayer(game, target, amount) {
   if (!target.alive) return;
   const healed = Math.min(MAX_HP - target.hp, amount);
@@ -241,10 +250,12 @@ function healPlayer(game, target, amount) {
 }
 
 function launchAttack(game, attacker, target, def, power, now) {
+  // 不意打ち状態の相手への攻撃は着弾が極端に速い（全体攻撃でも対象ごとに判定）
+  const fast = target.ambushUntil > now;
   const atk = {
     id: rid(), attackerId: attacker.id, targetId: target.id,
     cardName: def.name, icon: def.icon,
-    power, impactAt: now + IMPACT_MS,
+    power, impactAt: now + (fast ? AMBUSH_IMPACT_MS : IMPACT_MS), fast,
     defenses: [], // {playerId, cardName, reduction}
   };
   game.pending.push(atk);
@@ -324,7 +335,7 @@ function playCard(game, player, cardUid, targetId, now) {
     }
   } else if (def.type === 'miracle') {
     switch (def.effect) {
-      case 'poison': case 'freeze': applyStatus(game, target, def.effect, now); break;
+      case 'poison': case 'freeze': case 'ambush': applyStatus(game, target, def.effect, now); break;
       case 'cleanse': cleansePlayer(target); pushEvent(game, 'status', target.id, 0, '浄化'); break;
       case 'shield': target.shield += def.power; pushEvent(game, 'shield', target.id, def.power, `障壁+${def.power}`); break;
     }
@@ -338,6 +349,13 @@ function playCard(game, player, cardUid, targetId, now) {
 const CPU_NAMES = ['CPUアオ', 'CPUアカ', 'CPUミドリ', 'CPUキイロ', 'CPUムラサキ', 'CPUシロ', 'CPUクロ'];
 function planCpuDefense(cpu, atk, now) {
   // 完璧ではない：たまに防がない／遅れる
+  // 不意打ち等で着弾が速い攻撃は、反応が間に合わず防げないことが多い
+  const remainMs = atk.impactAt - now;
+  if (remainMs <= AMBUSH_IMPACT_MS + 200) {
+    const willDefend = Math.random() < 0.35;
+    cpu.cpuPlans.set(atk.id, { at: now + 250 + Math.random() * 900, willDefend });
+    return;
+  }
   const willDefend = Math.random() < 0.85;
   cpu.cpuPlans.set(atk.id, { at: now + 300 + Math.random() * 1900, willDefend });
 }
@@ -348,6 +366,7 @@ function cpuDefend(game, cpu, now) {
     if (now < plan.at) continue;
     cpu.cpuPlans.delete(atkId);
     if (!plan.willDefend || !cpu.alive) continue;
+    if (atk.impactAt - now < 150) continue; // 間に合わない攻撃に防具を無駄遣いしない
     // 重ねがけするが、途中で止めることもある（温存・判断ミス）
     let guard = 0;
     while (!defenseSummary(atk).fullyBlocked && guard++ < 4) {
@@ -383,7 +402,7 @@ function cpuAct(game, cpu, now) {
     const best = heals.sort((a, b) => b.def.power - a.def.power)[0];
     playCard(game, cpu, best.c.uid, hurt.id, now); return;
   }
-  const afflicted = allies.find(p => p.poisonUntil > now || p.frozenUntil > now);
+  const afflicted = allies.find(p => p.poisonUntil > now || p.frozenUntil > now || p.ambushUntil > now);
   const cleanses = hand.filter(x => x.def.effect === 'cleanse');
   if (afflicted && cleanses.length && Math.random() < 0.8) {
     playCard(game, cpu, cleanses[0].c.uid, afflicted.id, now); return;
@@ -393,18 +412,26 @@ function cpuAct(game, cpu, now) {
   if (aoe.length && enemies.length >= 2 && Math.random() < 0.8) {
     playCard(game, cpu, pick(aoe).c.uid, null, now); return;
   }
-  // 3) 凍結・毒などの妨害
-  const tricks = hand.filter(x => ['freeze', 'poison'].includes(x.def.effect));
+  // 3) 凍結・毒・不意打ちなどの妨害
+  const tricks = hand.filter(x => ['freeze', 'poison', 'ambush'].includes(x.def.effect));
   if (tricks.length && Math.random() < 0.35) {
     const t = pick(tricks);
-    const target = enemies.sort((a, b) => b.hp - a.hp)[0];
-    playCard(game, cpu, t.c.uid, target.id, now); return;
+    // 不意打ちは、まだ付いていない相手を優先する（全員に付いていれば他の手へ）
+    const candidates = t.def.effect === 'ambush'
+      ? enemies.filter(e => e.ambushUntil <= now)
+      : enemies;
+    if (candidates.length) {
+      const target = candidates.sort((a, b) => b.hp - a.hp)[0];
+      playCard(game, cpu, t.c.uid, target.id, now); return;
+    }
   }
   // 4) 武器で一番弱っている敵を攻撃
   const weapons = hand.filter(x => x.def.type === 'weapon');
   if (weapons.length) {
     const best = weapons.sort((a, b) => b.def.power - a.def.power)[0];
-    const target = enemies.sort((a, b) => a.hp - b.hp)[0];
+    // 不意打ち状態の相手は防御が間に合いにくいので優先して狙う
+    const target = enemies.sort((a, b) =>
+      ((b.ambushUntil > now) - (a.ambushUntil > now)) || (a.hp - b.hp))[0];
     playCard(game, cpu, best.c.uid, target.id, now); return;
   }
   // 5) 回復・結界など使えるもの
@@ -433,6 +460,7 @@ function publicPlayer(game, p, now) {
     gauge: Math.min(1, p.gaugeMs / GAUGE_MS),
     frozen: p.frozenUntil > now,
     poison: p.poisonUntil > now,
+    ambushUntil: p.ambushUntil > now ? p.ambushUntil : 0,
     shield: p.shield, handCount: handCards(p).length,
     isHost: game.hostId === p.id,
   };
@@ -452,7 +480,7 @@ function snapshot(game, me) {
         return {
           id: a.id, attackerId: a.attackerId, targetId: a.targetId,
           cardName: a.cardName, icon: a.icon, power: a.power,
-          impactAt: a.impactAt, reduction: s.reduction,
+          impactAt: a.impactAt, fast: !!a.fast, reduction: s.reduction,
           expected: s.expected, defenseCount: a.defenses.length,
         };
       }),
@@ -620,7 +648,7 @@ function handleAction(game, me, body) {
 }
 
 // ---------------------------------------------------------------- ゲームループ
-setInterval(() => {
+const gameLoop = setInterval(() => {
   const now = Date.now();
   for (const [code, game] of games) {
     if (now - game.updatedAt > GAME_TTL_MS && now - game.createdAt > GAME_TTL_MS) {
@@ -642,6 +670,7 @@ setInterval(() => {
     checkWin(game);
   }
 }, 200);
+if (gameLoop.unref) gameLoop.unref(); // サーバー起動中はlistenがプロセスを保持する
 
 // ---------------------------------------------------------------- HTTP
 const MIME = {
@@ -791,6 +820,14 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-server.listen(PORT, '0.0.0.0', () => {
-  console.log(`ルーンアリーナ listening on http://0.0.0.0:${PORT}`);
-});
+if (require.main === module) {
+  server.listen(PORT, '0.0.0.0', () => {
+    console.log(`ルーンアリーナ listening on http://0.0.0.0:${PORT}`);
+  });
+}
+
+// テスト用（npm test のユニット検証から使う）
+module.exports = {
+  CARDS, GAUGE_MS, IMPACT_MS, FREEZE_MS, AMBUSH_MS, AMBUSH_IMPACT_MS,
+  createGame, makePlayer, startBattle, playCard, applyStatus, cleansePlayer, snapshot,
+};

@@ -52,7 +52,9 @@ async function main() {
     check('バトル配置は敵→選択行→手札',
       top.text.indexOf('id="enemies"') < top.text.indexOf('id="selection-status"') &&
       top.text.indexOf('id="selection-status"') < top.text.indexOf('id="hand"'));
-    check('アセット参照がv12', top.text.includes('/style.css?v=12') && top.text.includes('/app.js?v=12'));
+    check('アセット参照がv13', top.text.includes('/style.css?v=13') && top.text.includes('/app.js?v=13'));
+    check('遊び方の数値が新しい', top.text.includes('約7.5秒') && top.text.includes('約4秒後に着弾') &&
+      top.text.includes('不意打ち') && !top.text.includes('9.5秒'));
 
     const man = await req('GET', '/manifest.webmanifest');
     check('manifest 200', man.status === 200);
@@ -67,7 +69,11 @@ async function main() {
     check('sw.js 200', sw.status === 200);
     check('sw.js Content-Type javascript', /javascript/.test(sw.headers.get('content-type') || ''));
     check('sw.js は /api/ をキャッシュしない', sw.text.includes("startsWith('/api/')"));
-    check('sw.js バージョン付きキャッシュ', sw.text.includes("rune-arena-v12") && sw.text.includes('?v=12'));
+    check('sw.js バージョン付きキャッシュ', sw.text.includes("rune-arena-v13") && sw.text.includes('?v=13'));
+
+    const appJs = await req('GET', '/app.js?v=13');
+    check('カード一覧に不意打ちと新数値', appJs.text.includes('不意打ち') && appJs.text.includes('障壁6') &&
+      appJs.text.includes('4秒止める') && !appJs.text.includes('障壁10') && !appJs.text.includes('6秒止める'));
 
     for (const icon of ['/icons/icon-192.png', '/icons/icon-512.png', '/icons/icon-maskable-512.png', '/icons/apple-touch-icon.png']) {
       const r = await fetch(BASE + icon);
@@ -88,8 +94,8 @@ async function main() {
     check('許可リスト外のアイコンは弾かれる',
       badIcon.json.snapshot.players.find(p => p.id === badIcon.json.playerId).icon === null);
     check('手札10枚', cpu.json.snapshot.myHand.length === 10);
-    const POOL12 = ['w01', 'w02', 'w03', 'a01', 'a02', 'h01', 'h02', 'h03', 'm01', 'm02', 'm03', 'm04'];
-    check('手札は新12種のみ', cpu.json.snapshot.myHand.every(c => POOL12.includes(c.id)));
+    const POOL13 = ['w01', 'w02', 'w03', 'a01', 'a02', 'h01', 'h02', 'h03', 'm01', 'm02', 'm03', 'm04', 'm05'];
+    check('手札は新13種のみ', cpu.json.snapshot.myHand.every(c => POOL13.includes(c.id)));
     check('カードに属性フィールドが無い', cpu.json.snapshot.myHand.every(c => !('element' in c)));
     check('プレイヤーに火傷・強化が無い',
       cpu.json.snapshot.players.every(pl => !('burn' in pl) && !('buff' in pl)));
@@ -191,8 +197,8 @@ async function main() {
     check('攻撃カード使用', atk.status === 200 && atk.json.snapshot.pending.length === 1);
     const pending = atk.json.snapshot.pending[0];
     check('迫る攻撃に属性・属性無効が無い', !('element' in pending) && !('nullified' in pending));
-    check('着弾まで約3秒', pending.impactAt - atk.json.snapshot.serverTime > 2000 &&
-      pending.impactAt - atk.json.snapshot.serverTime <= 3000);
+    check('着弾まで約4秒', pending.impactAt - atk.json.snapshot.serverTime > 3000 &&
+      pending.impactAt - atk.json.snapshot.serverTime <= 4000);
     check('手札が補充される', atk.json.snapshot.myHand.length === 10);
 
     // 防御を2枚重ねる
@@ -208,11 +214,79 @@ async function main() {
     check('予想ダメージが正しい', p2.expected === expected, `expected=${p2.expected} calc=${expected}`);
 
     // 着弾待ち
-    await sleep(3400);
+    await sleep(4400);
     const after = (await req('GET', `/api/state?code=${host.code}`, null, guest.token)).json.snapshot;
     const guestAfter = after.players.find(p => p.id === guest.id);
     check('着弾してダメージ反映', after.pending.length === 0 && guestAfter.hp === 40 - expected,
       `hp=${guestAfter.hp} expectedDmg=${expected}`);
+
+    console.log('[バランス・不意打ち（ユニット）]');
+    const eng = require('../server.js');
+    check('行動間隔7.5秒・着弾4秒', eng.GAUGE_MS === 7500 && eng.IMPACT_MS === 4000);
+    check('凍結4秒・結界は障壁6',
+      eng.FREEZE_MS === 4000 && eng.CARDS.find(c => c.id === 'm04').power === 6);
+    const byType = {};
+    for (const c of eng.CARDS) byType[c.type] = (byType[c.type] || 0) + c.weight;
+    check('カテゴリ比 武器35/防具30/回復15/奇跡20',
+      byType.weapon === 70 && byType.armor === 60 && byType.heal === 30 && byType.miracle === 40,
+      JSON.stringify(byType));
+    check('奇跡5種が等しい出現率',
+      eng.CARDS.filter(c => c.type === 'miracle').every(c => c.weight === 8));
+
+    // 3人戦を組み立てて手札とゲージを直接仕込む
+    const g = eng.createGame('solo');
+    const pA = eng.makePlayer('A', false, null);
+    const pB = eng.makePlayer('B', false, null);
+    const pC = eng.makePlayer('C', false, null);
+    g.players.push(pA, pB, pC); g.hostId = pA.id;
+    eng.startBattle(g);
+    let uidSeq = 900000;
+    const give = (p, defId) => { const card = { uid: uidSeq++, defId }; p.hand[0] = card; return card; };
+    const ready = (p, now) => { p.gaugeMs = eng.GAUGE_MS; p.gaugeUpdatedAt = now; p.frozenUntil = 0; };
+    const t0 = Date.now();
+
+    // 不意打ち付与 → 攻撃の着弾が0.8秒になる
+    ready(pA, t0);
+    const amb = give(pA, 'm05');
+    check('不意打ちを使える', eng.playCard(g, pA, amb.uid, pB.id, t0) === null);
+    check('不意打ちは15秒持続', Math.abs(pB.ambushUntil - (t0 + 15000)) < 50);
+    const snapAmb = eng.snapshot(g, pA);
+    check('スナップショットに不意打ち期限が入る',
+      snapAmb.players.find(p => p.id === pB.id).ambushUntil === pB.ambushUntil);
+    // 重ねがけは残り時間を更新するだけ
+    eng.applyStatus(g, pB, 'ambush', t0 + 10000);
+    check('重ねがけで残り時間が15秒に更新', pB.ambushUntil === t0 + 25000);
+    ready(pA, t0 + 10000);
+    const sword = give(pA, 'w01');
+    check('不意打ち相手への攻撃', eng.playCard(g, pA, sword.uid, pB.id, t0 + 10000) === null);
+    const fastAtk = g.pending.find(x => x.targetId === pB.id);
+    check('着弾が0.8秒に短縮', fastAtk && fastAtk.impactAt - (t0 + 10000) === 800 && fastAtk.fast === true,
+      fastAtk && String(fastAtk.impactAt - (t0 + 10000)));
+
+    // 全体攻撃（嵐）でも不意打ち対象だけ速い
+    g.pending = [];
+    ready(pA, t0 + 11000);
+    const storm = give(pA, 'w03');
+    check('全体攻撃を使える', eng.playCard(g, pA, storm.uid, null, t0 + 11000) === null);
+    const toB = g.pending.find(x => x.targetId === pB.id);
+    const toC = g.pending.find(x => x.targetId === pC.id);
+    check('嵐: 不意打ち対象は0.8秒・他は4秒',
+      toB && toC && toB.impactAt - (t0 + 11000) === 800 && toC.impactAt - (t0 + 11000) === 4000);
+
+    // 浄化で解除され、以降の攻撃は通常の4秒に戻る
+    ready(pB, t0 + 12000);
+    const cleanse = give(pB, 'm03');
+    check('浄化を使える', eng.playCard(g, pB, cleanse.uid, pB.id, t0 + 12000) === null);
+    check('浄化で不意打ち解除', pB.ambushUntil === 0);
+    g.pending = [];
+    ready(pA, t0 + 13000);
+    const sword2 = give(pA, 'w01');
+    eng.playCard(g, pA, sword2.uid, pB.id, t0 + 13000);
+    check('解除後の着弾は4秒', g.pending[0] && g.pending[0].impactAt - (t0 + 13000) === 4000);
+
+    // 凍結は4秒
+    eng.applyStatus(g, pC, 'freeze', t0 + 14000);
+    check('凍結は4秒停止', pC.frozenUntil === t0 + 18000);
 
     console.log(`\n結果: ${passed} passed, ${failed} failed`);
     if (failed > 0) { console.log(serverLog); process.exitCode = 1; }
