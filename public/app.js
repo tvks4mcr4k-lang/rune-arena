@@ -190,7 +190,7 @@ let chatSessionCode = null;
 let chatRenderedKey = '';
 let chatBubbleTimer = null;
 const CHAT_STAMPS = ['よろしく！', 'ありがとう', 'すごい！', 'ごめん', 'がんばろう', 'GG'];
-const GAUGE_MS_CLIENT = 9000; // 通常の行動間隔（全知全能使用後はプレイヤーごとに12000）
+const GAUGE_MS_CLIENT = 9000; // 通常の行動間隔（全知全能使用後の次の1ターンだけプレイヤーごとに12000）
 
 try { session = JSON.parse(localStorage.getItem('ra-session') || 'null'); } catch { session = null; }
 $('name-input').value = localStorage.getItem('ra-name') || '';
@@ -973,7 +973,7 @@ function renderBattle() {
     const estMy = estimatedGauge(m);
     const gText = !m.alive ? '脱落' : m.frozen ? '凍結中…' : estMy >= 1 ? '行動可能！' : `行動まで${gaugeRemainSec(m, estMy)}秒`;
     const intervalLabel = gaugeIntervalMs(m) > GAUGE_MS_CLIENT
-      ? `<span class="my-interval" title="全知全能の代償で行動間隔が延びています">間隔${gaugeIntervalMs(m) / 1000}秒</span>`
+      ? `<span class="my-interval" title="全知全能の代償で、この1ターンだけ行動間隔が延びています">間隔${gaugeIntervalMs(m) / 1000}秒</span>`
       : '';
     $('my-status').innerHTML = `<div class="my-status-row">
       ${icon('heart', 14)}<span class="my-hp">HP ${m.hp}/${m.maxHp}</span>
@@ -1045,7 +1045,7 @@ function renderBattle() {
     const usable = m && m.alive && (c.type === 'armor' ? hasIncoming : full);
     const isSel = selectedCardUid === c.uid;
     const powerHtml = c.power > 0
-      ? `<span class="power">${c.power}</span>`
+      ? `<span class="power">${esc(c.powerLabel || c.power)}</span>`
       : `<span class="power word">${ZERO_WORD[c.id] || c.keyword}</span>`;
     // バッジは最下段の専用行に出し、カテゴリ・名前を隠さない（行高は常時確保）
     const badgeHtml = isSel

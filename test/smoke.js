@@ -52,7 +52,7 @@ async function main() {
     check('バトル配置は敵→選択行→手札',
       top.text.indexOf('id="enemies"') < top.text.indexOf('id="selection-status"') &&
       top.text.indexOf('id="selection-status"') < top.text.indexOf('id="hand"'));
-    check('アセット参照がv15', top.text.includes('/style.css?v=15') && top.text.includes('/app.js?v=15'));
+    check('アセット参照がv16', top.text.includes('/style.css?v=16') && top.text.includes('/app.js?v=16'));
     check('遊び方の数値が新しい', top.text.includes('約9秒') && top.text.includes('約4.5秒後に着弾') &&
       top.text.includes('初期HP') && top.text.includes('50') && top.text.includes('不意打ち') &&
       top.text.includes('ランダムマッチ') && !top.text.includes('7.5秒') && !top.text.includes('9.5秒'));
@@ -70,9 +70,9 @@ async function main() {
     check('sw.js 200', sw.status === 200);
     check('sw.js Content-Type javascript', /javascript/.test(sw.headers.get('content-type') || ''));
     check('sw.js は /api/ をキャッシュしない', sw.text.includes("startsWith('/api/')"));
-    check('sw.js バージョン付きキャッシュ', sw.text.includes("rune-arena-v15") && sw.text.includes('?v=15'));
+    check('sw.js バージョン付きキャッシュ', sw.text.includes("rune-arena-v16") && sw.text.includes('?v=16'));
 
-    const appJs = await req('GET', '/app.js?v=15');
+    const appJs = await req('GET', '/app.js?v=16');
     check('カード一覧に不意打ちと新数値', appJs.text.includes('不意打ち') && appJs.text.includes('障壁6') &&
       appJs.text.includes('4秒止める') && !appJs.text.includes('障壁10') && !appJs.text.includes('6秒止める'));
     check('遊び方に結界1発破壊の説明', top.text.includes('1発で壊れます'));
@@ -376,8 +376,8 @@ async function main() {
     check('凍結は4秒停止', pC.frozenUntil === t0 + 18000);
 
     console.log('[隠しカード「全知全能」・唯一神・結界1発破壊（ユニット）]');
-    check('全知全能は隠し定義・威力35',
-      (() => { const c = eng.CARDS.find(x => x.id === 'x01'); return c && c.hidden === true && c.power === 35 && c.weight === 0; })());
+    check('全知全能は隠し定義・現在HPの90%（表示90%）',
+      (() => { const c = eng.CARDS.find(x => x.id === 'x01'); return c && c.hidden === true && c.power === 90 && c.powerLabel === '90%' && c.weight === 0 && c.desc.includes('現在HPの90%'); })());
     check('唯一神20秒・間隔ペナルティ12秒・確率0.05%',
       eng.GOD_MS === 20000 && eng.GOD_GAUGE_MS === 12000 && eng.OMNISCIENT_CHANCE === 0.0005);
     // 抽選ロジック: 0.05%未満で隠し、それ以外は従来24種のウェイト抽選
@@ -402,7 +402,7 @@ async function main() {
     g2.players.push(pD, pE, pF); g2.hostId = pD.id;
     eng.startBattle(g2);
     const T = Date.now();
-    const resetP = (p) => { p.hp = 50; p.maxHp = 50; p.alive = true; p.shield = 0; p.godUntil = 0; p.poisonUntil = 0; p.ambushUntil = 0; };
+    const resetP = (p) => { p.hp = 50; p.maxHp = 50; p.alive = true; p.shield = 0; p.godUntil = 0; p.poisonUntil = 0; p.ambushUntil = 0; p.gaugeIntervalMs = 9000; };
 
     // 結界: 攻撃1発で全て壊れる（吸収しきれても残らない）
     resetP(pE); pE.shield = 6;
@@ -416,16 +416,16 @@ async function main() {
     eng.applyDamage(g2, pE, 2, { now: T, source: 'poison' });
     check('毒は障壁を壊さずHPへ通る', pE.hp === 48 && pE.shield === 6);
 
-    // 全知全能: 即時・防御不能35（結界無視で障壁は壊れない）＋唯一神付与＋間隔12秒
+    // 全知全能: 即時・防御不能で現在HPの90%を削る（結界無視で障壁は壊れない）＋唯一神付与＋次の1ターンだけ間隔12秒
     resetP(pD); resetP(pE); pE.shield = 6;
     ready(pD, T);
     const godCard = give(pD, 'x01');
     const pendingBefore = g2.pending.length;
     check('全知全能を使える', eng.playCard(g2, pD, godCard.uid, pE.id, T) === null);
-    check('防御不能35が即時に入る（着弾待ちなし）', pE.hp === 15 && g2.pending.length === pendingBefore);
+    check('HP50→45ダメージで残り5が即時に入る（着弾待ちなし）', pE.hp === 5 && g2.pending.length === pendingBefore);
     check('全知全能は結界を無視し障壁を壊さない', pE.shield === 6);
     check('使用者に唯一神20秒', pD.godUntil === T + 20000);
-    check('使用後の行動間隔は12秒', pD.gaugeIntervalMs === 12000);
+    check('使用直後の行動間隔は12秒（次の1ターンだけ）', pD.gaugeIntervalMs === 12000);
     const snapGod = eng.snapshot(g2, pD);
     check('スナップショットに唯一神期限と間隔が入る',
       snapGod.players.find(p => p.id === pD.id).godUntil === pD.godUntil &&
@@ -435,12 +435,30 @@ async function main() {
     const snapGauge = eng.snapshot(g2, pD);
     const gaugeRatio = snapGauge.players.find(p => p.id === pD.id).gauge;
     check('ゲージ割合が12秒間隔基準', gaugeRatio > 0.49 && gaugeRatio < 0.52, `ratio=${gaugeRatio}`);
-    // 7.5秒では溜まらず、12秒で行動可能（唯一神が切れても間隔は戻らない）
+    // 次の1ターンだけ12秒: 9秒では溜まらず、12秒で行動可能。その行動で消費したら通常9秒に戻る
     pD.gaugeMs = 0; pD.gaugeUpdatedAt = T;
     check('間隔12秒: 通常間隔9秒でも行動不可', eng.gaugeReady(pD, T + 9000) === false);
     check('間隔12秒: 11.999秒でも行動不可', eng.gaugeReady(pD, T + 11999) === false);
     check('間隔12秒: 12秒で行動可能', eng.gaugeReady(pD, T + 12000) === true);
-    check('唯一神が切れても間隔は12秒のまま', pD.gaugeIntervalMs === 12000);
+    check('行動するまでは間隔12秒のまま（ラベル表示中）', pD.gaugeIntervalMs === 12000);
+    const swordAfterGod = give(pD, 'w01');
+    check('12秒ターンの行動を使える', eng.playCard(g2, pD, swordAfterGod.uid, pE.id, T + 12000) === null);
+    check('1ターン行動したら間隔は通常9秒に戻る', pD.gaugeIntervalMs === 9000);
+    g2.pending = [];
+    check('戻った後は8.999秒で行動不可', eng.gaugeReady(pD, T + 12000 + 8999) === false);
+    check('戻った後は9秒で行動可能', eng.gaugeReady(pD, T + 12000 + 9000) === true);
+
+    // ダメージ計算: HP35→31ダメージで残り4、HP1→0ダメージで残り1（単独では倒せない）
+    resetP(pE); pE.hp = 35; resetP(pF);
+    ready(pF, T + 22000);
+    const godCardHp35 = give(pF, 'x01');
+    check('HP35の相手にも全知全能を使える', eng.playCard(g2, pF, godCardHp35.uid, pE.id, T + 22000) === null);
+    check('HP35→31ダメージで残り4', pE.hp === 4 && pE.alive === true);
+    resetP(pE); pE.hp = 1; resetP(pD);
+    ready(pD, T + 23000);
+    const godCardHp1 = give(pD, 'x01');
+    check('HP1の相手にも全知全能を使える', eng.playCard(g2, pD, godCardHp1.uid, pE.id, T + 23000) === null);
+    check('HP1→0ダメージで残り1（倒せない）', pE.hp === 1 && pE.alive === true);
 
     // 唯一神中は通常攻撃・全体攻撃・毒・全知全能を全て無効化（障壁も減らない）
     resetP(pD); pD.shield = 6; pD.godUntil = Date.now() + 20000;
@@ -462,7 +480,7 @@ async function main() {
     pE.godUntil = Date.now() + 20000; pE.shield = 6;
     g2.pending = [];
     const T2 = Date.now();
-    ready(pD, T2); pD.gaugeMs = pD.gaugeIntervalMs; // 間隔12秒でも満タン状態にする
+    ready(pD, T2); pD.gaugeMs = pD.gaugeIntervalMs; // 間隔に関わらず満タン状態にする
     const storm2 = give(pD, 'w03');
     check('全体攻撃を使える（唯一神相手含む）', eng.playCard(g2, pD, storm2.uid, null, T2) === null);
     const snapPending = eng.snapshot(g2, pD).pending;
@@ -472,14 +490,14 @@ async function main() {
     check('全体攻撃: 唯一神は無効・障壁不変', pE.hp === 50 && pE.shield === 6);
     check('全体攻撃: 他の対象は通常ダメージ', pF.hp === 44);
 
-    // 唯一神 vs 全知全能: 35も無効化されるが、使用者への唯一神付与と間隔ペナルティは通常通り
+    // 唯一神 vs 全知全能: 90%ダメージも無効化されるが、使用者への唯一神付与と間隔ペナルティは通常通り
     resetP(pE); pE.godUntil = Date.now() + 20000; pE.shield = 6;
     resetP(pF);
     const T3 = Date.now();
     ready(pF, T3);
     const godCard2 = give(pF, 'x01');
     check('唯一神相手にも全知全能を使える', eng.playCard(g2, pF, godCard2.uid, pE.id, T3) === null);
-    check('唯一神が全知全能の35も無効化', pE.hp === 50 && pE.shield === 6);
+    check('唯一神が全知全能の90%ダメージも無効化', pE.hp === 50 && pE.shield === 6);
     check('使用者への唯一神付与は通常通り', pF.godUntil === T3 + 20000 && pF.gaugeIntervalMs === 12000);
 
     // 唯一神は20秒で切れる
@@ -493,6 +511,35 @@ async function main() {
     eng.startBattle(g2);
     check('再戦で行動間隔が9秒・HP50に戻る',
       g2.players.every(p => p.gaugeIntervalMs === 9000 && p.godUntil === 0 && p.hp === 50 && p.maxHp === 50));
+
+    // CPUの全知全能判断: HPが低い相手には温存し、HPが高い相手には使う
+    const gCpu = eng.createGame('solo', 'cpu');
+    const cpuP = eng.makePlayer('CPUテスト', true, null);
+    const foeP = eng.makePlayer('相手', false, null);
+    gCpu.players.push(cpuP, foeP); gCpu.hostId = foeP.id;
+    eng.startBattle(gCpu);
+    const setCpuHand = () => {
+      cpuP.hand = Array(10).fill(null);
+      cpuP.hand[0] = { uid: uidSeq++, defId: 'x01' };
+      cpuP.hand[1] = { uid: uidSeq++, defId: 'w01' };
+    };
+    const cpuTurn = (now) => {
+      cpuP.hp = 50; cpuP.maxHp = 50; cpuP.alive = true; cpuP.godUntil = 0;
+      cpuP.gaugeIntervalMs = 9000; cpuP.gaugeMs = 9000; cpuP.gaugeUpdatedAt = now;
+      cpuP.cpuReadyAt = now - 1; cpuP.frozenUntil = 0;
+      foeP.alive = true; foeP.godUntil = 0; foeP.ambushUntil = 0;
+      gCpu.pending = [];
+      setCpuHand();
+      eng.cpuAct(gCpu, cpuP, now);
+    };
+    foeP.hp = 8;
+    cpuTurn(Date.now());
+    check('CPU: HPが低い相手には全知全能を温存して武器を使う',
+      cpuP.hand.some(c => c && c.defId === 'x01') && gCpu.pending.length === 1 && foeP.hp === 8);
+    foeP.hp = 50;
+    cpuTurn(Date.now());
+    check('CPU: HPが高い相手には全知全能を使う（HP50→5）',
+      cpuP.godUntil > Date.now() && foeP.hp === 5);
 
 
     console.log('[新カード（ユニット）]');

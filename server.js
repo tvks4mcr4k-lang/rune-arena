@@ -17,7 +17,7 @@ const FREEZE_MS = 4000;         // 凍結でゲージが止まる時間
 const AMBUSH_MS = 15000;        // 不意打ち状態の持続時間
 const AMBUSH_IMPACT_MS = 800;   // 不意打ち状態の相手への攻撃の着弾時間
 const GOD_MS = 20000;           // 隠しバフ「唯一神」の持続時間（全ての攻撃を無効化）
-const GOD_GAUGE_MS = 12000;     // 全知全能使用後の行動間隔（その試合中ずっと。再戦で戻る）
+const GOD_GAUGE_MS = 12000;     // 全知全能使用後の行動間隔（次の1ターンだけ。その後は通常に戻る）
 const OMNISCIENT_CHANCE = 0.0005; // 隠しカード「全知全能」を引く確率（1枚ごとに0.05%）
 const MAX_HP = 50;
 const HAND_SIZE = 10;
@@ -66,8 +66,8 @@ const CARDS = [
   { id: 'm05', name: '不意打ち', type: 'miracle', power: 0, weight: 34, icon: '⚡', keyword: '着弾0.8秒',  target: 'enemy',      effect: 'ambush', desc: '敵1人を不意打ち状態にする（15秒間、その相手への攻撃が0.8秒で着弾）。' },
   { id: 'm06', name: '進化',     type: 'miracle', power: 10, weight: 34, icon: '🧬', keyword: '最大HP+10', target: 'self',       effect: 'evolve', desc: '自分の最大HP+10、現在HPも10回復。重ねがけ可。' },
   // 隠しカード（カード一覧・遊び方には載せない。抽選はウェイトではなく0.05%の独立判定）
-  { id: 'x01', name: '全知全能', type: 'god', power: 35, weight: 0, icon: '👁️', keyword: '防御不能', target: 'enemy', effect: 'omniscient', hidden: true,
-    desc: '敵1人に防御不能の35ダメージ（即時・防具も結界も無視）。自分は20秒間「唯一神」となり全ての攻撃を無効化するが、代償として行動間隔が12秒になる。' },
+  { id: 'x01', name: '全知全能', type: 'god', power: 90, powerLabel: '90%', weight: 0, icon: '👁️', keyword: '防御不能', target: 'enemy', effect: 'omniscient', hidden: true,
+    desc: '敵1人の現在HPの90%を削る（即時・防御不能・防具も結界も無視。残りHPは現在HPの10%・切り上げで、単独では倒せない）。自分は20秒間「唯一神」となり全ての攻撃を無効化するが、代償として次の1ターンだけ行動間隔が12秒になる。' },
 ];
 const CARD_BY_ID = new Map(CARDS.map(c => [c.id, c]));
 const TOTAL_WEIGHT = CARDS.reduce((sum, c) => sum + c.weight, 0);
@@ -173,7 +173,7 @@ function aliveEnemies(game, p) { return game.players.filter(q => q.alive && isEn
 function aliveAllies(game, p) { return game.players.filter(q => q.alive && !isEnemy(game, p, q)); }
 
 // ゲージ精算：凍結中は溜まらない。それ以外は経過分を加算。
-// 満タンまでの時間はプレイヤーごと（通常9秒、全知全能使用後は12秒）
+// 満タンまでの時間はプレイヤーごと（通常9秒、全知全能使用後の次の1ターンだけ12秒）
 function gaugeInterval(p) { return p.gaugeIntervalMs || GAUGE_MS; }
 function settleGauge(p, now) {
   const cap = gaugeInterval(p);
@@ -187,7 +187,13 @@ function settleGauge(p, now) {
   p.gaugeUpdatedAt = now;
 }
 function gaugeReady(p, now) { settleGauge(p, now); return p.gaugeMs >= gaugeInterval(p); }
-function consumeGauge(p, now) { p.gaugeMs = 0; p.gaugeUpdatedAt = now; p.cpuReadyAt = 0; }
+// ゲージを消費する行動（カード使用・捨てて引き直し）で1ターンが終わる。
+// 全知全能の代償（間隔12秒）は次の1ターンだけなので、消費時に通常間隔へ戻す。
+// 全知全能自体の使用時は、消費の後に効果側で12秒へ延ばすため影響しない。
+function consumeGauge(p, now) {
+  p.gaugeMs = 0; p.gaugeUpdatedAt = now; p.cpuReadyAt = 0;
+  p.gaugeIntervalMs = GAUGE_MS;
+}
 
 // 手札は固定10スロット。使われたスロットだけがその位置で補充され、他のカードは動かない。
 function handCards(p) { return p.hand.filter(Boolean); }
@@ -406,12 +412,14 @@ function playCard(game, player, cardUid, targetId, now) {
         break;
     }
   } else if (def.type === 'god') {
-    // 全知全能: 即時・防御不能35ダメージ＋使用者に「唯一神」（20秒・全攻撃無効化）
-    // 対象が唯一神中なら35ダメージも無効化されるが、使用者への付与は通常通り
+    // 全知全能: 即時・防御不能で対象の現在HPの90%を削る＋使用者に「唯一神」（20秒・全攻撃無効化）
+    // 残りHPは現在HPの10%（切り上げ）になる計算で、単独では倒せない（HP1なら0ダメージ）
+    // 対象が唯一神中ならこのダメージも無効化されるが、使用者への付与は通常通り
     player.godUntil = now + GOD_MS; // 重ねがけは残り時間更新
-    player.gaugeIntervalMs = GOD_GAUGE_MS; // 代償: その試合中ずっと行動間隔12秒（再戦で戻る）
+    player.gaugeIntervalMs = GOD_GAUGE_MS; // 代償: 次の1ターンだけ行動間隔12秒（消費時に通常へ戻る）
     pushEvent(game, 'god', player.id, 0, '唯一神！');
-    applyDamage(game, target, def.power, { now, source: 'omniscient' });
+    const godDamage = target.hp - Math.ceil(target.hp * 0.1);
+    applyDamage(game, target, godDamage, { now, source: 'omniscient' });
   }
   refillHand(player);
   game.updatedAt = now;
@@ -470,12 +478,18 @@ function cpuAct(game, cpu, now) {
   const hand = handCards(cpu).map(c => ({ c, def: CARD_BY_ID.get(c.defId) }));
   const pick = (list) => list.length ? list[Math.floor(Math.random() * list.length)] : null;
 
-  // 0) 隠しカードを引いたら使う（HPの高い敵を狙う。唯一神中の敵は避ける）
+  // 0) 隠しカード: 現在HPの90%を削るのでHPの高い敵ほど有効。HPが低い相手には温存し、
+  //    自分が危ない時だけ唯一神の無効化目的で使う（唯一神中の敵は避ける）
   const godCards = hand.filter(x => x.def.type === 'god');
   if (godCards.length) {
     const candidates = enemies.filter(e => e.godUntil <= now);
     const target = (candidates.length ? candidates : enemies).slice().sort((a, b) => b.hp - a.hp)[0];
-    playCard(game, cpu, godCards[0].c.uid, target.id, now); return;
+    const worthwhile = candidates.length > 0 && target.hp >= 20; // 18ダメージ以上見込める時
+    const inDanger = cpu.hp <= (cpu.maxHp || MAX_HP) * 0.35;
+    if (worthwhile || inDanger) {
+      playCard(game, cpu, godCards[0].c.uid, target.id, now); return;
+    }
+    // 温存して通常の判断へ（下の misc・捨て札でも全知全能は消費しない）
   }
   // 1) 味方・自分の回復／浄化を優先
   const hurt = allies.filter(p => p.hp <= (p.maxHp || MAX_HP) * 0.45).sort((a, b) => a.hp - b.hp)[0];
@@ -535,8 +549,8 @@ function cpuAct(game, cpu, now) {
     }
     if (bestPair) { playCard(game, cpu, bestPair.w.c.uid, bestPair.e.id, now); return; }
   }
-  // 5) 回復・結界など使えるもの
-  const misc = hand.filter(x => x.def.type !== 'armor');
+  // 5) 回復・結界など使えるもの（温存中の全知全能はここで使わない）
+  const misc = hand.filter(x => x.def.type !== 'armor' && x.def.type !== 'god');
   if (misc.length) {
     const m = pick(misc);
     const target = m.def.target === 'ally' ? cpu.id : m.def.target === 'enemy' ? enemies[0].id : null; // self/全体は対象なし
@@ -544,7 +558,7 @@ function cpuAct(game, cpu, now) {
   }
   // 6) 何もなければ捨てて引き直す（防具が多すぎる場合も）
   const armors = hand.filter(x => x.def.type === 'armor');
-  const discard = armors.length > 3 ? armors[0] : hand[0];
+  const discard = armors.length > 3 ? armors[0] : (hand.find(x => x.def.type !== 'god') || hand[0]);
   removeFromHand(cpu, discard.c.uid);
   consumeGauge(cpu, now);
   refillHand(cpu);
@@ -1097,7 +1111,7 @@ module.exports = {
   get MATCH_WAIT_MS() { return MATCH_WAIT_MS; },
   setMatchWaitMs(ms) { MATCH_WAIT_MS = ms; },
   createGame, makePlayer, startBattle, playCard, applyStatus, cleansePlayer, snapshot,
-  drawCardDef, applyDamage, resolveImpacts, gaugeReady, useArmor, launchAttack,
+  drawCardDef, applyDamage, resolveImpacts, gaugeReady, useArmor, launchAttack, cpuAct,
   handleAction, joinMatchQueue, processMatchQueues, cancelMatch, matchQueues, queueCount,
   matchStatusPayload, games,
 };

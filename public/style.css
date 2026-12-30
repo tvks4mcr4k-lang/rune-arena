@@ -381,6 +381,7 @@ body:has(#screen-battle:not(.hidden)){overflow:hidden}
 .card.type-god .icon-box{color:#ffe27a}
 .card.type-god .cname{text-shadow:0 1px 3px rgba(0,0,0,.8)}
 .card.type-god .power{
+  font-size:25px; /* 「90%」表示が枠に収まるように */
   background:linear-gradient(90deg,#ff8a8a,#ffc46b,#ffe27a,#7ae8b8,#7ac8ff,#c99aff,#ff9ad0);
   -webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;
   filter:drop-shadow(0 1px 1px rgba(0,0,0,.7));
