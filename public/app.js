@@ -1,8 +1,9 @@
 'use strict';
 /* ルーンアリーナ クライアント */
 const $ = (id) => document.getElementById(id);
-const ELEMENT_LABEL = { none: '無', fire: '火', water: '水', wind: '風', light: '光', dark: '闇' };
+const ELEMENT_LABEL = { none: '無', fire: '炎', water: '水', wind: '風', light: '光', dark: '闇' };
 const TYPE_LABEL = { weapon: '武器', armor: '防具', heal: '回復', miracle: '奇跡' };
+const POWER_LABEL = { weapon: '攻', armor: '防', heal: '回復', miracle: '威力' };
 
 let session = null;      // {code, playerId, token}
 let snap = null;         // 最新スナップショット
@@ -111,6 +112,14 @@ async function createGame(body) {
     startPolling();
   } catch (e) { $('home-error').textContent = e.message; }
 }
+function showCpuTab(team) {
+  $('tab-cpu-solo').classList.toggle('active', !team);
+  $('tab-cpu-team').classList.toggle('active', team);
+  $('panel-cpu-solo').classList.toggle('hidden', team);
+  $('panel-cpu-team').classList.toggle('hidden', !team);
+}
+$('tab-cpu-solo').onclick = () => showCpuTab(false);
+$('tab-cpu-team').onclick = () => showCpuTab(true);
 $('btn-cpu-solo').onclick = () => createGame({ kind: 'cpu-solo', cpuCount: Number($('cpu-count').value) });
 $('btn-cpu-team').onclick = () => createGame({ kind: 'cpu-team', teamSize: Number($('team-size').value) });
 $('btn-create-room').onclick = () => createGame({ kind: 'room', mode: $('room-mode').value });
@@ -191,30 +200,30 @@ async function leaveGame() {
 }
 
 function playerPanel(p) {
-  const m = me();
   const card = selectedCard();
   const targetable = card && validTarget(card, p);
   const dim = card && ['enemy', 'ally'].includes(card.target) && !targetable && p.alive;
   const now = Date.now() + serverOffset;
   const incoming = snap.pending.filter(a => a.targetId === p.id);
   const labels = (floatLabels.get(p.id) || []).filter(l => l.until > Date.now());
-  const badges = [
+  const chips = [
     p.frozen ? '🧊凍結' : '',
     p.poison ? '☠️毒' : '',
     p.burn ? '🔥火傷' : '',
     p.shield > 0 ? `🔮障壁${p.shield}` : '',
     p.buff > 0 ? `💪+${p.buff}` : '',
     !p.alive ? '脱落' : '',
-  ].filter(Boolean).join(' ');
+  ].filter(Boolean).map(t => `<span class="status-chip">${t}</span>`).join('');
+  const hpClass = p.hp <= p.maxHp * 0.3 ? 'low' : p.hp <= p.maxHp * 0.6 ? 'mid' : '';
+  const gaugeText = !p.alive ? '—' : p.frozen ? '凍結中' : p.gauge >= 1 ? '行動可' : `あと${((1 - p.gauge) * 9.5).toFixed(1)}秒`;
   return `
   <div class="player ${p.id === snap.myId ? 'me' : ''} ${snap.mode === 'team' ? 'ally-team-' + p.team : ''} ${!p.alive ? 'dead' : ''} ${targetable ? 'targetable' : ''} ${lockedTargetId === p.id ? 'locked' : ''} ${dim ? 'dim' : ''}" data-player="${p.id}">
     ${targetable ? `<span class="tap-hint">${card.type === 'weapon' || card.target === 'enemy' ? 'タップで攻撃' : 'タップで使う'}</span>` : ''}
-    <div class="pname">${esc(p.name)}${p.id === snap.myId ? '（自分）' : ''}</div>
-    <div class="php">HP ${p.hp}</div>
-    <div class="hpbar ${p.hp <= p.maxHp * 0.3 ? 'low' : ''}"><div style="width:${(p.hp / p.maxHp) * 100}%"></div></div>
-    <div class="gaugebar ${p.gauge >= 1 ? 'full' : ''}"><div style="width:${p.gauge * 100}%"></div></div>
-    <div class="badges">${badges}</div>
-    ${incoming.map(a => `<div class="incoming">${a.icon} ${a.power} → あと${Math.max(0, (a.impactAt - now) / 1000).toFixed(1)}秒${a.defenseCount ? `（防御${a.defenseCount}枚・予想${a.expected}）` : ''}</div>`).join('')}
+    <div class="p-top"><span class="pname">${esc(p.name)}${p.id === snap.myId ? '（自分）' : ''}</span><span class="php"><small>HP</small> ${p.hp}</span></div>
+    <div class="hpbar ${hpClass}"><div style="width:${(p.hp / p.maxHp) * 100}%"></div></div>
+    <div class="gauge-row"><div class="gaugebar ${p.gauge >= 1 ? 'full' : ''}"><div style="width:${p.gauge * 100}%"></div></div><span class="gauge-sec ${p.gauge >= 1 && p.alive ? 'full' : ''}">${gaugeText}</span></div>
+    <div class="badges">${chips}</div>
+    ${incoming.map(a => `<div class="incoming ${a.nullified || a.expected <= 0 ? 'blocked' : a.defenseCount ? 'defended' : ''}">${a.icon} ${a.power} → あと${Math.max(0, (a.impactAt - now) / 1000).toFixed(1)}秒${a.nullified ? '（無効）' : a.defenseCount ? `（防御${a.defenseCount}枚・予想${a.expected}）` : ''}</div>`).join('')}
     ${labels.map(l => `<div class="float-label ${l.kind}">${esc(l.text)}</div>`).join('')}
   </div>`;
 }
@@ -230,13 +239,24 @@ function renderBattle() {
 
   const full = gaugeFull();
   const hasIncoming = snap.pending.some(a => a.targetId === snap.myId && !a.nullified && a.expected > 0);
+  const sel = selectedCard();
+  const locked = lockedTargetId ? snap.players.find(p => p.id === lockedTargetId) : null;
+  $('selection-status').innerHTML = sel
+    ? `選択中: <span class="sel-name">${sel.icon} ${esc(sel.name)}</span>（${TYPE_LABEL[sel.type]}・${ELEMENT_LABEL[sel.element]}）${sel.target === 'enemy' ? ' → 相手をタップ' : sel.target === 'ally' ? ' → 対象をタップ' : ''}`
+    : locked
+      ? `狙い: <span class="sel-name">${esc(locked.name)}</span> → 使うカードをタップ`
+      : (m ? `自分 HP ${m.hp} ／ ${full ? '行動ゲージ満タン' : 'ゲージ充電中'}${hasIncoming ? ' ／ ⚠️攻撃が迫っています（防具をタップ）' : ''}` : '');
   $('hand').innerHTML = snap.myHand.map(c => {
     const usable = c.type === 'armor' ? hasIncoming : full;
+    const defendReady = c.type === 'armor' && hasIncoming;
+    const isSel = selectedCardUid === c.uid;
     return `
-    <div class="card type-${c.type} el-${c.element} ${selectedCardUid === c.uid ? 'selected' : ''} ${usable ? 'usable' : 'notready'}" data-card="${c.uid}">
+    <div class="card type-${c.type} el-${c.element} ${isSel ? 'selected' : ''} ${defendReady ? 'defend-ready' : ''} ${usable ? 'usable' : 'notready'}" data-card="${c.uid}">
+      <div class="chip">${TYPE_LABEL[c.type]}・${ELEMENT_LABEL[c.element]}</div>
+      ${isSel ? '<span class="card-badge">選択中</span>' : defendReady ? '<span class="card-badge defend">防御できる</span>' : ''}
       <div class="icon">${c.icon}</div>
       <div class="cname">${esc(c.name)}</div>
-      <div class="power">${c.power > 0 ? c.power : '—'}</div>
+      <div class="power-row"><span class="power-label">${POWER_LABEL[c.type]}</span><span class="power">${c.power > 0 ? c.power : '—'}</span></div>
       <div class="keyword">${esc(c.keyword)}</div>
     </div>`;
   }).join('');
@@ -257,6 +277,7 @@ function renderBoard() {
   if (snap.status === 'finished') {
     const isHost = m && snap.hostId === m.id;
     board.innerHTML = `
+      <div class="board-title">戦況ボード</div>
       <div class="winner">🏆 ${esc(snap.winnerText || '終了')}</div>
       <div class="board-btns">
         ${isHost ? '<button class="big-btn" id="btn-rematch" type="button">もう一度</button>' : '<span class="guide">ホストの再戦を待っています…</span>'}
@@ -268,14 +289,14 @@ function renderBoard() {
   }
 
   const now = Date.now() + serverOffset;
-  let html = '';
+  let html = '<div class="board-title">戦況ボード</div>';
   const pend = snap.pending.slice(0, 4);
   for (const a of pend) {
     const attacker = snap.players.find(p => p.id === a.attackerId);
     const target = snap.players.find(p => p.id === a.targetId);
     html += `<div class="pending-line">${a.icon} ${esc(attacker ? attacker.name : '?')} → ${esc(target ? target.name : '?')} 威力${a.power}
       <span class="cd">あと${Math.max(0, (a.impactAt - now) / 1000).toFixed(1)}秒</span>
-      ${a.defenseCount ? `防御${a.defenseCount}枚・軽減${a.reduction}・予想ダメージ${a.expected}` : ''}
+      ${a.defenseCount ? `防具${a.defenseCount}枚・軽減合計${a.reduction}・見込みダメージ${a.expected}` : '未防御'}
       ${a.nullified ? '（属性無効！）' : ''}</div>`;
   }
   const card = selectedCard();

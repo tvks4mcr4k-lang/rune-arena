@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ルーンアリーナ</title>
 <meta name="description" content="リアルタイムで戦うカード対戦ゲーム">
-<meta name="theme-color" content="#1b1035">
+<meta name="theme-color" content="#20242c">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
@@ -23,16 +23,23 @@
 <main id="app">
   <!-- ホーム -->
   <section id="screen-home" class="screen">
-    <h1 class="title">⚔️ ルーンアリーナ</h1>
-    <p class="subtitle">リアルタイム・カード対戦</p>
-    <label class="field">名前
+    <div class="title-box">
+      <h1 class="title">ルーンアリーナ</h1>
+      <p class="subtitle">リアルタイムで進むカードバトル — 個人戦もチーム戦も</p>
+    </div>
+    <label class="field"><span>プレイヤー名</span>
       <input id="name-input" type="text" maxlength="12" autocomplete="off" placeholder="プレイヤー">
     </label>
 
-    <div class="panel">
+    <div class="segment" role="tablist" aria-label="CPU対戦モード">
+      <button id="tab-cpu-solo" class="active" type="button">個人戦</button>
+      <button id="tab-cpu-team" type="button">チーム戦</button>
+    </div>
+
+    <div class="panel" id="panel-cpu-solo">
       <h2>CPU対戦（個人戦）</h2>
       <div class="row">
-        <label>CPUの数
+        <label><span>CPUの数</span>
           <select id="cpu-count">
             <option value="1">1体</option>
             <option value="2">2体</option>
@@ -45,10 +52,10 @@
       </div>
     </div>
 
-    <div class="panel">
+    <div class="panel hidden" id="panel-cpu-team">
       <h2>CPU対戦（チーム戦）</h2>
       <div class="row">
-        <label>人数
+        <label><span>人数</span>
           <select id="team-size">
             <option value="2" selected>2対2</option>
             <option value="3">3対3</option>
@@ -62,7 +69,7 @@
     <div class="panel">
       <h2>オンライン対戦</h2>
       <div class="row">
-        <label>モード
+        <label><span>モード</span>
           <select id="room-mode">
             <option value="solo" selected>個人戦</option>
             <option value="team">チーム戦</option>
@@ -72,7 +79,7 @@
       </div>
       <div class="row">
         <input id="join-code" type="text" maxlength="4" autocomplete="off" placeholder="ルームコード" class="code-input">
-        <button id="btn-join-room" class="big-btn" type="button">参加する</button>
+        <button id="btn-join-room" class="big-btn sub" type="button">参加する</button>
       </div>
     </div>
 
@@ -90,9 +97,11 @@
 
   <!-- ロビー -->
   <section id="screen-lobby" class="screen hidden">
-    <h1 class="title small">待機ルーム</h1>
-    <p class="room-code">コード <strong id="lobby-code">----</strong></p>
-    <p id="lobby-mode" class="subtitle"></p>
+    <div class="title-box">
+      <h1 class="title small">待機ルーム</h1>
+      <p class="room-code">コード <strong id="lobby-code">----</strong></p>
+      <p id="lobby-mode" class="subtitle"></p>
+    </div>
     <div id="lobby-players"></div>
     <div id="lobby-controls" class="panel"></div>
     <p id="lobby-error" class="error"></p>
@@ -102,6 +111,7 @@
   <section id="screen-battle" class="screen hidden">
     <div id="allies" class="players"></div>
     <div id="enemies" class="players"></div>
+    <div id="selection-status"></div>
     <div id="hand"></div>
     <div id="board"></div>
   </section>
