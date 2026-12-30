@@ -26,7 +26,7 @@ const ICON_PATHS = {
   feather: '<path d="M20 4c-6 0-12 5-13.5 12.5L5 21l4.5-1.5C17 18 20 11 20 4z"/><path d="M6.5 16.5C9 12 13 8 17 6"/>',
   star: '<path d="M12 3.5l2.6 5.3 5.9.8-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.6l5.9-.8z"/>',
   gear: '<circle cx="12" cy="12" r="3.2"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>',
-  scales: '<path d="M5 5a9 9 0 0 1 14 0"/><path d="M5 11a9 9 0 0 1 14 0"/><path d="M7 17a7.5 7.5 0 0 1 10 0"/>',
+  bigShield: '<path d="M12 2.8l8 2.9v6.5c0 5-3.4 8.3-8 9.8-4.6-1.5-8-4.8-8-9.8V5.7z"/><path d="M12 6.4l4.6 1.7v4.1c0 3-1.9 5-4.6 6-2.7-1-4.6-3-4.6-6V8.1z"/>',
   leaf: '<path d="M5 19C5 11 10 5 20 4c-.5 10-6 15-13 15"/><path d="M5 19c2-5 6-9 10-11"/>',
   flask: '<path d="M10 3h4M11 3v5.5L5.5 18a2 2 0 0 0 1.8 3h9.4a2 2 0 0 0 1.8-3L13 8.5V3"/><path d="M8 15h8"/>',
   crossDrop: '<path d="M12 3.5c3 4 6 7.2 6 10.5a6 6 0 1 1-12 0C6 10.7 9 7.5 12 3.5z"/><path d="M12 11v6M9 14h6"/>',
@@ -34,10 +34,10 @@ const ICON_PATHS = {
   gem: '<path d="M7 4h10l3.5 5L12 20 3.5 9z"/><path d="M3.5 9h17M12 20L8.5 9 12 4l3.5 5z"/>',
   volcano: '<path d="M9 8L4 20h16L15 8"/><path d="M9 8h6M12 8c0-2.5 2-2.5 2-5M9.5 8C9.5 5.5 8 5.5 8 3"/>',
   snow: '<path d="M12 3v18M4.5 7.5l15 9M19.5 7.5l-15 9"/><path d="M9 5l3 2 3-2M9 19l3-2 3 2"/>',
-  skull: '<path d="M12 3a7.5 7.5 0 0 1 7.5 7.5c0 3-1.6 4.8-3.5 5.8V20h-8v-3.7C6.1 15.3 4.5 13.5 4.5 10.5A7.5 7.5 0 0 1 12 3z"/><circle cx="9" cy="11" r="1" fill="currentColor"/><circle cx="15" cy="11" r="1" fill="currentColor"/>',
-  checkShield: '<path d="M12 3l7 2.5V12c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V5.5z"/><path d="M8.8 12l2.2 2.2 4.2-4.4"/>',
+  poison: '<path d="M9.5 3h5M10 3v3.2c-2.6 1.2-4.3 3.6-4.3 6.6a6.3 6.3 0 1 0 12.6 0c0-3-1.7-5.4-4.3-6.6V3"/><path d="M9.6 12.4l4.8 4.8M14.4 12.4l-4.8 4.8"/>',
+  cleanse: '<path d="M12 3.2c2.8 3.8 5.6 6.8 5.6 10a5.6 5.6 0 1 1-11.2 0c0-3.2 2.8-6.2 5.6-10z"/><path d="M12 10.2l1.1 2.7 2.7 1.1-2.7 1.1L12 17.8l-1.1-2.7-2.7-1.1 2.7-1.1z"/>',
   swap: '<path d="M4 8h13M13.5 4.5L17 8l-3.5 3.5"/><path d="M20 16H7M10.5 12.5L7 16l3.5 3.5"/>',
-  barrier: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.5"/>',
+  barrier: '<path d="M12 2.8l7.9 4.6v9.2L12 21.2l-7.9-4.6V7.4z"/><path d="M12 7.6l3.4 4.4L12 16.4 8.6 12z"/><circle cx="12" cy="12" r="1.1" fill="currentColor" stroke="none"/>',
   rune: '<path d="M12 3l6 9-6 9-6-9z"/><path d="M12 8v8M9 11l3-1.5 3 1.5"/>',
   grab: '<path d="M8 12V6.5a1.8 1.8 0 0 1 3.6 0V11M11.6 10V4.8a1.8 1.8 0 0 1 3.6 0V11M15.2 10.5V6.8a1.8 1.8 0 0 1 3.6 0V14a7 7 0 0 1-7 7h-.6a7 7 0 0 1-5.6-2.8L3.4 14a1.9 1.9 0 0 1 3-2.3L8 13.5"/>',
   rain: '<path d="M7 15a4.5 4.5 0 1 1 .8-8.9A5.5 5.5 0 0 1 18.5 8 3.8 3.8 0 0 1 17.5 15z"/><path d="M8 18.5l-.8 2M12.5 18.5l-.8 2M17 18.5l-.8 2"/>',
@@ -66,9 +66,9 @@ function icon(name, size) {
 }
 const CARD_ICON = {
   w01: 'sword', w02: 'hammer', w03: 'wind',
-  a01: 'shield', a02: 'scales',
+  a01: 'shield', a02: 'bigShield',
   h01: 'flask', h02: 'heart', h03: 'rain',
-  m01: 'skull', m02: 'snow', m03: 'checkShield', m04: 'barrier',
+  m01: 'poison', m02: 'snow', m03: 'cleanse', m04: 'barrier',
 };
 function cardIconName(c) { return CARD_ICON[c.id] || 'sparkles'; }
 
@@ -98,10 +98,47 @@ const CATALOG = [
 
 let session = null;
 let snap = null;
-let serverOffset = 0;
-let offsetReady = false;
+// 表示用サーバークロック: performance.now()で単調に進め、サーバーとの差は
+// 進み具合を最大±35%だけ変えて緩やかに吸収する（表示が巻き戻らない）。
+let displayServerMs = null;
+let displayLastPerf = performance.now();
+let displayCorrectionMs = 0;
+let clockReady = false;
+function displayNowMs() {
+  const perf = performance.now();
+  const dt = Math.max(0, perf - displayLastPerf);
+  displayLastPerf = perf;
+  if (displayServerMs == null) { displayServerMs = Date.now(); return displayServerMs; }
+  let advance = dt;
+  if (displayCorrectionMs && dt > 0) {
+    const maxStep = dt * 0.35;
+    const desired = displayCorrectionMs * Math.min(1, dt / 1800);
+    const step = Math.max(-maxStep, Math.min(maxStep, desired));
+    displayCorrectionMs -= step;
+    advance += step;
+  }
+  displayServerMs += Math.max(0, advance);
+  return displayServerMs;
+}
+function syncDisplayClock(serverTime, timing) {
+  if (!serverTime) return;
+  const rtt = timing && timing.sentAt && timing.recvAt ? Math.max(0, timing.recvAt - timing.sentAt) : 0;
+  const target = serverTime + rtt / 2; // 受信時点のサーバー時刻の推定
+  const diff = target - displayNowMs();
+  if (!clockReady || Math.abs(diff) > 3000) {
+    displayServerMs = target;
+    displayCorrectionMs = 0;
+    clockReady = true;
+    return;
+  }
+  // 到着タイミングの揺れを追いかけず、必要な補正量だけを低域通過で寄せる
+  const desired = Math.max(-750, Math.min(750, diff));
+  displayCorrectionMs += (desired - displayCorrectionMs) * 0.18;
+}
 let selectedCardUid = null;
 let lockedTargetId = null;
+let battleError = '';
+let battleErrorTimer = null;
 let lastEventSeq = 0;
 let homeMode = 'solo';
 let battleStartedAt = null;
@@ -247,6 +284,10 @@ function resetSnapshotTracking() {
   lastSnapVersion = -1;
   lastSnapServerTime = 0;
   lastRenderSignature = null;
+  displayServerMs = null;
+  displayCorrectionMs = 0;
+  clockReady = false;
+  displayLastPerf = performance.now();
 }
 function applySnapshot(s, timing) {
   if (!s) return false;
@@ -260,21 +301,15 @@ function applySnapshot(s, timing) {
   }
   if (s.serverTime) lastSnapServerTime = Math.max(lastSnapServerTime, s.serverTime);
   snap = s;
-  // サーバー時刻との差は往復の中点で推定し、指数平滑化して跳ねを抑える
-  if (s.serverTime) {
-    const mid = timing && timing.sentAt
-      ? (timing.sentAt + (timing.recvAt || Date.now())) / 2
-      : Date.now();
-    const sample = s.serverTime - mid;
-    if (!offsetReady || Math.abs(sample - serverOffset) > 2000) {
-      serverOffset = sample;
-      offsetReady = true;
-    } else {
-      serverOffset += (sample - serverOffset) * 0.2;
-    }
+  if (lockedTargetId) {
+    const lockedPlayer = s.players.find(p => p.id === lockedTargetId);
+    if (!lockedPlayer || !lockedPlayer.alive) lockedTargetId = null;
   }
+  if (selectedCardUid != null && !s.myHand.some(c => c && c.uid === selectedCardUid)) selectedCardUid = null;
+  syncDisplayClock(s.serverTime, timing);
   const key = s.code + ':' + s.status;
-  if (s.status === 'playing' && battleKey !== key) { battleKey = key; battleStartedAt = Date.now(); }
+  if (s.status === 'playing' && battleKey !== key) { battleKey = key; battleStartedAt = s.startedAt || displayNowMs(); }
+  if (s.status === 'playing' && s.startedAt) battleStartedAt = s.startedAt;
   if (s.status === 'waiting') { battleKey = null; battleStartedAt = null; }
   for (const ev of s.events || []) {
     if (ev.seq > lastEventSeq) {
@@ -326,7 +361,7 @@ function stopPolling() {
   pollTimer = null;
 }
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && session) startPolling();
+  if (!document.hidden && session) { startPolling(); kickTimeLoop(); }
 });
 // アクションは直列キューで送り、同じカードの二重送信は捨てる
 function doAction(action, extra) {
@@ -474,7 +509,7 @@ renderCardList();
 // スナップショット時点のゲージから現在値を推定する（表示専用）
 function estimatedGauge(p) {
   if (!snap || !p.alive || p.frozen) return p.gauge;
-  const elapsed = (Date.now() + serverOffset) - (snap.serverTime || 0);
+  const elapsed = displayNowMs() - (snap.serverTime || 0);
   if (elapsed <= 0) return p.gauge;
   return Math.min(1, p.gauge + elapsed / GAUGE_MS_CLIENT);
 }
@@ -494,7 +529,7 @@ function renderSignature() {
       a.id, a.attackerId, a.targetId, a.cardName, a.power,
       a.impactAt, a.reduction, a.expected, a.defenseCount,
     ]),
-    selectedCardUid, lockedTargetId,
+    selectedCardUid, lockedTargetId, battleError,
     labels: [...floatLabels.entries()].map(([pid, arr]) => [pid, arr.map(l => l.kind + ':' + l.text)]),
     flashing: [...flashUntil.keys()],
   });
@@ -571,19 +606,23 @@ function renderLobby() {
 
 async function leaveGame() {
   if (session) { try { await doAction('leave'); } catch { /* ignore */ } }
-  session = null; snap = null; selectedCardUid = null; lockedTargetId = null; resetSnapshotTracking();
+  session = null; snap = null; selectedCardUid = null; lockedTargetId = null; battleError = ''; clearTimeout(battleErrorTimer); resetSnapshotTracking();
   saveSession(); stopPolling(); showScreen('home');
 }
 
 // ---------------------------------------------------------------- バトル描画
-function incomingBand(a, now) {
+function incomingBand(a, now, isMe, compact) {
   const attacker = snap.players.find(p => p.id === a.attackerId);
   const sec = Math.max(0, (a.impactAt - now) / 1000).toFixed(1);
   const state = a.expected <= 0 ? 'blocked' : a.defenseCount ? 'defended' : 'undef';
-  const sub = a.defenseCount ? `防具${a.defenseCount}枚・合計軽減${a.reduction}・着弾時ダメージ見込み${a.expected}`
-    : '未防御';
-  return `<div class="incoming ${state}">
-    <div class="inc-top"><span>${icon('bomb', 13)} ${esc(attacker ? attacker.name : '?')}「${esc(a.cardName)}」${a.power}ダメージ</span><span class="inc-sec" data-incoming-sec="${a.id}">${sec}秒</span></div>
+  const sub = compact
+    ? (a.defenseCount ? `防具${a.defenseCount}・合計${a.reduction}・見込み${a.expected}` : `未防御・見込み${a.expected}`)
+    : (a.defenseCount ? `防具${a.defenseCount}枚・防御合計${a.reduction}・見込み${a.expected}ダメージ` : `未防御・見込み${a.expected}ダメージ`);
+  const main = compact
+    ? `${isMe ? 'あなた←' : ''}${esc(attacker ? attacker.name : '?')}「${esc(a.cardName)}」${a.power}`
+    : `${isMe ? 'あなたへ ' : ''}${esc(attacker ? attacker.name : '?')}「${esc(a.cardName)}」威力${a.power}`;
+  return `<div class="incoming ${state}${isMe ? ' mine' : ''}" title="${esc(attacker ? attacker.name : '?')}「${esc(a.cardName)}」威力${a.power}・${sub}">
+    <div class="inc-top"><span class="inc-main">${icon('bomb', isMe ? 15 : 13)} ${main}</span><span class="inc-sec" data-incoming-sec="${a.id}" data-incoming-compact="${compact ? 1 : 0}">${compact ? `${sec}秒` : `あと${sec}秒`}</span></div>
     <div class="inc-sub">${sub}</div>
   </div>`;
 }
@@ -592,7 +631,7 @@ function playerPanel(p, compact) {
   const targetable = card && validTarget(card, p);
   const dim = card && ['enemy', 'ally'].includes(card.target) && !targetable && p.alive;
   const locked = lockedTargetId === p.id && !targetable;
-  const now = Date.now() + serverOffset;
+  const now = displayNowMs();
   const incoming = snap.pending.filter(a => a.targetId === p.id);
   const labels = (floatLabels.get(p.id) || []).filter(l => l.until > Date.now());
   const chip = (text, color) => `<span class="status-chip" style="border-color:${color};color:${color}">${text}</span>`;
@@ -612,8 +651,8 @@ function playerPanel(p, compact) {
     const reason = p.id === snap.myId ? '自分' : isEnemy(p) ? '敵・使えない' : '味方・攻撃できない';
     badge = `<span class="dim-badge">${reason}</span>`;
   }
-  const shownIncoming = compact ? incoming.slice(0, 1) : incoming.slice(0, 2);
-  const restIncoming = incoming.length - shownIncoming.length;
+  const shownIncoming = incoming.slice(0, compact && p.id !== snap.myId ? 1 : 2);
+  const restIncoming = incoming.slice(shownIncoming.length);
   return `
   <div class="player ${compact ? 'compact' : ''} ${p.id === snap.myId ? 'me' : ''} ${snap.mode === 'team' ? 'team-' + p.team : ''} ${!p.alive ? 'dead' : ''} ${targetable ? 'targetable' : ''} ${locked ? 'locked' : ''} ${dim ? 'dim' : ''} ${(flashUntil.get(p.id) || 0) > Date.now() ? 'flash' : ''}" data-player="${p.id}">
     ${badge}
@@ -627,8 +666,8 @@ function playerPanel(p, compact) {
     <div class="hp-row">${icon('heart', 12)}<div class="hpbar ${hpClass}"><div style="width:${(p.hp / p.maxHp) * 100}%"></div></div><span class="hp-num">${p.hp}/${p.maxHp}</span></div>
     <div class="gauge-row">${icon('zap', 12)}<div class="gaugebar ${estGauge >= 1 ? 'full' : ''}" data-gauge-wrap="${p.id}"><div data-gauge-bar="${p.id}" style="width:${estGauge * 100}%"></div></div><span class="gauge-sec ${estGauge >= 1 && p.alive ? 'full' : ''}" data-gauge-text="${p.id}">${gaugeText}</span></div>
     <div class="badges">${chips}</div>
-    ${shownIncoming.map(a => incomingBand(a, now)).join('')}
-    ${restIncoming > 0 ? `<div class="incoming undef"><div class="inc-sub">他${restIncoming}件の攻撃も接近中</div></div>` : ''}
+    ${shownIncoming.map(a => incomingBand(a, now, p.id === snap.myId, compact)).join('')}
+    ${restIncoming.length ? `<div class="incoming undef${p.id === snap.myId ? ' mine' : ''}"><div class="inc-sub">他${restIncoming.length}件も接近中・次は<span data-rest-incoming-sec="${restIncoming[0].impactAt}">あと${Math.max(0, (restIncoming[0].impactAt - now) / 1000).toFixed(1)}秒</span>・見込み合計${restIncoming.reduce((sum, a) => sum + a.expected, 0)}ダメージ</div></div>` : ''}
     ${labels.map(l => `<div class="float-label ${l.kind}">${esc(l.text)}</div>`).join('')}
   </div>`;
 }
@@ -649,9 +688,10 @@ function renderBattle() {
   const battleEl = $('screen-battle');
   battleEl.classList.toggle('density-2', density === 2);
   battleEl.classList.toggle('density-3', density === 3);
+  battleEl.classList.toggle('crowded', snap.pending.length >= 3);
 
   // ヘッダー
-  const elapsed = battleStartedAt ? Math.floor((Date.now() - battleStartedAt) / 1000) : 0;
+  const elapsed = battleStartedAt ? Math.max(0, Math.floor((displayNowMs() - battleStartedAt) / 1000)) : 0;
   const mmss = `${Math.floor(elapsed / 60)}:${String(elapsed % 60).padStart(2, '0')}`;
   const alive = snap.players.filter(p => p.alive);
   const scoreChip = snap.mode === 'team'
@@ -683,20 +723,55 @@ function renderBattle() {
     </div>`;
   } else $('my-status').innerHTML = '';
 
-  // 選択状態1行
+  // 選択状態（手札のすぐ上。カード説明・ゲージ残り・エラーもここで伝える）
   const sel = selectedCard();
   const locked = lockedTargetId ? snap.players.find(p => p.id === lockedTargetId) : null;
   const hasIncoming = snap.pending.some(a => a.targetId === snap.myId && a.expected > 0);
+  const gaugeWait = m && m.alive && !m.frozen && !full
+    ? `<span data-selection-gauge>行動まで${((1 - estimatedGauge(m)) * 9.5).toFixed(1)}秒</span>`
+    : '';
+  const statusHtml = (title, desc, buttons = '') => `
+    <span class="sel-main">
+      <span class="sel-title${battleError ? ' error-text' : ''}">${battleError ? esc(battleError) : title}</span>
+      <span class="sel-desc">${desc}</span>
+    </span>${buttons}`;
   if (sel) {
-    $('selection-status').innerHTML = `<span class="sel-main">「${esc(sel.name)}」 → ${sel.target === 'ally' ? '対象をタップ' : '相手をタップ'}</span>
-      <button class="mini-btn" id="btn-cancel-sel" type="button">やめる</button>`;
+    const lockedValid = locked && validTarget(sel, locked);
+    const guide = lockedValid ? `→ ${esc(locked.name)}`
+      : sel.type === 'armor' ? '迫る攻撃にタップで防御'
+      : sel.target === 'enemy' ? '相手をタップで攻撃'
+      : sel.target === 'ally' ? '対象をタップで使う'
+      : 'もう一度タップで発動';
+    const wait = sel.type !== 'armor' && gaugeWait ? `・${gaugeWait}` : '';
+    $('selection-status').innerHTML = statusHtml(
+      `${icon(cardIconName(sel), 16)}「${esc(sel.name)}」${guide}${wait}`,
+      lockedValid && !full ? 'ゲージが溜まったら、そのまま発動します。'
+        : `${esc(sel.desc)}（対象: ${targetRangeText(sel)}）`,
+      `<button class="mini-btn" id="btn-discard" type="button" ${full ? '' : 'disabled'}>捨てて引き直す</button>
+       <button class="mini-btn" id="btn-cancel-sel" type="button">やめる</button>`);
     $('btn-cancel-sel').onclick = () => { selectedCardUid = null; render(); };
+    $('btn-discard').onclick = async () => {
+      const e = await doAction('discard', { cardUid: selectedCardUid });
+      if (!e) selectedCardUid = null; else showBattleError(e);
+    };
   } else if (locked) {
-    $('selection-status').innerHTML = `<span class="sel-center">${esc(locked.name)} を狙い中 — カードをタップで発動</span>
-      <button class="mini-btn" id="btn-unlock" type="button">解除</button>`;
+    $('selection-status').innerHTML = statusHtml(
+      `${esc(locked.name)} を狙い中${gaugeWait ? `・${gaugeWait}` : ''}`,
+      locked.id === snap.myId || !isEnemy(locked)
+        ? '回復・浄化・結界カードをタップで、そのまま使えます。'
+        : '攻撃カードをタップで、そのまま攻撃できます。',
+      '<button class="mini-btn" id="btn-unlock" type="button">解除</button>');
     $('btn-unlock').onclick = () => { lockedTargetId = null; render(); };
+  } else if (m && !m.alive) {
+    $('selection-status').innerHTML = statusHtml('脱落しました', '観戦中です。');
+  } else if (m && m.frozen) {
+    $('selection-status').innerHTML = statusHtml('凍結中…', '行動ゲージが止まっています。防具は切れます。');
   } else {
-    $('selection-status').innerHTML = `<span class="sel-center">${hasIncoming ? '攻撃が迫っています — 防具カードをタップで防御' : full ? 'カードをタップして選んでください' : 'ゲージが溜まるまで待機（防具はいつでも切れます）'}</span>`;
+    $('selection-status').innerHTML = statusHtml(
+      hasIncoming ? '攻撃が迫っています' : full ? '行動可能！' : gaugeWait,
+      hasIncoming ? '防具カードをタップで防御できます。重ねがけもできます。'
+        : full ? 'カードをタップして選んでください。'
+        : 'ゲージが溜まるまで待機（防具はいつでも切れます）。');
   }
 
   // 手札
@@ -714,7 +789,7 @@ function renderBattle() {
     <div class="card type-${c.type} ${isSel ? 'selected' : ''} ${defendReady && !isSel ? 'defend-ready' : ''} ${usable ? '' : 'notready'}" data-card="${c.uid}">
       ${isSel ? '<span class="card-badge">選択中</span>' : defendReady ? `<span class="card-badge defend">${snap.pending.filter(a => a.targetId === snap.myId && a.defenseCount).length ? '重ねられる' : '防御できる'}</span>` : ''}
       <div class="chip">${TYPE_LABEL[c.type]}</div>
-      <div class="icon-box">${icon(cardIconName(c), compact ? 21 : 24)}</div>
+      <div class="icon-box">${icon(cardIconName(c), compact ? 25 : 29)}</div>
       <div class="cname">${esc(c.name)}</div>
       <div class="power-row">${powerHtml}</div>
       <div class="keyword">${esc(c.keyword)}</div>
@@ -722,121 +797,18 @@ function renderBattle() {
   }).join('');
   handEl.innerHTML = handHtml;
 
-  const boardScroll = $('board').scrollTop;
-  renderBoard(compact);
-  $('board').scrollTop = boardScroll;
   renderFinish();
-
+  kickTimeLoop();
 }
 
-function boardHead(stateText, danger) {
-  return `<div class="board-head">${icon('swords', 17)}<span class="board-title">戦況ボード</span>
-    <span class="board-state ${danger ? 'danger' : ''}">${stateText}</span></div>`;
-}
-function pendingRow(a, now) {
-  const attacker = snap.players.find(p => p.id === a.attackerId);
-  const target = snap.players.find(p => p.id === a.targetId);
-  const mine = a.targetId === snap.myId;
-  const state = a.expected <= 0 ? 'blocked'
-    : a.defenseCount ? 'defended' : mine ? 'undef' : 'other';
-  const sec = Math.max(0, (a.impactAt - now) / 1000);
-  const pct = Math.max(0, Math.min(100, (1 - sec / 3) * 100));
-  const sub = a.defenseCount ? `防具${a.defenseCount}枚・合計軽減${a.reduction}・着弾時ダメージ見込み${a.expected}`
-    : '未防御';
-  return `<div class="pending-row ${state}">
-    <div class="pending-main">
-      <div class="pending-sec"><div class="sec-num" data-pending-sec="${a.id}">${sec.toFixed(1)}</div><div class="sec-label">着弾まで</div></div>
-      <div class="pending-body">
-        <div class="pending-line1">${esc(attacker ? attacker.name : '?')} → ${esc(target ? (mine ? 'あなた' : target.name) : '?')}</div>
-        <div class="pending-line2">「${esc(a.cardName)}」${a.power}ダメージ</div>
-        <div class="pending-line3">${sub}</div>
-      </div>
-      <span style="color:var(--dim)">${icon(state === 'blocked' || state === 'defended' ? 'shield' : 'bomb', 24)}</span>
-    </div>
-    <div class="impact-bar"><div data-impact-bar="${a.id}" style="width:${pct}%"></div></div>
-  </div>`;
-}
 function targetRangeText(c) {
   return { enemy: '敵1人', ally: '自分か味方1人', self: '自分', allEnemies: '敵全員', allAllies: '味方全員' }[c.target] || '';
 }
-function renderBoard(compact) {
-  const board = $('board');
-  board.classList.toggle('compact', compact);
-  const m = me();
-  const now = Date.now() + serverOffset;
-  const pend = snap.pending;
-  const card = selectedCard();
-  const danger = pend.some(a => a.targetId === snap.myId && a.expected > 0);
-
-  if (snap.status === 'finished') {
-    board.innerHTML = boardHead('終了', false) +
-      `<div class="board-wait"><div class="wait-head">${icon('trophy', 28)}${esc(snap.winnerText || '終了')}</div></div>`;
-    return;
-  }
-
-  let html = boardHead(danger ? `攻撃接近中 ${pend.filter(a => a.targetId === snap.myId).length}件` : card ? 'カード選択中' : '待機中', danger);
-
-  if (pend.length) {
-    html += pend.map(a => pendingRow(a, now)).join('');
-    if (card) {
-      html += `<div class="pending-line2" style="margin-top:6px">選択中: 「${esc(card.name)}」${esc(card.desc)}</div>
-        <div class="board-btns"><button class="mini-btn" id="btn-discard" type="button" ${gaugeFull() ? '' : 'disabled'}>捨てて引き直す</button></div>`;
-    }
-  } else if (card) {
-    const full = gaugeFull();
-    const guide = card.type === 'armor' ? '迫る攻撃があるときにタップで防御'
-      : !full ? `あと${((1 - (m ? m.gauge : 0)) * 9.5).toFixed(1)}秒で使えます。先に相手を選んで待てます`
-      : card.target === 'enemy' ? '相手をタップで攻撃'
-      : card.target === 'ally' ? '対象をタップで使う'
-      : 'もう一度タップで発動';
-    const status = card.power > 0 ? `${card.power}` : (ZERO_WORD[card.id] || card.keyword);
-    html += `<div class="board-selected">
-      <div class="big-card type-${card.type}">
-        <div class="chip">${TYPE_LABEL[card.type]}</div>
-        <div class="icon-box">${icon(cardIconName(card), 44)}</div>
-        <div class="cname">${esc(card.name)}</div>
-        <div class="big-status">${status}</div>
-      </div>
-      <div class="board-guide">
-        <div class="guide-main" data-guide-main>${guide}</div>
-        <div class="guide-desc">${esc(card.desc)}</div>
-        <div class="chip-row">
-          <span class="info-chip">対象: ${targetRangeText(card)}</span>
-          <span class="info-chip">${full ? 'ゲージ満タン' : 'ゲージ充電中'}</span>
-          <button class="mini-btn" id="btn-discard" type="button" ${full ? '' : 'disabled'}>捨てて引き直す</button>
-        </div>
-      </div>
-    </div>`;
-  } else {
-    const full = gaugeFull();
-    const locked = lockedTargetId ? snap.players.find(p => p.id === lockedTargetId) : null;
-    let head, desc, headIcon, headColor;
-    if (m && !m.alive) { head = '脱落しました'; desc = '観戦中です。'; headIcon = 'skull'; headColor = 'var(--dim)'; }
-    else if (m && m.frozen) { head = '凍結中…'; desc = '行動ゲージが止まっています。防具は切れます。'; headIcon = 'snow'; headColor = '#7ad4ff'; }
-    else if (locked) { head = `${locked.name} を狙い中`; desc = '使うカードをタップすれば発動します。'; headIcon = 'eye'; headColor = 'var(--red)'; }
-    else if (full) { head = '行動可能！'; desc = 'カードをタップして選んでください。'; headIcon = 'zap'; headColor = 'var(--accent)'; }
-    else { head = `行動まで${((1 - (m ? m.gauge : 0)) * 9.5).toFixed(1)}秒`; desc = 'ゲージが溜まるのを待っています。防具はいつでも切れます。'; headIcon = 'zap'; headColor = 'var(--gauge)'; }
-    const alive = snap.players.filter(p => p.alive).length;
-    html += `<div class="board-wait">
-      <div class="wait-head"><span style="color:${headColor}">${icon(headIcon, 28)}</span><span data-wait-head>${esc(head)}</span></div>
-      <div class="wait-desc">${desc}</div>
-      <div class="wait-gauge ${full ? 'full' : ''}" data-wait-gauge-wrap><div data-wait-gauge-bar style="width:${(m ? estimatedGauge(m) : 0) * 100}%"></div></div>
-      <div class="chip-row">
-        <span class="info-chip">生存 ${alive}/${snap.players.length}人</span>
-        ${m ? `<span class="info-chip">HP ${m.hp}/${m.maxHp}</span>` : ''}
-      </div>
-    </div>`;
-  }
-  board.innerHTML = html;
-  const d = $('btn-discard');
-  if (d) d.onclick = async () => {
-    const e = await doAction('discard', { cardUid: selectedCardUid });
-    if (!e) selectedCardUid = null; else showBoardError(e);
-  };
-}
-function showBoardError(msg) {
-  const board = $('board');
-  board.innerHTML = `<div class="board-error">${esc(msg)}</div>` + board.innerHTML;
+function showBattleError(msg) {
+  battleError = msg;
+  clearTimeout(battleErrorTimer);
+  battleErrorTimer = setTimeout(() => { battleError = ''; render(); }, 2500);
+  render();
 }
 
 function renderFinish() {
@@ -875,41 +847,79 @@ for (const containerId of ['hand', 'allies', 'enemies']) {
     if (playerEl) onPlayerTap(playerEl.dataset.player);
   });
 }
+// 空き場所タップで選択と狙いを解除
+$('screen-battle').addEventListener('pointerdown', (e) => {
+  if (e.target.closest('[data-card],[data-player],button,#selection-status')) return;
+  if (selectedCardUid != null || lockedTargetId != null) {
+    selectedCardUid = null;
+    lockedTargetId = null;
+    render();
+  }
+});
+let firingQueuedUid = null;
+async function fireAtLockedTarget(card, target) {
+  if (firingQueuedUid === card.uid) return;
+  firingQueuedUid = card.uid;
+  const cardUid = card.uid;
+  const targetId = target.id;
+  selectedCardUid = null;
+  lockedTargetId = null;
+  render();
+  const e = await doAction('play', { cardUid, targetId });
+  firingQueuedUid = null;
+  if (e) {
+    // 対象がまだ有効なら選択と狙いを戻す
+    const t = snap && snap.players.find(p => p.id === targetId);
+    selectedCardUid = cardUid;
+    if (t && t.alive) lockedTargetId = targetId;
+    render();
+    showBattleError(e);
+  }
+}
+// 先に相手を選んでカードも選んだ状態でゲージが溜まったら、そのまま発動する
+function maybeFireQueuedIntent() {
+  if (!snap || snap.status !== 'playing' || !gaugeFull()) return;
+  const card = selectedCard();
+  const target = lockedTargetId ? snap.players.find(p => p.id === lockedTargetId) : null;
+  if (card && target && validTarget(card, target)) fireAtLockedTarget(card, target);
+}
 async function onCardTap(uid) {
   const card = snap.myHand.find(c => c && c.uid === uid);
   if (!card || snap.status !== 'playing') return;
-  if (selectedCardUid === uid) { selectedCardUid = null; render(); return; }
+  const locked = lockedTargetId ? snap.players.find(p => p.id === lockedTargetId) : null;
+  const lockedValid = locked && validTarget(card, locked);
+  if (selectedCardUid === uid) {
+    // 選択済みカードをもう一度タップ: 狙いが有効でゲージ満タンなら発動、それ以外は選択解除（狙いは残す）
+    if (lockedValid && gaugeFull()) { fireAtLockedTarget(card, locked); return; }
+    selectedCardUid = null;
+    render();
+    return;
+  }
   if (card.type === 'armor') {
     selectedCardUid = null;
     render();
     const e = await doAction('defend', { cardUid: uid });
-    if (e) { selectedCardUid = uid; render(); showBoardError(e); }
+    if (e) { selectedCardUid = uid; render(); showBattleError(e); }
     return;
   }
   if (!gaugeFull()) {
+    // 狙いは消さない。対象が有効なら満タン時に自動発動する予約状態になる
     selectedCardUid = uid;
+    if (locked && !lockedValid && ['enemy', 'ally'].includes(card.target)) lockedTargetId = null;
     render();
-    showBoardError('行動ゲージが溜まっていません');
+    if (!lockedValid) showBattleError('行動ゲージが溜まっていません');
     return;
   }
   if (['self', 'allEnemies', 'allAllies'].includes(card.target)) {
     selectedCardUid = null;
     render();
     const e = await doAction('play', { cardUid: uid });
-    if (e) { selectedCardUid = uid; render(); showBoardError(e); }
+    if (e) { selectedCardUid = uid; render(); showBattleError(e); }
     return;
   }
-  if (lockedTargetId) {
-    const target = snap.players.find(p => p.id === lockedTargetId);
-    if (target && validTarget(card, target)) {
-      const targetId = lockedTargetId;
-      selectedCardUid = null; lockedTargetId = null;
-      render();
-      const e = await doAction('play', { cardUid: uid, targetId });
-      if (e) { selectedCardUid = uid; render(); showBoardError(e); }
-      return;
-    }
-  }
+  if (lockedValid) { fireAtLockedTarget(card, locked); return; }
+  // 狙いがこのカードに無効なら通常の対象選択へ（有効な対象がハイライトされる）
+  if (locked) lockedTargetId = null;
   selectedCardUid = uid;
   render();
 }
@@ -917,24 +927,37 @@ async function onPlayerTap(playerId) {
   if (snap.status !== 'playing') return;
   const card = selectedCard();
   const target = snap.players.find(p => p.id === playerId);
-  if (card && target && validTarget(card, target)) {
-    const cardUid = card.uid;
-    selectedCardUid = null; lockedTargetId = null;
+  if (!target || !target.alive) {
+    if (lockedTargetId === playerId) { lockedTargetId = null; render(); }
+    return;
+  }
+  if (card && validTarget(card, target)) {
+    if (gaugeFull()) { fireAtLockedTarget(card, target); return; }
+    // ゲージ待ちの間は狙いとして保持し、満タンで自動発動する
+    lockedTargetId = playerId;
     render();
-    const e = await doAction('play', { cardUid, targetId: playerId });
-    if (e) { selectedCardUid = cardUid; render(); showBoardError(e); }
     return;
   }
   lockedTargetId = lockedTargetId === playerId ? null : playerId;
   render();
 }
-// 250msタイマーは時刻由来の表示だけを直接書き換える（全体再構築しない）
+// 時刻表示はrequestAnimationFrameで細かく更新し、値が変わった要素だけDOMを触る。
+// 全体再構築はゲージ満タン遷移とラベル/フラッシュ期限切れの時だけ。
 let renderedEstFull = false;
+let timeLoopRunning = false;
+function setTextIfChanged(el, value) {
+  if (el && el.textContent !== value) el.textContent = value;
+}
+function setWidthIfChanged(el, ratio) {
+  if (!el) return;
+  const pct = Math.round(Math.max(0, Math.min(1, ratio)) * 1000) / 10;
+  const value = `${pct}%`;
+  if (el.dataset.lastWidth !== value) { el.dataset.lastWidth = value; el.style.width = value; }
+}
 function updateTimeElements() {
   if (!snap || snap.status !== 'playing') return;
-  const now = Date.now() + serverOffset;
+  const now = displayNowMs();
   const m = me();
-  // ゲージ満タンへの遷移・ラベル/フラッシュ期限切れだけ全体再描画
   const estFull = m ? estimatedGauge(m) >= 1 : false;
   let needRender = estFull !== renderedEstFull && !!m && m.alive;
   const nowMs = Date.now();
@@ -945,62 +968,74 @@ function updateTimeElements() {
   for (const [pid, until] of flashUntil) {
     if (until <= nowMs) { flashUntil.delete(pid); needRender = true; }
   }
-  if (needRender) { renderedEstFull = estFull; render(true); return; }
+  if (needRender) {
+    const wasFull = renderedEstFull;
+    renderedEstFull = estFull;
+    render(true);
+    if (estFull && !wasFull) maybeFireQueuedIntent();
+    return;
+  }
   renderedEstFull = estFull;
 
-  const elapsedEl = document.querySelector('[data-elapsed]');
-  if (elapsedEl && battleStartedAt) {
-    const elapsed = Math.floor((Date.now() - battleStartedAt) / 1000);
-    elapsedEl.textContent = `${Math.floor(elapsed / 60)}:${String(elapsed % 60).padStart(2, '0')}`;
+  if (battleStartedAt) {
+    const elapsed = Math.max(0, Math.floor((now - battleStartedAt) / 1000));
+    setTextIfChanged(document.querySelector('[data-elapsed]'),
+      `${Math.floor(elapsed / 60)}:${String(elapsed % 60).padStart(2, '0')}`);
   }
+  const bars = new Map([...document.querySelectorAll('[data-gauge-bar]')].map(el => [el.dataset.gaugeBar, el]));
+  const wraps = new Map([...document.querySelectorAll('[data-gauge-wrap]')].map(el => [el.dataset.gaugeWrap, el]));
+  const texts = new Map([...document.querySelectorAll('[data-gauge-text]')].map(el => [el.dataset.gaugeText, el]));
   for (const p of snap.players) {
     const est = estimatedGauge(p);
-    const bar = document.querySelector(`[data-gauge-bar="${p.id}"]`);
-    if (bar) bar.style.width = `${est * 100}%`;
-    const wrap = document.querySelector(`[data-gauge-wrap="${p.id}"]`);
+    setWidthIfChanged(bars.get(p.id), est);
+    const wrap = wraps.get(p.id);
     if (wrap) wrap.classList.toggle('full', est >= 1);
-    const text = document.querySelector(`[data-gauge-text="${p.id}"]`);
+    const text = texts.get(p.id);
     if (text) {
-      text.textContent = !p.alive ? '—' : p.frozen ? '凍結中' : est >= 1 ? '行動可' : `あと${((1 - est) * 9.5).toFixed(1)}秒`;
+      setTextIfChanged(text, !p.alive ? '—' : p.frozen ? '凍結中' : est >= 1 ? '行動可' : `あと${((1 - est) * 9.5).toFixed(1)}秒`);
       text.classList.toggle('full', est >= 1 && p.alive);
     }
   }
   if (m) {
     const est = estimatedGauge(m);
-    const myBar = document.querySelector('[data-my-gauge-bar]');
-    if (myBar) myBar.style.width = `${est * 100}%`;
+    setWidthIfChanged(document.querySelector('[data-my-gauge-bar]'), est);
     const myWrap = document.querySelector('[data-my-gauge-wrap]');
     if (myWrap) myWrap.classList.toggle('full', est >= 1);
     const myText = document.querySelector('[data-my-gauge-text]');
     if (myText) {
-      myText.textContent = !m.alive ? '脱落' : m.frozen ? '凍結中…' : est >= 1 ? '行動可能！' : `行動まで${((1 - est) * 9.5).toFixed(1)}秒`;
+      setTextIfChanged(myText, !m.alive ? '脱落' : m.frozen ? '凍結中…' : est >= 1 ? '行動可能！' : `行動まで${((1 - est) * 9.5).toFixed(1)}秒`);
       myText.classList.toggle('full', est >= 1 && m.alive);
     }
-    const waitBar = document.querySelector('[data-wait-gauge-bar]');
-    if (waitBar) waitBar.style.width = `${est * 100}%`;
-    const waitWrap = document.querySelector('[data-wait-gauge-wrap]');
-    if (waitWrap) waitWrap.classList.toggle('full', est >= 1);
-    const waitHead = document.querySelector('[data-wait-head]');
-    if (waitHead && m.alive && !m.frozen && !lockedTargetId && est < 1) {
-      waitHead.textContent = `行動まで${((1 - est) * 9.5).toFixed(1)}秒`;
-    }
-    const guide = document.querySelector('[data-guide-main]');
-    const card = selectedCard();
-    if (guide && card && card.type !== 'armor' && est < 1) {
-      guide.textContent = `あと${((1 - est) * 9.5).toFixed(1)}秒で使えます。先に相手を選んで待てます`;
+    if (m.alive && !m.frozen && est < 1) {
+      setTextIfChanged(document.querySelector('[data-selection-gauge]'),
+        `行動まで${((1 - est) * 9.5).toFixed(1)}秒`);
     }
   }
+  document.querySelectorAll('[data-rest-incoming-sec]').forEach(el => {
+    const sec = Math.max(0, (Number(el.dataset.restIncomingSec) - now) / 1000);
+    setTextIfChanged(el, `あと${sec.toFixed(1)}秒`);
+  });
+  const incomingSecs = new Map([...document.querySelectorAll('[data-incoming-sec]')]
+    .map(el => [el.dataset.incomingSec, el]));
   for (const a of snap.pending) {
     const sec = Math.max(0, (a.impactAt - now) / 1000);
-    const secEl = document.querySelector(`[data-pending-sec="${a.id}"]`);
-    if (secEl) secEl.textContent = sec.toFixed(1);
-    const incEl = document.querySelector(`[data-incoming-sec="${a.id}"]`);
-    if (incEl) incEl.textContent = `${sec.toFixed(1)}秒`;
-    const bar = document.querySelector(`[data-impact-bar="${a.id}"]`);
-    if (bar) bar.style.width = `${Math.max(0, Math.min(100, (1 - sec / 3) * 100))}%`;
+    const incEl = incomingSecs.get(String(a.id));
+    if (incEl) {
+      setTextIfChanged(incEl, incEl.dataset.incomingCompact === '1'
+        ? `${sec.toFixed(1)}秒` : `あと${sec.toFixed(1)}秒`);
+    }
   }
 }
-setInterval(updateTimeElements, 250);
+function kickTimeLoop() {
+  if (timeLoopRunning || document.hidden || !snap || snap.status !== 'playing') return;
+  timeLoopRunning = true;
+  requestAnimationFrame(() => {
+    timeLoopRunning = false;
+    if (!snap || snap.status !== 'playing' || document.hidden) return;
+    updateTimeElements();
+    kickTimeLoop();
+  });
+}
 
 // ---------------------------------------------------------------- PWA
 if ('serviceWorker' in navigator) {

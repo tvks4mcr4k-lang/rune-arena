@@ -48,6 +48,11 @@ async function main() {
     check('manifestリンクあり', top.text.includes('rel="manifest"'));
     check('apple-touch-iconあり', top.text.includes('apple-touch-icon'));
     check('iOSメタタグあり', top.text.includes('apple-mobile-web-app-capable'));
+    check('戦況ボードが無い', !top.text.includes('id="board"') && !top.text.includes('戦況ボード'));
+    check('バトル配置は敵→選択行→手札',
+      top.text.indexOf('id="enemies"') < top.text.indexOf('id="selection-status"') &&
+      top.text.indexOf('id="selection-status"') < top.text.indexOf('id="hand"'));
+    check('アセット参照がv11', top.text.includes('/style.css?v=11') && top.text.includes('/app.js?v=11'));
 
     const man = await req('GET', '/manifest.webmanifest');
     check('manifest 200', man.status === 200);
@@ -62,7 +67,7 @@ async function main() {
     check('sw.js 200', sw.status === 200);
     check('sw.js Content-Type javascript', /javascript/.test(sw.headers.get('content-type') || ''));
     check('sw.js は /api/ をキャッシュしない', sw.text.includes("startsWith('/api/')"));
-    check('sw.js バージョン付きキャッシュ', /CACHE_VERSION/.test(sw.text));
+    check('sw.js バージョン付きキャッシュ', sw.text.includes("rune-arena-v11") && sw.text.includes('?v=11'));
 
     for (const icon of ['/icons/icon-192.png', '/icons/icon-512.png', '/icons/icon-maskable-512.png', '/icons/apple-touch-icon.png']) {
       const r = await fetch(BASE + icon);
@@ -151,9 +156,11 @@ async function main() {
       host = { code, token: room.json.token, id: room.json.playerId, snap: started.json.snapshot };
       const guestState = await req('GET', `/api/state?code=${code}`, null, joined.json.token);
       guest = { token: joined.json.token, id: joined.json.playerId, snap: guestState.json.snapshot };
-      weapon = host.snap.myHand.find(c => c.type === 'weapon');
-      armors = guest.snap.myHand.filter(c => c.type === 'armor');
-      if (weapon && armors.length >= 2) break;
+      weapon = host.snap.myHand.filter(c => c.type === 'weapon' && c.target === 'enemy')
+        .sort((a, b) => b.power - a.power)[0];
+      armors = guest.snap.myHand.filter(c => c.type === 'armor').sort((a, b) => a.power - b.power);
+      // 1枚目で完全防御になると2枚目を重ねられないため、その組み合わせは避ける
+      if (weapon && armors.length >= 2 && armors[0].power < weapon.power) break;
       await req('POST', '/api/action', { code, action: 'leave' }, host.token);
       host = null;
     }
@@ -175,7 +182,8 @@ async function main() {
       snap = (await req('GET', `/api/state?code=${host.code}`, null, host.token)).json.snapshot;
     }
     check('行動ゲージが満タンになる', snap.players.find(p => p.id === host.id).gauge >= 1);
-    weapon = snap.myHand.find(c => c.type === 'weapon');
+    weapon = snap.myHand.filter(c => c.type === 'weapon' && c.target === 'enemy')
+      .sort((a, b) => b.power - a.power)[0];
 
     // 攻撃
     const atk = await req('POST', '/api/action',
@@ -189,7 +197,7 @@ async function main() {
 
     // 防御を2枚重ねる
     const guestSnap = (await req('GET', `/api/state?code=${host.code}`, null, guest.token)).json.snapshot;
-    armors = guestSnap.myHand.filter(c => c.type === 'armor');
+    armors = guestSnap.myHand.filter(c => c.type === 'armor').sort((a, b) => a.power - b.power);
     const d1 = await req('POST', '/api/action', { code: host.code, action: 'defend', cardUid: armors[0].uid }, guest.token);
     check('防具1枚目', d1.status === 200 && d1.json.snapshot.pending[0].defenseCount === 1);
     const d2 = await req('POST', '/api/action', { code: host.code, action: 'defend', cardUid: armors[1].uid }, guest.token);

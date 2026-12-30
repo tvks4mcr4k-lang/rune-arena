@@ -170,6 +170,7 @@ function startBattle(game) {
   game.status = 'playing';
   game.pending = [];
   game.winnerText = null;
+  game.startedAt = now;
   for (const p of game.players) {
     p.hp = MAX_HP; p.alive = true; p.hand = drawHand();
     p.gaugeMs = Math.floor(Math.random() * 6000);
@@ -440,7 +441,7 @@ function snapshot(game, me) {
   const now = Date.now();
   return {
     code: game.code, mode: game.mode, status: game.status,
-    serverTime: now, version: ++game.snapshotSeq, winnerText: game.winnerText,
+    serverTime: now, startedAt: game.startedAt || null, version: ++game.snapshotSeq, winnerText: game.winnerText,
     hostId: game.hostId, myId: me ? me.id : null,
     players: game.players.map(p => publicPlayer(game, p, now)),
     myHand: me ? me.hand.map(c => (c ? { uid: c.uid, ...CARD_BY_ID.get(c.defId) } : null)) : [], // スロット順、空きはnull
