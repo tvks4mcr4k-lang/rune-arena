@@ -52,7 +52,7 @@ async function main() {
     check('バトル配置は敵→選択行→手札',
       top.text.indexOf('id="enemies"') < top.text.indexOf('id="selection-status"') &&
       top.text.indexOf('id="selection-status"') < top.text.indexOf('id="hand"'));
-    check('アセット参照がv17', top.text.includes('/style.css?v=17') && top.text.includes('/app.js?v=17'));
+    check('アセット参照がv18', top.text.includes('/style.css?v=18') && top.text.includes('/app.js?v=18'));
     check('遊び方の数値が新しい', top.text.includes('約9秒') && top.text.includes('約4.5秒後に着弾') &&
       top.text.includes('初期HP') && top.text.includes('50') && top.text.includes('不意打ち') &&
       top.text.includes('ランダムマッチ') && !top.text.includes('7.5秒') && !top.text.includes('9.5秒'));
@@ -70,9 +70,9 @@ async function main() {
     check('sw.js 200', sw.status === 200);
     check('sw.js Content-Type javascript', /javascript/.test(sw.headers.get('content-type') || ''));
     check('sw.js は /api/ をキャッシュしない', sw.text.includes("startsWith('/api/')"));
-    check('sw.js バージョン付きキャッシュ', sw.text.includes("rune-arena-v17") && sw.text.includes('?v=17'));
+    check('sw.js バージョン付きキャッシュ', sw.text.includes("rune-arena-v18") && sw.text.includes('?v=18'));
 
-    const appJs = await req('GET', '/app.js?v=17');
+    const appJs = await req('GET', '/app.js?v=18');
     check('カード一覧に不意打ちと新数値', appJs.text.includes('不意打ち') && appJs.text.includes('障壁6') &&
       appJs.text.includes('4秒止める') && !appJs.text.includes('障壁10') && !appJs.text.includes('6秒止める'));
     check('遊び方に結界1発破壊の説明', top.text.includes('1発で壊れます'));

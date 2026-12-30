@@ -12,7 +12,7 @@
   :root{--bg:#1a1e25;--surface:#262b34;--surface-2:#30363f;--dim:#aeb6c2;--border:#4c545f}
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;padding:0}
+html,body{margin:0;padding:0;touch-action:manipulation}
 body{
   font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;
   background:var(--bg);color:var(--text);min-height:100dvh;font-weight:700;
