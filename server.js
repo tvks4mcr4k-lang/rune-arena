@@ -769,7 +769,7 @@ const server = http.createServer(async (req, res) => {
       if (err) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('not found'); }
       const ext = path.extname(filePath);
       const headers = { 'Content-Type': MIME[ext] || 'application/octet-stream' };
-      if (pathname === '/sw.js' || pathname === '/index.html' || ext === '.webmanifest') {
+      if (pathname === '/sw.js' || pathname === '/index.html' || ext === '.webmanifest' || ext === '.css' || ext === '.js') {
         headers['Cache-Control'] = 'no-cache';
       } else {
         headers['Cache-Control'] = 'public, max-age=86400';

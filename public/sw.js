@@ -3,12 +3,12 @@
  * アプリシェルと静的アセットだけキャッシュ。/api/ は常にネットワーク。
  * 更新時は CACHE_VERSION を上げること。
  */
-const CACHE_VERSION = 'rune-arena-v2';
+const CACHE_VERSION = 'rune-arena-v3';
 const SHELL = [
   '/',
   '/index.html',
-  '/style.css',
-  '/app.js',
+  '/style.css?v=3',
+  '/app.js?v=3',
   '/manifest.webmanifest',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
@@ -40,16 +40,16 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith('/api/') || url.pathname === '/healthz') return; // ネットワークのみ
 
-  if (event.request.mode === 'navigate') {
+  if (event.request.mode === 'navigate' || /\.(?:css|js)$/.test(url.pathname)) {
     // ページ遷移はネットワーク優先、オフライン時はキャッシュ済みシェル
     event.respondWith(
       fetch(event.request)
         .then((res) => {
           const copy = res.clone();
-          caches.open(CACHE_VERSION).then((cache) => cache.put('/index.html', copy));
+          caches.open(CACHE_VERSION).then((cache) => cache.put(event.request.mode === 'navigate' ? '/index.html' : event.request, copy));
           return res;
         })
-        .catch(() => caches.match('/index.html'))
+        .catch(() => caches.match(event.request.mode === 'navigate' ? '/index.html' : event.request))
     );
     return;
   }

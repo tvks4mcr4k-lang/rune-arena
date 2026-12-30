@@ -382,6 +382,7 @@ if ('serviceWorker' in navigator) {
   window.addEventListener('load', async () => {
     try {
       const reg = await navigator.serviceWorker.register('/sw.js');
+      reg.update().catch(() => {});
       reg.addEventListener('updatefound', () => {
         const sw = reg.installing;
         if (!sw) return;
@@ -391,6 +392,8 @@ if ('serviceWorker' in navigator) {
           }
         });
       });
+      let reloading = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => { if (!reloading) { reloading = true; location.reload(); } });
       $('update-btn').onclick = () => {
         if (reg.waiting) reg.waiting.postMessage({ type: 'SKIP_WAITING' });
         location.reload();
