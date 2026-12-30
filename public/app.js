@@ -5,6 +5,8 @@ const ELEMENT_LABEL = { none: '無', fire: '炎', water: '水', wind: '風', ear
 const ELEMENT_COLOR = { none: '#b3a8dd', fire: '#ff7a4a', water: '#4ab3ff', wind: '#3ddc97', earth: '#d9a05b', light: '#ffd84a', dark: '#b06bff' };
 const TYPE_LABEL = { weapon: '武器', armor: '防御', heal: '回復', miracle: '奇跡' };
 const AVATAR_COLORS = ['#ff5a5a', '#4ab3ff', '#ffb84a', '#b06bff', '#3ddc97', '#ff6bb5', '#4ae3e0', '#ff8a4a'];
+// プレイヤーアイコン（サーバー側と同じ許可リスト。ここに無い値は描画しない）
+const PLAYER_ICONS = ['⚔️', '🛡️', '🔥', '💧', '🌪️', '✨', '🌙', '⭐', '🐺', '🦊', '🐉', '👑', '💎', '🍀', '🎲', '👁️'];
 
 // 線画SVGアイコン（絵文字は使わない）
 const ICON_PATHS = {
@@ -148,6 +150,23 @@ const GAUGE_MS_CLIENT = 9500;
 
 try { session = JSON.parse(localStorage.getItem('ra-session') || 'null'); } catch { session = null; }
 $('name-input').value = localStorage.getItem('ra-name') || '';
+let myIcon = localStorage.getItem('ra-icon');
+if (!PLAYER_ICONS.includes(myIcon)) myIcon = PLAYER_ICONS[0];
+$('name-input').addEventListener('input', () => {
+  localStorage.setItem('ra-name', $('name-input').value.trim());
+});
+function renderIconPicker() {
+  $('icon-picker').innerHTML = PLAYER_ICONS.map(ic =>
+    `<button type="button" class="icon-choice${ic === myIcon ? ' active' : ''}" data-icon="${ic}" aria-label="アイコン ${ic}" aria-pressed="${ic === myIcon}">${ic}</button>`
+  ).join('');
+  document.querySelectorAll('#icon-picker .icon-choice').forEach(b => {
+    b.onclick = () => {
+      myIcon = b.dataset.icon;
+      localStorage.setItem('ra-icon', myIcon);
+      renderIconPicker();
+    };
+  });
+}
 
 function saveSession() {
   if (session) localStorage.setItem('ra-session', JSON.stringify(session));
@@ -158,10 +177,10 @@ function myName() {
   localStorage.setItem('ra-name', n);
   return n;
 }
-async function api(path, body) {
+async function api(path, body, timeoutMs) {
   const sentAt = Date.now();
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 4000);
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs || 4000);
   let res;
   try {
     res = await fetch(path, {
@@ -174,7 +193,7 @@ async function api(path, body) {
       signal: ctrl.signal,
     });
   } catch (e) {
-    if (e && e.name === 'AbortError') throw new Error('通信がタイムアウトしました');
+    if (e && e.name === 'AbortError') throw new Error('通信がタイムアウトしました。もう一度試してください');
     throw e;
   } finally {
     clearTimeout(timer);
@@ -198,6 +217,7 @@ function resetSnapshotTracking() {
 }
 function applySnapshot(s, timing) {
   if (!s) return false;
+  if (session && s.code && s.code !== session.code) return false; // 別ルームの古い応答
   // 古い応答で状態を巻き戻さない（version優先、なければserverTime）
   if (typeof s.version === 'number') {
     if (s.version <= lastSnapVersion) return false;
@@ -240,9 +260,10 @@ function applySnapshot(s, timing) {
 // ポーリングは直列化する: 前の応答が返ってから次をスケジュールし、重ねない
 async function pollOnce(gen) {
   if (!session || gen !== pollGeneration) return;
+  const code = session.code;
   let delay;
   try {
-    const data = await api(`/api/state?code=${encodeURIComponent(session.code)}`);
+    const data = await api(`/api/state?code=${encodeURIComponent(code)}`);
     if (gen !== pollGeneration) return;
     pollFailures = 0;
     applySnapshot(data.snapshot, { sentAt: data._sentAt, recvAt: data._recvAt });
@@ -250,7 +271,9 @@ async function pollOnce(gen) {
   } catch (e) {
     if (gen !== pollGeneration) return;
     if (/見つかりません|認証/.test(e.message)) {
-      session = null; snap = null; saveSession(); resetSnapshotTracking(); showScreen('home');
+      if (session && session.code === code) {
+        session = null; snap = null; saveSession(); resetSnapshotTracking(); showScreen('home');
+      }
       return;
     }
     pollFailures += 1;
@@ -316,6 +339,11 @@ function gaugeFull() { const m = me(); return m && estimatedGauge(m) >= 1; }
 function esc(s) {
   return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
+function avatarHtml(p, cls) {
+  const hasIcon = p.icon && PLAYER_ICONS.includes(p.icon);
+  const inner = hasIcon ? esc(p.icon) : esc((p.name || '?').slice(0, 1));
+  return `<span class="${cls}${hasIcon ? ' has-icon' : ''}" style="background:${avatarColor(p)}">${inner}</span>`;
+}
 function avatarColor(p) {
   const i = snap ? snap.players.findIndex(q => q.id === p.id) : 0;
   return AVATAR_COLORS[Math.max(0, i) % AVATAR_COLORS.length];
@@ -347,16 +375,23 @@ function setHomeMode(mode) {
 async function createGame(body) {
   if (creating) return;
   creating = true;
-  $('home-error').textContent = '';
+  const prevSession = session;
+  stopPolling(); // 旧ルームのポーリング応答が新しい状態を上書きしないように止める
+  $('home-error').textContent = '作成中…（サーバー起動に1分ほどかかる場合があります）';
   try {
-    const data = await api('/api/create', { name: myName(), ...body });
+    // Render無料枠の起床（約1分）を待てるよう、作成・参加だけ長めに待つ
+    const data = await api('/api/create', { name: myName(), icon: myIcon, ...body }, 90000);
     session = { code: data.code, playerId: data.playerId, token: data.token };
     saveSession();
     lastEventSeq = 0;
     resetSnapshotTracking();
+    $('home-error').textContent = '';
     applySnapshot(data.snapshot, { sentAt: data._sentAt, recvAt: data._recvAt });
     startPolling();
-  } catch (e) { $('home-error').textContent = e.message; }
+  } catch (e) {
+    $('home-error').textContent = e.message;
+    if (prevSession && session === prevSession) startPolling(); // 元のルームへ復帰
+  }
   finally { creating = false; }
 }
 $('tab-solo').innerHTML = icon('crown', 18) + '個人戦';
@@ -373,22 +408,29 @@ $('btn-cpu').onclick = () => homeMode === 'team'
 $('btn-create-room').onclick = () => createGame({ kind: 'room', mode: homeMode });
 $('btn-join-room').onclick = async () => {
   if (creating) return;
-  creating = true;
-  $('home-error').textContent = '';
   const code = $('join-code').value.trim().toUpperCase();
-  if (code.length !== 4) { $('home-error').textContent = '4文字のコードを入れてください'; creating = false; return; }
+  if (code.length !== 4) { $('home-error').textContent = '4文字のコードを入れてください'; return; }
+  creating = true;
+  const prevSession = session;
+  stopPolling();
+  $('home-error').textContent = '参加中…（サーバー起動に1分ほどかかる場合があります）';
   try {
-    const data = await api('/api/join', { code, name: myName() });
+    const data = await api('/api/join', { code, name: myName(), icon: myIcon }, 90000);
     session = { code: data.code, playerId: data.playerId, token: data.token };
     saveSession();
     lastEventSeq = 0;
     resetSnapshotTracking();
+    $('home-error').textContent = '';
     applySnapshot(data.snapshot, { sentAt: data._sentAt, recvAt: data._recvAt });
     startPolling();
-  } catch (e) { $('home-error').textContent = e.message; }
+  } catch (e) {
+    $('home-error').textContent = e.message;
+    if (prevSession && session === prevSession) startPolling();
+  }
   finally { creating = false; }
 };
 setHomeMode('solo');
+renderIconPicker();
 renderCardList();
 
 // ---------------------------------------------------------------- 描画
@@ -407,7 +449,7 @@ function renderSignature() {
     code: snap.code, mode: snap.mode, status: snap.status,
     hostId: snap.hostId, myId: snap.myId, winnerText: snap.winnerText,
     players: snap.players.map(p => [
-      p.id, p.name, p.isCpu, p.team, p.hp, p.alive, p.frozen, p.poison,
+      p.id, p.name, p.icon, p.isCpu, p.team, p.hp, p.alive, p.frozen, p.poison,
       p.burn, p.shield, p.buff, p.handCount, p.isHost, p.gauge >= 1,
     ]),
     hand: snap.myHand.map(c => (c ? c.uid : null)), // スロット位置込み
@@ -431,7 +473,7 @@ function render(force) {
 
 function lobbyPlayerRow(p, isHost) {
   return `<div class="lobby-player">
-    <span class="avatar" style="background:${avatarColor(p)}">${esc((p.name || '?').slice(0, 1))}</span>
+    ${avatarHtml(p, 'avatar')}
     <span class="lname">${esc(p.name)}${p.id === snap.myId ? '（自分）' : ''}</span>
     ${p.isCpu ? `<span style="color:var(--dim)">${icon('cpu', 16)}</span>` : ''}
     ${p.isHost ? `<span style="color:var(--accent)">${icon('crown', 16)}</span>` : ''}
@@ -542,7 +584,7 @@ function playerPanel(p, compact) {
   <div class="player ${compact ? 'compact' : ''} ${p.id === snap.myId ? 'me' : ''} ${snap.mode === 'team' ? 'team-' + p.team : ''} ${!p.alive ? 'dead' : ''} ${targetable ? 'targetable' : ''} ${locked ? 'locked' : ''} ${dim ? 'dim' : ''} ${(flashUntil.get(p.id) || 0) > Date.now() ? 'flash' : ''}" data-player="${p.id}">
     ${badge}
     <div class="p-line1">
-      <span class="p-avatar" style="background:${avatarColor(p)}">${esc((p.name || '?').slice(0, 1))}</span>
+      ${avatarHtml(p, 'p-avatar')}
       <span class="pname">${esc(p.name.replace(/（CPU）$/, ''))}</span>
       ${p.id === snap.myId ? '<span class="you-tag">あなた</span>' : ''}
       ${snap.mode === 'team' ? `<span class="team-badge ${p.team === 0 ? 'red' : 'blue'}">${p.team === 0 ? '赤' : '青'}</span>` : ''}
@@ -566,6 +608,13 @@ function renderBattle() {
   const enemies = snap.players.filter(p => isEnemy(p));
   allies.sort((a, b) => (b.id === snap.myId) - (a.id === snap.myId));
   const compact = enemies.length >= 4 || snap.players.length > 7;
+  // 人数に応じた密度段階（7〜8人でも1画面に収める。少ない時は従来通り）
+  const enemyRows = Math.ceil(enemies.length / enemyCols(enemies.length));
+  const density = (snap.players.length >= 8 || (snap.players.length >= 7 && enemyRows >= 2)) ? 3
+    : snap.players.length >= 6 ? 2 : 1;
+  const battleEl = $('screen-battle');
+  battleEl.classList.toggle('density-2', density === 2);
+  battleEl.classList.toggle('density-3', density === 3);
 
   // ヘッダー
   const elapsed = battleStartedAt ? Math.floor((Date.now() - battleStartedAt) / 1000) : 0;

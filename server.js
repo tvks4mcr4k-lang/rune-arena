@@ -94,9 +94,16 @@ function newCode() {
 const rid = () => crypto.randomBytes(8).toString('hex');
 const rtoken = () => crypto.randomBytes(24).toString('hex');
 
-function makePlayer(name, isCpu, team) {
+// プレイヤーアイコンは許可リスト方式（任意文字列を描画に渡さない）
+const PLAYER_ICONS = ['⚔️', '🛡️', '🔥', '💧', '🌪️', '✨', '🌙', '⭐', '🐺', '🦊', '🐉', '👑', '💎', '🍀', '🎲', '👁️'];
+function cleanIcon(icon) {
+  return PLAYER_ICONS.includes(icon) ? icon : null;
+}
+
+function makePlayer(name, isCpu, team, icon) {
   return {
     id: rid(), token: isCpu ? null : rtoken(), name, isCpu: !!isCpu,
+    icon: isCpu ? null : cleanIcon(icon),
     team: team == null ? null : team,
     hp: MAX_HP, alive: true, hand: Array(HAND_SIZE).fill(null), // 固定10スロット（空きはnull）
     gaugeMs: 0, gaugeUpdatedAt: Date.now(), frozenUntil: 0,
@@ -454,7 +461,7 @@ function cpuAct(game, cpu, now) {
 function publicPlayer(game, p, now) {
   settleGauge(p, now);
   return {
-    id: p.id, name: p.name, isCpu: p.isCpu, team: p.team,
+    id: p.id, name: p.name, icon: p.icon || null, isCpu: p.isCpu, team: p.team,
     hp: p.hp, maxHp: MAX_HP, alive: p.alive,
     gauge: Math.min(1, p.gaugeMs / GAUGE_MS),
     frozen: p.frozenUntil > now,
@@ -512,10 +519,11 @@ function teamCounts(game) {
 function handleCreate(body) {
   const kind = body.kind;
   const name = cleanName(body.name);
+  const icon = cleanIcon(body.icon);
   if (kind === 'cpu-solo') {
     const cpuCount = Math.max(1, Math.min(7, Number(body.cpuCount) || 3));
     const game = createGame('solo');
-    const me = makePlayer(name, false, null);
+    const me = makePlayer(name, false, null, icon);
     game.players.push(me); game.hostId = me.id;
     for (let i = 0; i < cpuCount; i++) addCpu(game);
     startBattle(game);
@@ -524,7 +532,7 @@ function handleCreate(body) {
   if (kind === 'cpu-team') {
     const size = Math.max(2, Math.min(4, Number(body.teamSize) || 2));
     const game = createGame('team');
-    const me = makePlayer(name, false, 0);
+    const me = makePlayer(name, false, 0, icon);
     game.players.push(me); game.hostId = me.id;
     for (let i = 1; i < size; i++) addCpu(game, 0);
     for (let i = 0; i < size; i++) addCpu(game, 1);
@@ -533,7 +541,7 @@ function handleCreate(body) {
   }
   if (kind === 'room') {
     const game = createGame(body.mode === 'team' ? 'team' : 'solo');
-    const me = makePlayer(name, false, game.mode === 'team' ? 0 : null);
+    const me = makePlayer(name, false, game.mode === 'team' ? 0 : null, icon);
     game.players.push(me); game.hostId = me.id;
     return { game, me };
   }
@@ -592,7 +600,13 @@ function handleAction(game, me, body) {
       me.team = body.team === 1 ? 1 : 0;
       return null;
     }
-    case 'setName': me.name = cleanName(body.name); return null;
+    case 'setName':
+    case 'setProfile': {
+      if (game.status === 'playing') return 'バトル中は変更できません';
+      me.name = cleanName(body.name);
+      if (body.icon !== undefined) me.icon = cleanIcon(body.icon);
+      return null;
+    }
     case 'removePlayer': {
       if (!isHost) return 'ホストだけが外せます';
       if (game.status === 'playing') return 'バトル中は外せません';
@@ -734,7 +748,7 @@ async function handleApi(req, res, url) {
     if (game.players.length >= MAX_PLAYERS) return sendJson(res, 409, { error: '満員です' });
     let team = null;
     if (game.mode === 'team') { const [r, b] = teamCounts(game); team = r <= b ? 0 : 1; }
-    const me = makePlayer(cleanName(body.name), false, team);
+    const me = makePlayer(cleanName(body.name), false, team, body.icon);
     game.players.push(me);
     game.updatedAt = Date.now();
     return sendJson(res, 200, { code: game.code, playerId: me.id, token: me.token, snapshot: snapshot(game, me) });

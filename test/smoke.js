@@ -72,9 +72,16 @@ async function main() {
     }
 
     console.log('[CPU対戦]');
-    const cpu = await req('POST', '/api/create', { kind: 'cpu-solo', name: 'テスター', cpuCount: 3 });
+    const cpu = await req('POST', '/api/create', { kind: 'cpu-solo', name: 'テスター', icon: '🐉', cpuCount: 3 });
     check('CPU個人戦が即開始', cpu.status === 200 && cpu.json.snapshot.status === 'playing' &&
       cpu.json.snapshot.players.length === 4);
+    check('アイコンがスナップショットに含まれる',
+      cpu.json.snapshot.players.find(p => p.id === cpu.json.playerId).icon === '🐉');
+    check('CPUのアイコンはnull',
+      cpu.json.snapshot.players.filter(p => p.isCpu).every(p => p.icon === null));
+    const badIcon = await req('POST', '/api/create', { kind: 'cpu-solo', name: '悪意', icon: '<script>alert(1)</script>', cpuCount: 1 });
+    check('許可リスト外のアイコンは弾かれる',
+      badIcon.json.snapshot.players.find(p => p.id === badIcon.json.playerId).icon === null);
     check('手札10枚', cpu.json.snapshot.myHand.length === 10);
     const team = await req('POST', '/api/create', { kind: 'cpu-team', name: 'テスター', teamSize: 4 });
     check('CPUチーム戦4対4', team.status === 200 && team.json.snapshot.players.length === 8 &&
@@ -84,11 +91,22 @@ async function main() {
     // 攻撃側に武器、防御側に防具2枚以上ある配札になるまで作り直す
     let host, guest, weapon, armors;
     for (let attempt = 0; attempt < 30; attempt++) {
-      const room = await req('POST', '/api/create', { kind: 'room', mode: 'solo', name: 'ホスト' });
+      const room = await req('POST', '/api/create', { kind: 'room', mode: 'solo', name: 'ホスト', icon: '👑' });
       const code = room.json.code;
       check('ルームコード4文字', attempt > 0 || /^[A-Z0-9]{4}$/.test(code));
-      const joined = await req('POST', '/api/join', { code, name: 'ゲスト' });
-      if (attempt === 0) check('参加できる', joined.status === 200 && joined.json.snapshot.players.length === 2);
+      if (attempt === 0) check('ルーム作成できる', room.status === 200 && room.json.snapshot.status === 'waiting');
+      const joined = await req('POST', '/api/join', { code, name: 'ゲスト', icon: '🦊' });
+      if (attempt === 0) {
+        check('参加できる', joined.status === 200 && joined.json.snapshot.players.length === 2);
+        check('ホストとゲストのアイコンが見える',
+          joined.json.snapshot.players.find(p => p.id === room.json.playerId).icon === '👑' &&
+          joined.json.snapshot.players.find(p => p.id === joined.json.playerId).icon === '🦊');
+        const prof = await req('POST', '/api/action',
+          { code, action: 'setProfile', name: 'ゲスト改', icon: '⭐' }, joined.json.token);
+        const gp = prof.json.snapshot.players.find(p => p.id === joined.json.playerId);
+        check('開始前に名前とアイコンを変更できる', prof.status === 200 && gp.name === 'ゲスト改' && gp.icon === '⭐');
+        await req('POST', '/api/action', { code, action: 'setProfile', name: 'ゲスト', icon: '🦊' }, joined.json.token);
+      }
       const started = await req('POST', '/api/action', { code, action: 'start' }, room.json.token);
       if (attempt === 0) check('ホストが開始できる', started.status === 200 && started.json.snapshot.status === 'playing');
       host = { code, token: room.json.token, id: room.json.playerId, snap: started.json.snapshot };

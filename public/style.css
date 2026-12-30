@@ -46,6 +46,15 @@ svg.ic{flex:none;vertical-align:-3px}
 .subtitle{color:var(--dim);margin:6px 0 0;font-size:16px;line-height:1.45}
 .field{display:block;margin:10px 0}
 .field>span{display:block;margin-bottom:5px;color:var(--dim);font-size:14px}
+.icon-picker{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}
+.icon-choice{
+  background:var(--surface);border:2px solid var(--border);border-radius:var(--radius);
+  font-size:22px;line-height:1;padding:7px 0;min-height:44px;
+}
+.icon-choice.active{border-color:var(--accent);background:var(--surface-2);outline:2px solid var(--accent);outline-offset:-4px}
+.avatar.has-icon{font-size:20px}
+.p-avatar.has-icon{font-size:16px}
+.player.compact .p-avatar.has-icon{font-size:13px}
 input,select{
   font:inherit;font-size:17px;padding:10px;border:2px solid var(--border);
   border-radius:var(--radius);background:var(--surface);color:var(--text);width:100%;
@@ -141,9 +150,11 @@ input:focus,select:focus{outline:none;border-color:var(--accent)}
 /* バトル全体 */
 #screen-battle{
   display:flex;flex-direction:column;gap:6px;
-  height:calc(100dvh - 0px);max-width:768px;margin:0 auto;
+  height:100dvh;max-height:100dvh;overflow:hidden;max-width:768px;margin:0 auto;
   padding:8px 0 8px;
 }
+#screen-battle>*{flex:none}
+body:has(#screen-battle:not(.hidden)){overflow:hidden}
 @media (min-width:1024px){#screen-battle{max-width:1024px}}
 #battle-header{display:flex;gap:6px;align-items:stretch}
 .hchip{
@@ -304,7 +315,7 @@ input:focus,select:focus{outline:none;border-color:var(--accent)}
 
 /* 戦況ボード */
 #board{
-  flex:1;min-height:112px;overflow-y:auto;background:var(--surface);
+  flex:1 1 auto;min-height:0;overflow-y:auto;background:var(--surface);
   border:2px solid var(--border);border-radius:var(--radius);padding:8px 12px;
 }
 #board.compact{min-height:92px}
@@ -415,3 +426,56 @@ input:focus,select:focus{outline:none;border-color:var(--accent)}
 /* バトル時は1画面固定（ホーム用の余白を消す） */
 #app:has(#screen-battle:not(.hidden)){padding:0 12px;max-width:792px}
 #app:has(#screen-lobby:not(.hidden)){padding-bottom:40px}
+
+/* 人数が多い時の密度段階（6人=density-2、7〜8人=density-3）。少ない時は無効 */
+#board{min-height:112px}
+#board.compact{min-height:92px}
+@media (max-height:760px){#board,#board.compact{min-height:64px}}
+#screen-battle.density-2,#screen-battle.density-3{gap:4px;padding:6px 0}
+#screen-battle.density-2 .players,#screen-battle.density-3 .players{gap:4px}
+#screen-battle.density-2 .player{padding:4px 6px}
+#screen-battle.density-3 .player{padding:3px 5px;border-width:3px}
+#screen-battle.density-2 .p-avatar{width:20px;height:20px;font-size:11px}
+#screen-battle.density-3 .p-avatar{width:17px;height:17px;font-size:10px}
+#screen-battle.density-2 .p-avatar.has-icon{font-size:13px}
+#screen-battle.density-3 .p-avatar.has-icon{font-size:12px}
+#screen-battle.density-2 .pname{font-size:13.5px}
+#screen-battle.density-3 .pname{font-size:12.5px}
+#screen-battle.density-2 .hp-row,#screen-battle.density-2 .gauge-row,
+#screen-battle.density-3 .hp-row,#screen-battle.density-3 .gauge-row{margin-top:2px}
+#screen-battle.density-2 .hpbar{height:7px}
+#screen-battle.density-3 .hpbar{height:6px}
+#screen-battle.density-2 .gaugebar,#screen-battle.density-3 .gaugebar{height:6px}
+#screen-battle.density-2 .hp-num{font-size:12px}
+#screen-battle.density-3 .hp-num{font-size:11px}
+#screen-battle.density-3 .gauge-sec{font-size:9px;min-width:38px}
+#screen-battle.density-2 .badges,#screen-battle.density-3 .badges{margin-top:2px;flex-wrap:nowrap;overflow:hidden;max-height:22px}
+#screen-battle.density-3 .status-chip{font-size:10px;padding:0 4px}
+#screen-battle.density-2 .incoming,#screen-battle.density-3 .incoming{margin-top:3px;padding:2px 5px;font-size:11px;line-height:1.3}
+#screen-battle.density-3 .incoming .inc-sub{font-size:10px}
+#screen-battle.density-3 .incoming .inc-sec{font-size:12px}
+#screen-battle.density-2 .my-gauge{height:13px}
+#screen-battle.density-3 .my-gauge{height:11px}
+#screen-battle.density-2 #selection-status{min-height:24px;font-size:12.5px}
+#screen-battle.density-3 #selection-status{min-height:21px;font-size:12px}
+#screen-battle.density-3 .exit-btn{width:32px;height:32px;min-height:32px}
+#screen-battle.density-3 .hchip{padding:2px 9px}
+#screen-battle.density-2 #hand{gap:5px;margin-top:2px}
+#screen-battle.density-3 #hand{gap:4px;margin-top:2px}
+#screen-battle.density-2 .card{height:92px}
+#screen-battle.density-3 .card{height:88px;padding:3px 2px;gap:0}
+#screen-battle.density-2 .card .icon-box{padding:1px 7px}
+#screen-battle.density-3 .card .icon-box{padding:1px 6px}
+#screen-battle.density-2 .card .ic{width:20px;height:20px}
+#screen-battle.density-3 .card .ic{width:18px;height:18px}
+#screen-battle.density-3 .card .chip{font-size:9px;padding:0 5px;line-height:1.35}
+#screen-battle.density-3 .card .cname{font-size:12px}
+#screen-battle.density-2 .card .power{font-size:22px}
+#screen-battle.density-3 .card .power{font-size:20px}
+#screen-battle.density-3 .card .power.word{font-size:15px}
+#screen-battle.density-3 .card .keyword{font-size:10px;height:12px}
+#screen-battle.density-2 #board{min-height:84px;padding:7px 10px}
+#screen-battle.density-3 #board{min-height:64px;padding:6px 10px}
+@media (max-height:700px){
+  #screen-battle.density-2 #board,#screen-battle.density-3 #board{min-height:52px}
+}
