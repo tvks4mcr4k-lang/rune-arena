@@ -1,0 +1,13 @@
+{
+  "description": "リアルタイム・カード対戦ゲーム「ルーンアリーナ」（Render / PWA版）",
+  "engines": {
+    "node": ">=18"
+  },
+  "name": "rune-arena",
+  "private": true,
+  "scripts": {
+    "start": "node scripts/write-icons.js && node server.js",
+    "test": "node test/smoke.js"
+  },
+  "version": "1.0.0"
+}

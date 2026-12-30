@@ -1,0 +1,158 @@
+'use strict';
+/* スモークテスト: サーバーを起動し、静的配信と対戦フロー（作成→参加→開始→攻撃→防御重ねがけ→着弾）を検証する。
+ * 実行: npm test
+ */
+const { spawn } = require('child_process');
+const path = require('path');
+
+const PORT = 3456;
+const BASE = `http://127.0.0.1:${PORT}`;
+let passed = 0, failed = 0;
+function check(name, cond, extra) {
+  if (cond) { passed++; console.log(`  ok - ${name}`); }
+  else { failed++; console.log(`  NG - ${name}${extra ? ' : ' + extra : ''}`); }
+}
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+
+async function req(method, p, body, token) {
+  const res = await fetch(BASE + p, {
+    method,
+    headers: { 'Content-Type': 'application/json', ...(token ? { 'x-player-token': token } : {}) },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const text = await res.text();
+  let json = null;
+  try { json = JSON.parse(text); } catch { /* text */ }
+  return { status: res.status, headers: res.headers, text, json };
+}
+
+async function main() {
+  const server = spawn('node', [path.join(__dirname, '..', 'server.js')], {
+    env: { ...process.env, PORT: String(PORT) },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  let serverLog = '';
+  server.stdout.on('data', d => { serverLog += d; });
+  server.stderr.on('data', d => { serverLog += d; });
+  try {
+    // 起動待ち
+    for (let i = 0; i < 50; i++) {
+      try { const r = await req('GET', '/healthz'); if (r.status === 200) break; } catch { /* retry */ }
+      await sleep(200);
+    }
+
+    console.log('[静的配信 / PWA]');
+    const top = await req('GET', '/');
+    check('トップページ 200', top.status === 200);
+    check('トップ Content-Type html', /text\/html/.test(top.headers.get('content-type') || ''));
+    check('manifestリンクあり', top.text.includes('rel="manifest"'));
+    check('apple-touch-iconあり', top.text.includes('apple-touch-icon'));
+    check('iOSメタタグあり', top.text.includes('apple-mobile-web-app-capable'));
+
+    const man = await req('GET', '/manifest.webmanifest');
+    check('manifest 200', man.status === 200);
+    check('manifest Content-Type', /application\/manifest\+json/.test(man.headers.get('content-type') || ''));
+    check('manifest name', man.json && man.json.name === 'ルーンアリーナ');
+    check('manifest display standalone', man.json && man.json.display === 'standalone');
+    check('manifest アイコン3種', man.json && man.json.icons.length === 3 &&
+      man.json.icons.some(i => i.sizes === '192x192') &&
+      man.json.icons.some(i => i.sizes === '512x512' && i.purpose === 'maskable'));
+
+    const sw = await req('GET', '/sw.js');
+    check('sw.js 200', sw.status === 200);
+    check('sw.js Content-Type javascript', /javascript/.test(sw.headers.get('content-type') || ''));
+    check('sw.js は /api/ をキャッシュしない', sw.text.includes("startsWith('/api/')"));
+    check('sw.js バージョン付きキャッシュ', /CACHE_VERSION/.test(sw.text));
+
+    for (const icon of ['/icons/icon-192.png', '/icons/icon-512.png', '/icons/icon-maskable-512.png', '/icons/apple-touch-icon.png']) {
+      const r = await fetch(BASE + icon);
+      const buf = Buffer.from(await r.arrayBuffer());
+      check(`${icon} PNG配信`, r.status === 200 && /image\/png/.test(r.headers.get('content-type') || '') &&
+        buf[0] === 0x89 && buf[1] === 0x50);
+    }
+
+    console.log('[CPU対戦]');
+    const cpu = await req('POST', '/api/create', { kind: 'cpu-solo', name: 'テスター', cpuCount: 3 });
+    check('CPU個人戦が即開始', cpu.status === 200 && cpu.json.snapshot.status === 'playing' &&
+      cpu.json.snapshot.players.length === 4);
+    check('手札10枚', cpu.json.snapshot.myHand.length === 10);
+    const team = await req('POST', '/api/create', { kind: 'cpu-team', name: 'テスター', teamSize: 4 });
+    check('CPUチーム戦4対4', team.status === 200 && team.json.snapshot.players.length === 8 &&
+      team.json.snapshot.players.filter(p => p.team === 0).length === 4);
+
+    console.log('[オンライン対戦フロー]');
+    // 攻撃側に武器、防御側に防具2枚以上ある配札になるまで作り直す
+    let host, guest, weapon, armors;
+    for (let attempt = 0; attempt < 30; attempt++) {
+      const room = await req('POST', '/api/create', { kind: 'room', mode: 'solo', name: 'ホスト' });
+      const code = room.json.code;
+      check('ルームコード4文字', attempt > 0 || /^[A-Z0-9]{4}$/.test(code));
+      const joined = await req('POST', '/api/join', { code, name: 'ゲスト' });
+      if (attempt === 0) check('参加できる', joined.status === 200 && joined.json.snapshot.players.length === 2);
+      const started = await req('POST', '/api/action', { code, action: 'start' }, room.json.token);
+      if (attempt === 0) check('ホストが開始できる', started.status === 200 && started.json.snapshot.status === 'playing');
+      host = { code, token: room.json.token, id: room.json.playerId, snap: started.json.snapshot };
+      const guestState = await req('GET', `/api/state?code=${code}`, null, joined.json.token);
+      guest = { token: joined.json.token, id: joined.json.playerId, snap: guestState.json.snapshot };
+      weapon = host.snap.myHand.find(c => c.type === 'weapon');
+      armors = guest.snap.myHand.filter(c => c.type === 'armor');
+      if (weapon && armors.length >= 2) break;
+      await req('POST', '/api/action', { code, action: 'leave' }, host.token);
+      host = null;
+    }
+    check('武器と防具2枚以上の配札を用意', !!host);
+    if (!host) throw new Error('配札条件を満たせませんでした');
+
+    // 認証と手札秘匿
+    const noAuth = await req('GET', `/api/state?code=${host.code}`);
+    check('トークンなしは401', noAuth.status === 401);
+    check('他人の手札はスナップショットに無い',
+      host.snap.players.every(p => !('hand' in p) && !('token' in p)));
+
+    // ゲージ満タン待ち（最大約10秒）
+    let snap = host.snap;
+    for (let i = 0; i < 60; i++) {
+      const me = snap.players.find(p => p.id === host.id);
+      if (me.gauge >= 1) break;
+      await sleep(250);
+      snap = (await req('GET', `/api/state?code=${host.code}`, null, host.token)).json.snapshot;
+    }
+    check('行動ゲージが満タンになる', snap.players.find(p => p.id === host.id).gauge >= 1);
+    weapon = snap.myHand.find(c => c.type === 'weapon');
+
+    // 攻撃
+    const atk = await req('POST', '/api/action',
+      { code: host.code, action: 'play', cardUid: weapon.uid, targetId: guest.id }, host.token);
+    check('攻撃カード使用', atk.status === 200 && atk.json.snapshot.pending.length === 1);
+    const pending = atk.json.snapshot.pending[0];
+    check('着弾まで約3秒', pending.impactAt - atk.json.snapshot.serverTime > 2000 &&
+      pending.impactAt - atk.json.snapshot.serverTime <= 3000);
+    check('手札が補充される', atk.json.snapshot.myHand.length === 10);
+
+    // 防御を2枚重ねる
+    const guestSnap = (await req('GET', `/api/state?code=${host.code}`, null, guest.token)).json.snapshot;
+    armors = guestSnap.myHand.filter(c => c.type === 'armor');
+    const d1 = await req('POST', '/api/action', { code: host.code, action: 'defend', cardUid: armors[0].uid }, guest.token);
+    check('防具1枚目', d1.status === 200 && d1.json.snapshot.pending[0].defenseCount === 1);
+    const d2 = await req('POST', '/api/action', { code: host.code, action: 'defend', cardUid: armors[1].uid }, guest.token);
+    const p2 = d2.json.snapshot.pending[0];
+    check('防具2枚重ねがけ', d2.status === 200 && p2.defenseCount === 2);
+    check('軽減が合計される', p2.reduction === armors[0].power + armors[1].power);
+    const expected = p2.nullified ? 0 : Math.max(0, weapon.power - p2.reduction);
+    check('予想ダメージが正しい', p2.expected === expected, `expected=${p2.expected} calc=${expected}`);
+
+    // 着弾待ち
+    await sleep(3400);
+    const after = (await req('GET', `/api/state?code=${host.code}`, null, guest.token)).json.snapshot;
+    const guestAfter = after.players.find(p => p.id === guest.id);
+    check('着弾してダメージ反映', after.pending.length === 0 && guestAfter.hp === 40 - expected,
+      `hp=${guestAfter.hp} expectedDmg=${expected}`);
+
+    console.log(`\n結果: ${passed} passed, ${failed} failed`);
+    if (failed > 0) { console.log(serverLog); process.exitCode = 1; }
+  } finally {
+    server.kill();
+  }
+}
+
+main().catch(e => { console.error(e); process.exitCode = 1; });

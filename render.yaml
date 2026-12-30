@@ -1,0 +1,13 @@
+# Render Blueprint: ルーンアリーナ（無料枠）
+# Renderダッシュボードで New > Blueprint からこのリポジトリを選ぶと自動で作られます。
+services:
+  - type: web
+    name: rune-arena
+    runtime: node
+    plan: free
+    buildCommand: ""        # 外部依存なし。ビルド不要
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
