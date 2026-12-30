@@ -13,110 +13,88 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ルーンアリーナ">
-<link rel="stylesheet" href="/style.css?v=3">
+<link rel="stylesheet" href="/style.css?v=4">
 </head>
 <body>
-<div id="install-banner" class="banner hidden"></div>
-<div id="offline-banner" class="banner warn hidden">オフラインです。対戦には接続が必要です。</div>
-<div id="update-banner" class="banner hidden">新しいバージョンがあります <button id="update-btn" type="button">更新する</button></div>
-
 <main id="app">
+  <div id="install-banner" class="install-box hidden"></div>
+
   <!-- ホーム -->
   <section id="screen-home" class="screen">
     <div class="title-box">
       <h1 class="title">ルーンアリーナ</h1>
       <p class="subtitle">リアルタイムで進むカードバトル — 個人戦もチーム戦も</p>
     </div>
+
     <label class="field"><span>プレイヤー名</span>
       <input id="name-input" type="text" maxlength="12" autocomplete="off" placeholder="プレイヤー">
     </label>
 
-    <div class="segment" role="tablist" aria-label="CPU対戦モード">
-      <button id="tab-cpu-solo" class="active" type="button">個人戦</button>
-      <button id="tab-cpu-team" type="button">チーム戦</button>
+    <div class="segment" role="tablist" aria-label="対戦形式">
+      <button id="tab-solo" class="active" type="button">個人戦</button>
+      <button id="tab-team" type="button">チーム戦（赤 vs 青）</button>
     </div>
+    <p id="mode-desc" class="mode-desc">最後の1人になるまで戦う個人戦（最大8人）</p>
 
-    <div class="panel" id="panel-cpu-solo">
-      <h2>CPU対戦（個人戦）</h2>
-      <div class="row">
-        <label><span>CPUの数</span>
-          <select id="cpu-count">
-            <option value="1">1体</option>
-            <option value="2">2体</option>
-            <option value="3" selected>3体</option>
-            <option value="5">5体</option>
-            <option value="7">7体（最大8人）</option>
-          </select>
-        </label>
-        <button id="btn-cpu-solo" class="big-btn" type="button">すぐ対戦</button>
+    <div class="home-actions">
+      <button id="btn-create-room" class="big-btn" type="button">ルームを作って友だちと対戦</button>
+      <div class="cpu-action">
+        <button id="btn-cpu" class="big-btn sub" type="button">CPUと対戦</button>
+        <select id="cpu-count" aria-label="CPUの数・人数"></select>
       </div>
     </div>
 
-    <div class="panel hidden" id="panel-cpu-team">
-      <h2>CPU対戦（チーム戦）</h2>
-      <div class="row">
-        <label><span>人数</span>
-          <select id="team-size">
-            <option value="2" selected>2対2</option>
-            <option value="3">3対3</option>
-            <option value="4">4対4</option>
-          </select>
-        </label>
-        <button id="btn-cpu-team" class="big-btn" type="button">すぐ対戦</button>
-      </div>
+    <div class="join-row">
+      <input id="join-code" type="text" maxlength="4" autocomplete="off" placeholder="ルームコード（例: AB3K）" class="code-input">
+      <button id="btn-join-room" class="join-btn" type="button">参加</button>
     </div>
-
-    <div class="panel">
-      <h2>オンライン対戦</h2>
-      <div class="row">
-        <label><span>モード</span>
-          <select id="room-mode">
-            <option value="solo" selected>個人戦</option>
-            <option value="team">チーム戦</option>
-          </select>
-        </label>
-        <button id="btn-create-room" class="big-btn" type="button">ルームを作る</button>
-      </div>
-      <div class="row">
-        <input id="join-code" type="text" maxlength="4" autocomplete="off" placeholder="ルームコード" class="code-input">
-        <button id="btn-join-room" class="big-btn sub" type="button">参加する</button>
-      </div>
-    </div>
+    <p id="home-error" class="error"></p>
 
     <div class="panel howto">
       <h2>遊び方</h2>
       <ul>
-        <li>行動ゲージ（約9.5秒）が溜まったらカードを使えます。カード→相手の2タップで攻撃。</li>
-        <li>攻撃は約3秒後に着弾します。その間に防具カードをタップすれば防御。防具は重ねがけでき、軽減合計が威力以上ならダメージ0、属性が合えば無効化。</li>
-        <li>見るのはHP・手札10枚・行動ゲージだけ。ゲージを止められるのは凍結だけです。</li>
-        <li>個人戦は最後の1人、チーム戦は敵チーム全滅で勝利。</li>
+        <li><strong>行動ゲージ</strong>（約9.5秒）が溜まったらカードを使えます。操作は<strong>カード→相手の2タップ</strong>（先に相手を選んでもOK）。</li>
+        <li>攻撃は<strong>約3秒後に着弾</strong>します。その間に<strong>防具カード</strong>をタップすれば防御でき、防具は<strong>重ねがけ</strong>できます。軽減合計が威力以上ならダメージ0、属性が合えば無効化。</li>
+        <li>見るのは<strong>HP・手札10枚・行動ゲージ</strong>だけ。ゲージを止められるのは<strong>凍結</strong>だけです。</li>
+        <li>個人戦は<strong>最後の1人</strong>、チーム戦は<strong>敵チーム全滅</strong>で勝利です。</li>
       </ul>
     </div>
-    <p id="home-error" class="error"></p>
+
+    <div class="panel card-list-panel">
+      <h2>カード一覧</h2>
+      <div id="card-list"></div>
+    </div>
   </section>
 
   <!-- ロビー -->
   <section id="screen-lobby" class="screen hidden">
-    <div class="title-box">
-      <h1 class="title small">待機ルーム</h1>
-      <p class="room-code">コード <strong id="lobby-code">----</strong></p>
+    <div class="code-box">
+      <p class="code-label">ルームコード</p>
+      <p class="room-code" id="lobby-code">----</p>
       <p id="lobby-mode" class="subtitle"></p>
     </div>
+    <div id="lobby-segment"></div>
     <div id="lobby-players"></div>
-    <div id="lobby-controls" class="panel"></div>
+    <div id="lobby-controls"></div>
     <p id="lobby-error" class="error"></p>
   </section>
 
   <!-- バトル -->
   <section id="screen-battle" class="screen hidden">
+    <div id="battle-header"></div>
     <div id="allies" class="players"></div>
-    <div id="enemies" class="players"></div>
+    <div id="my-status"></div>
     <div id="selection-status"></div>
+    <div id="enemies" class="players"></div>
     <div id="hand"></div>
     <div id="board"></div>
   </section>
 </main>
 
-<script src="/app.js?v=3"></script>
+<div id="finish-overlay" class="finish-overlay hidden"></div>
+<div id="offline-banner" class="float-chip warn hidden">オフラインです。対戦には接続が必要です。</div>
+<div id="update-banner" class="float-chip hidden">新しいバージョンがあります <button id="update-btn" type="button">更新する</button></div>
+
+<script src="/app.js?v=4"></script>
 </body>
 </html>
