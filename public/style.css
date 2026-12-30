@@ -5,6 +5,8 @@
   --accent:#f0b429; --on-accent:#241a00; --radius:6px;
   --green:#3ddc97; --orange:#ffb84a; --red:#ff5a5a; --blue:#4ab3ff;
   --gauge:#8a7bd8; --groove:#14161a; --ink:#14102e; --yellow:#ffd84a;
+  --sat:env(safe-area-inset-top,0px); --sab:env(safe-area-inset-bottom,0px);
+  --sal:env(safe-area-inset-left,0px); --sar:env(safe-area-inset-right,0px);
 }
 @media (prefers-color-scheme:dark){
   :root{--bg:#1a1e25;--surface:#262b34;--surface-2:#30363f;--dim:#aeb6c2;--border:#4c545f}
@@ -19,7 +21,7 @@ body{
 .hidden{display:none!important}
 button{font:inherit;cursor:pointer;min-height:40px}
 svg.ic{flex:none;vertical-align:-3px}
-#app{max-width:672px;margin:0 auto;padding:0 16px 40px}
+#app{max-width:672px;margin:0 auto;padding:var(--sat) calc(16px + var(--sar)) calc(40px + var(--sab)) calc(16px + var(--sal))}
 
 /* インストール案内（小さな箱） */
 .install-box{
@@ -33,7 +35,7 @@ svg.ic{flex:none;vertical-align:-3px}
 .install-box .install-close{background:transparent;border:0;color:var(--dim);font-size:18px;min-height:32px;padding:0 4px}
 /* オフライン/更新（下部の小さなチップ） */
 .float-chip{
-  position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:60;
+  position:fixed;left:50%;bottom:calc(14px + var(--sab));transform:translateX(-50%);z-index:60;
   background:var(--surface);border:2px solid var(--accent);border-radius:var(--radius);
   padding:6px 12px;font-size:13px;font-weight:800;white-space:nowrap;max-width:94vw;
 }
@@ -150,8 +152,8 @@ input:focus,select:focus{outline:none;border-color:var(--accent)}
 /* バトル全体 */
 #screen-battle{
   display:flex;flex-direction:column;gap:6px;
-  height:100dvh;max-height:100dvh;overflow:hidden;max-width:768px;margin:0 auto;
-  padding:8px 0 8px;
+  height:calc(100dvh - var(--sat));max-height:calc(100dvh - var(--sat));overflow:hidden;max-width:768px;margin:0 auto;
+  padding:8px 0 calc(8px + var(--sab));
 }
 #screen-battle>*{flex:none}
 body:has(#screen-battle:not(.hidden)){overflow:hidden}
@@ -165,9 +167,9 @@ body:has(#screen-battle:not(.hidden)){overflow:hidden}
 .hchip.time{font-size:16px}
 .hchip .red-t{color:var(--red)} .hchip .blue-t{color:var(--blue)}
 .exit-btn{
-  margin-left:auto;width:36px;height:36px;min-height:36px;flex:none;
+  margin-left:auto;width:44px;height:44px;min-height:44px;flex:none;
   background:var(--surface);border:2px solid var(--border);border-radius:var(--radius);
-  color:var(--dim);font-size:18px;line-height:1;padding:0;
+  color:var(--text);font-size:20px;line-height:1;padding:0;
 }
 .players{display:grid;gap:6px}
 #allies{width:100%}
@@ -395,7 +397,7 @@ body:has(#screen-battle:not(.hidden)){overflow:hidden}
 /* 終了オーバーレイ */
 .finish-overlay{
   position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:50;
-  display:flex;align-items:center;justify-content:center;padding:16px;
+  display:flex;align-items:center;justify-content:center;padding:calc(16px + var(--sat)) calc(16px + var(--sar)) calc(16px + var(--sab)) calc(16px + var(--sal));
 }
 .finish-box{
   width:100%;max-width:384px;background:var(--surface);border:2px solid var(--accent);
@@ -413,7 +415,7 @@ body:has(#screen-battle:not(.hidden)){overflow:hidden}
 .finish-btns{display:flex;flex-direction:column;gap:8px;margin-top:14px}
 
 @media (max-width:420px){
-  #app{padding:0 12px 36px}
+  #app{padding:var(--sat) calc(12px + var(--sar)) calc(36px + var(--sab)) calc(12px + var(--sal))}
   .title{font-size:33px}
   .card .cname{font-size:12.5px}
   .card .keyword{font-size:10.5px}
@@ -424,14 +426,14 @@ body:has(#screen-battle:not(.hidden)){overflow:hidden}
   *{animation:none!important;transition:none!important}
 }
 /* バトル時は1画面固定（ホーム用の余白を消す） */
-#app:has(#screen-battle:not(.hidden)){padding:0 12px;max-width:792px}
-#app:has(#screen-lobby:not(.hidden)){padding-bottom:40px}
+#app:has(#screen-battle:not(.hidden)){padding:var(--sat) calc(12px + var(--sar)) 0 calc(12px + var(--sal));max-width:792px}
+#app:has(#screen-lobby:not(.hidden)){padding-bottom:calc(40px + var(--sab))}
 
 /* 人数が多い時の密度段階（6人=density-2、7〜8人=density-3）。少ない時は無効 */
 #board{min-height:112px}
 #board.compact{min-height:92px}
 @media (max-height:760px){#board,#board.compact{min-height:64px}}
-#screen-battle.density-2,#screen-battle.density-3{gap:4px;padding:6px 0}
+#screen-battle.density-2,#screen-battle.density-3{gap:4px;padding:6px 0 calc(6px + var(--sab))}
 #screen-battle.density-2 .players,#screen-battle.density-3 .players{gap:4px}
 #screen-battle.density-2 .player{padding:4px 6px}
 #screen-battle.density-3 .player{padding:3px 5px;border-width:3px}
@@ -458,7 +460,7 @@ body:has(#screen-battle:not(.hidden)){overflow:hidden}
 #screen-battle.density-3 .my-gauge{height:11px}
 #screen-battle.density-2 #selection-status{min-height:24px;font-size:12.5px}
 #screen-battle.density-3 #selection-status{min-height:21px;font-size:12px}
-#screen-battle.density-3 .exit-btn{width:32px;height:32px;min-height:32px}
+#screen-battle.density-3 .exit-btn{width:44px;height:44px;min-height:44px}
 #screen-battle.density-3 .hchip{padding:2px 9px}
 #screen-battle.density-2 #hand{gap:5px;margin-top:2px}
 #screen-battle.density-3 #hand{gap:4px;margin-top:2px}
