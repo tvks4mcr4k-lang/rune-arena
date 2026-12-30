@@ -110,7 +110,7 @@ function createGame(mode) {
   const game = {
     code: newCode(), mode: mode === 'team' ? 'team' : 'solo',
     status: 'waiting', players: [], hostId: null,
-    pending: [], events: [], eventSeq: 0,
+    pending: [], events: [], eventSeq: 0, snapshotSeq: 0,
     winnerText: null, createdAt: Date.now(), updatedAt: Date.now(),
   };
   games.set(game.code, game);
@@ -455,7 +455,7 @@ function snapshot(game, me) {
   const now = Date.now();
   return {
     code: game.code, mode: game.mode, status: game.status,
-    serverTime: now, winnerText: game.winnerText,
+    serverTime: now, version: ++game.snapshotSeq, winnerText: game.winnerText,
     hostId: game.hostId, myId: me ? me.id : null,
     players: game.players.map(p => publicPlayer(game, p, now)),
     myHand: me ? me.hand.map(c => ({ uid: c.uid, ...CARD_BY_ID.get(c.defId) })) : [],

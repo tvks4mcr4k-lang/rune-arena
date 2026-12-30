@@ -197,7 +197,7 @@ input:focus,select:focus{outline:none;border-color:var(--accent)}
 .hp-num{font-size:13px;font-weight:800;white-space:nowrap}
 .gauge-row .ic{color:var(--gauge)}
 .gaugebar{flex:1;height:8px;background:var(--groove);border-radius:3px;overflow:hidden}
-.gaugebar>div{height:100%;background:var(--gauge);transition:width .7s linear}
+.gaugebar>div{height:100%;background:var(--gauge);transition:width .25s linear}
 .gaugebar.full>div{background:var(--accent)}
 .gauge-sec{font-size:10px;font-weight:800;color:var(--dim);white-space:nowrap;min-width:44px;text-align:right}
 .gauge-sec.full{color:var(--accent)}
@@ -240,7 +240,7 @@ input:focus,select:focus{outline:none;border-color:var(--accent)}
 .my-status-row .ic{color:var(--green)}
 .my-hp{font-size:12px;font-weight:800;white-space:nowrap}
 .my-gauge{flex:1;height:16px;background:var(--groove);border:2px solid var(--border);border-radius:4px;overflow:hidden}
-.my-gauge>div{height:100%;background:var(--gauge);transition:width .7s linear}
+.my-gauge>div{height:100%;background:var(--gauge);transition:width .25s linear}
 .my-gauge.full>div{background:var(--accent)}
 .my-gauge-text{font-size:12px;font-weight:800;color:var(--dim);white-space:nowrap}
 .my-gauge-text.full{color:var(--accent)}
@@ -376,7 +376,7 @@ input:focus,select:focus{outline:none;border-color:var(--accent)}
 @media (min-width:1024px){.board-wait .wait-head{font-size:34px}}
 .board-wait .wait-desc{font-size:14px;color:var(--dim);font-weight:400;line-height:1.55;margin-top:4px}
 .wait-gauge{height:12px;background:var(--groove);border:2px solid var(--border);border-radius:4px;overflow:hidden;margin-top:9px}
-.wait-gauge>div{height:100%;background:var(--gauge);transition:width .7s linear}
+.wait-gauge>div{height:100%;background:var(--gauge);transition:width .25s linear}
 .wait-gauge.full>div{background:var(--accent)}
 .board-btns{display:flex;gap:8px;justify-content:center;margin-top:10px;flex-wrap:wrap}
 .board-btns .big-btn{width:auto;flex:1;max-width:260px}

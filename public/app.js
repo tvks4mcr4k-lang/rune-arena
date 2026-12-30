@@ -126,6 +126,7 @@ const CATALOG = [
 let session = null;
 let snap = null;
 let serverOffset = 0;
+let offsetReady = false;
 let selectedCardUid = null;
 let lockedTargetId = null;
 let lastEventSeq = 0;
@@ -135,6 +136,15 @@ let battleKey = null;
 const floatLabels = new Map();
 const flashUntil = new Map();
 let pollTimer = null;
+let pollGeneration = 0;
+let pollFailures = 0;
+let lastSnapVersion = -1;
+let lastSnapServerTime = 0;
+let lastRenderSignature = null;
+let actionQueue = Promise.resolve();
+const pendingCardUids = new Set();
+let creating = false;
+const GAUGE_MS_CLIENT = 9500;
 
 try { session = JSON.parse(localStorage.getItem('ra-session') || 'null'); } catch { session = null; }
 $('name-input').value = localStorage.getItem('ra-name') || '';
@@ -149,21 +159,67 @@ function myName() {
   return n;
 }
 async function api(path, body) {
-  const res = await fetch(path, {
-    method: body ? 'POST' : 'GET',
-    headers: {
-      'Content-Type': 'application/json',
-      ...(session ? { 'x-player-token': session.token } : {}),
-    },
-    body: body ? JSON.stringify(body) : undefined,
-  });
+  const sentAt = Date.now();
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 4000);
+  let res;
+  try {
+    res = await fetch(path, {
+      method: body ? 'POST' : 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(session ? { 'x-player-token': session.token } : {}),
+      },
+      body: body ? JSON.stringify(body) : undefined,
+      signal: ctrl.signal,
+    });
+  } catch (e) {
+    if (e && e.name === 'AbortError') throw new Error('通信がタイムアウトしました');
+    throw e;
+  } finally {
+    clearTimeout(timer);
+  }
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || `エラー (${res.status})`);
+  data._sentAt = sentAt;
+  data._recvAt = Date.now();
+  if (!res.ok) {
+    const err = new Error(data.error || `エラー (${res.status})`);
+    err.snapshot = data.snapshot || null;
+    err._sentAt = sentAt;
+    err._recvAt = data._recvAt;
+    throw err;
+  }
   return data;
 }
-function applySnapshot(s) {
+function resetSnapshotTracking() {
+  lastSnapVersion = -1;
+  lastSnapServerTime = 0;
+  lastRenderSignature = null;
+}
+function applySnapshot(s, timing) {
+  if (!s) return false;
+  // 古い応答で状態を巻き戻さない（version優先、なければserverTime）
+  if (typeof s.version === 'number') {
+    if (s.version <= lastSnapVersion) return false;
+    lastSnapVersion = s.version;
+  } else if (s.serverTime && s.serverTime < lastSnapServerTime) {
+    return false;
+  }
+  if (s.serverTime) lastSnapServerTime = Math.max(lastSnapServerTime, s.serverTime);
   snap = s;
-  serverOffset = s.serverTime - Date.now();
+  // サーバー時刻との差は往復の中点で推定し、指数平滑化して跳ねを抑える
+  if (s.serverTime) {
+    const mid = timing && timing.sentAt
+      ? (timing.sentAt + (timing.recvAt || Date.now())) / 2
+      : Date.now();
+    const sample = s.serverTime - mid;
+    if (!offsetReady || Math.abs(sample - serverOffset) > 2000) {
+      serverOffset = sample;
+      offsetReady = true;
+    } else {
+      serverOffset += (sample - serverOffset) * 0.2;
+    }
+  }
   const key = s.code + ':' + s.status;
   if (s.status === 'playing' && battleKey !== key) { battleKey = key; battleStartedAt = Date.now(); }
   if (s.status === 'waiting') { battleKey = null; battleStartedAt = null; }
@@ -179,24 +235,65 @@ function applySnapshot(s) {
     }
   }
   render();
+  return true;
 }
-async function poll() {
-  if (!session) return;
+// ポーリングは直列化する: 前の応答が返ってから次をスケジュールし、重ねない
+async function pollOnce(gen) {
+  if (!session || gen !== pollGeneration) return;
+  let delay;
   try {
     const data = await api(`/api/state?code=${encodeURIComponent(session.code)}`);
-    applySnapshot(data.snapshot);
+    if (gen !== pollGeneration) return;
+    pollFailures = 0;
+    applySnapshot(data.snapshot, { sentAt: data._sentAt, recvAt: data._recvAt });
+    delay = snap && snap.status === 'playing' ? 400 : 800;
   } catch (e) {
-    if (/見つかりません|認証/.test(e.message)) { session = null; saveSession(); showScreen('home'); }
+    if (gen !== pollGeneration) return;
+    if (/見つかりません|認証/.test(e.message)) {
+      session = null; snap = null; saveSession(); resetSnapshotTracking(); showScreen('home');
+      return;
+    }
+    pollFailures += 1;
+    delay = Math.min(3000, 400 * Math.pow(2, pollFailures - 1));
   }
+  if (document.hidden) delay = Math.max(delay, 2000);
+  pollTimer = setTimeout(() => pollOnce(gen), delay);
 }
-function startPolling() { stopPolling(); pollTimer = setInterval(poll, 700); poll(); }
-function stopPolling() { if (pollTimer) clearInterval(pollTimer); pollTimer = null; }
-async function doAction(action, extra) {
-  try {
-    const data = await api('/api/action', { code: session.code, action, ...extra });
-    applySnapshot(data.snapshot);
-    return null;
-  } catch (e) { return e.message; }
+function startPolling() {
+  stopPolling();
+  pollFailures = 0;
+  pollOnce(pollGeneration);
+}
+function stopPolling() {
+  pollGeneration += 1;
+  if (pollTimer) clearTimeout(pollTimer);
+  pollTimer = null;
+}
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && session) startPolling();
+});
+// アクションは直列キューで送り、同じカードの二重送信は捨てる
+function doAction(action, extra) {
+  const cardUid = extra && extra.cardUid;
+  if (cardUid != null) {
+    if (pendingCardUids.has(cardUid)) return Promise.resolve(null);
+    pendingCardUids.add(cardUid);
+  }
+  const run = async () => {
+    try {
+      const data = await api('/api/action', { code: session.code, action, ...extra });
+      applySnapshot(data.snapshot, { sentAt: data._sentAt, recvAt: data._recvAt });
+      return null;
+    } catch (e) {
+      if (e.snapshot) applySnapshot(e.snapshot, { sentAt: e._sentAt, recvAt: e._recvAt });
+      return e.message;
+    } finally {
+      if (cardUid != null) pendingCardUids.delete(cardUid);
+    }
+  };
+  const result = actionQueue.then(run, run);
+  actionQueue = result.catch(() => {});
+  return result;
 }
 function showScreen(name) {
   for (const s of ['home', 'lobby', 'battle']) $('screen-' + s).classList.toggle('hidden', s !== name);
@@ -215,7 +312,7 @@ function validTarget(card, p) {
   if (card.target === 'ally') return !isEnemy(p);
   return false;
 }
-function gaugeFull() { const m = me(); return m && m.gauge >= 1; }
+function gaugeFull() { const m = me(); return m && estimatedGauge(m) >= 1; }
 function esc(s) {
   return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
@@ -257,15 +354,19 @@ function setHomeMode(mode) {
     : '<option value="1">CPU 1体</option><option value="2">CPU 2体</option><option value="3" selected>CPU 3体</option><option value="5">CPU 5体</option><option value="7">CPU 7体</option>';
 }
 async function createGame(body) {
+  if (creating) return;
+  creating = true;
   $('home-error').textContent = '';
   try {
     const data = await api('/api/create', { name: myName(), ...body });
     session = { code: data.code, playerId: data.playerId, token: data.token };
     saveSession();
     lastEventSeq = 0;
-    applySnapshot(data.snapshot);
+    resetSnapshotTracking();
+    applySnapshot(data.snapshot, { sentAt: data._sentAt, recvAt: data._recvAt });
     startPolling();
   } catch (e) { $('home-error').textContent = e.message; }
+  finally { creating = false; }
 }
 $('tab-solo').innerHTML = icon('crown', 18) + '個人戦';
 $('tab-team').innerHTML = icon('flag', 18) + 'チーム戦（赤 vs 青）';
@@ -280,24 +381,59 @@ $('btn-cpu').onclick = () => homeMode === 'team'
   : createGame({ kind: 'cpu-solo', cpuCount: Number($('cpu-count').value) });
 $('btn-create-room').onclick = () => createGame({ kind: 'room', mode: homeMode });
 $('btn-join-room').onclick = async () => {
+  if (creating) return;
+  creating = true;
   $('home-error').textContent = '';
   const code = $('join-code').value.trim().toUpperCase();
-  if (code.length !== 4) { $('home-error').textContent = '4文字のコードを入れてください'; return; }
+  if (code.length !== 4) { $('home-error').textContent = '4文字のコードを入れてください'; creating = false; return; }
   try {
     const data = await api('/api/join', { code, name: myName() });
     session = { code: data.code, playerId: data.playerId, token: data.token };
     saveSession();
     lastEventSeq = 0;
-    applySnapshot(data.snapshot);
+    resetSnapshotTracking();
+    applySnapshot(data.snapshot, { sentAt: data._sentAt, recvAt: data._recvAt });
     startPolling();
   } catch (e) { $('home-error').textContent = e.message; }
+  finally { creating = false; }
 };
 setHomeMode('solo');
 renderCardList();
 
 // ---------------------------------------------------------------- 描画
-function render() {
-  if (!snap) { showScreen('home'); return; }
+// スナップショット時点のゲージから現在値を推定する（表示専用）
+function estimatedGauge(p) {
+  if (!snap || !p.alive || p.frozen) return p.gauge;
+  const elapsed = (Date.now() + serverOffset) - (snap.serverTime || 0);
+  if (elapsed <= 0) return p.gauge;
+  return Math.min(1, p.gauge + elapsed / GAUGE_MS_CLIENT);
+}
+// 時刻由来の値（ゲージ量・カウントダウン秒）を除いた構造シグネチャ。
+// これが変わらない間は全体再描画せず、時刻要素だけを部分更新する。
+function renderSignature() {
+  if (!snap) return 'home';
+  return JSON.stringify({
+    code: snap.code, mode: snap.mode, status: snap.status,
+    hostId: snap.hostId, myId: snap.myId, winnerText: snap.winnerText,
+    players: snap.players.map(p => [
+      p.id, p.name, p.isCpu, p.team, p.hp, p.alive, p.frozen, p.poison,
+      p.burn, p.shield, p.buff, p.handCount, p.isHost, p.gauge >= 1,
+    ]),
+    hand: snap.myHand.map(c => c.uid),
+    pending: snap.pending.map(a => [
+      a.id, a.attackerId, a.targetId, a.cardName, a.element, a.power,
+      a.impactAt, a.reduction, a.nullified, a.expected, a.defenseCount,
+    ]),
+    selectedCardUid, lockedTargetId,
+    labels: [...floatLabels.entries()].map(([pid, arr]) => [pid, arr.map(l => l.kind + ':' + l.text)]),
+    flashing: [...flashUntil.keys()],
+  });
+}
+function render(force) {
+  if (!snap) { lastRenderSignature = null; showScreen('home'); return; }
+  const sig = renderSignature();
+  if (!force && sig === lastRenderSignature) { updateTimeElements(); return; }
+  lastRenderSignature = sig;
   if (snap.status === 'waiting') { showScreen('lobby'); renderLobby(); }
   else { showScreen('battle'); renderBattle(); }
 }
@@ -365,7 +501,7 @@ function renderLobby() {
 
 async function leaveGame() {
   if (session) { try { await doAction('leave'); } catch { /* ignore */ } }
-  session = null; snap = null; selectedCardUid = null; lockedTargetId = null;
+  session = null; snap = null; selectedCardUid = null; lockedTargetId = null; resetSnapshotTracking();
   saveSession(); stopPolling(); showScreen('home');
 }
 
@@ -378,7 +514,7 @@ function incomingBand(a, now) {
     : a.defenseCount ? `防具${a.defenseCount}枚・合計軽減${a.reduction}・着弾時ダメージ見込み${a.expected}`
     : '未防御';
   return `<div class="incoming ${state}">
-    <div class="inc-top"><span>${icon('bomb', 13)} ${esc(attacker ? attacker.name : '?')}「${esc(a.cardName)}」${ELEMENT_LABEL[a.element]} ${a.power}ダメージ</span><span class="inc-sec">${sec}秒</span></div>
+    <div class="inc-top"><span>${icon('bomb', 13)} ${esc(attacker ? attacker.name : '?')}「${esc(a.cardName)}」${ELEMENT_LABEL[a.element]} ${a.power}ダメージ</span><span class="inc-sec" data-incoming-sec="${a.id}">${sec}秒</span></div>
     <div class="inc-sub">${sub}</div>
   </div>`;
 }
@@ -400,7 +536,8 @@ function playerPanel(p, compact) {
     !p.alive ? chip('脱落', '#bcc2cc') : '',
   ].filter(Boolean).join('');
   const hpClass = p.hp <= p.maxHp * 0.22 ? 'low' : p.hp <= p.maxHp * 0.45 ? 'mid' : '';
-  const gaugeText = !p.alive ? '—' : p.frozen ? '凍結中' : p.gauge >= 1 ? '行動可' : `あと${((1 - p.gauge) * 9.5).toFixed(1)}秒`;
+  const estGauge = estimatedGauge(p);
+  const gaugeText = !p.alive ? '—' : p.frozen ? '凍結中' : estGauge >= 1 ? '行動可' : `あと${((1 - estGauge) * 9.5).toFixed(1)}秒`;
   let badge = '';
   if (targetable) badge = `<span class="tap-hint">${card.target === 'enemy' ? 'タップで攻撃' : 'タップで使う'}</span>`;
   else if (locked) badge = '<span class="lock-badge">狙い中</span>';
@@ -421,7 +558,7 @@ function playerPanel(p, compact) {
       <span class="p-meta">${p.isCpu ? icon('cpu', 12) : ''}${icon('layers', 11)}${p.handCount}</span>
     </div>
     <div class="hp-row">${icon('heart', 12)}<div class="hpbar ${hpClass}"><div style="width:${(p.hp / p.maxHp) * 100}%"></div></div><span class="hp-num">${p.hp}/${p.maxHp}</span></div>
-    <div class="gauge-row">${icon('zap', 12)}<div class="gaugebar ${p.gauge >= 1 ? 'full' : ''}"><div style="width:${p.gauge * 100}%"></div></div><span class="gauge-sec ${p.gauge >= 1 && p.alive ? 'full' : ''}">${gaugeText}</span></div>
+    <div class="gauge-row">${icon('zap', 12)}<div class="gaugebar ${estGauge >= 1 ? 'full' : ''}" data-gauge-wrap="${p.id}"><div data-gauge-bar="${p.id}" style="width:${estGauge * 100}%"></div></div><span class="gauge-sec ${estGauge >= 1 && p.alive ? 'full' : ''}" data-gauge-text="${p.id}">${gaugeText}</span></div>
     <div class="badges">${chips}</div>
     ${shownIncoming.map(a => incomingBand(a, now)).join('')}
     ${restIncoming > 0 ? `<div class="incoming undef"><div class="inc-sub">他${restIncoming}件の攻撃も接近中</div></div>` : ''}
@@ -447,7 +584,7 @@ function renderBattle() {
     ? `<span class="hchip">${icon('flag', 14)}<span class="red-t">赤 ${alive.filter(p => p.team === 0).length}/${snap.players.filter(p => p.team === 0).length}</span> vs <span class="blue-t">青 ${alive.filter(p => p.team === 1).length}/${snap.players.filter(p => p.team === 1).length}</span></span>`
     : `<span class="hchip">生存 ${alive.length}/${snap.players.length}人</span>`;
   $('battle-header').innerHTML = `
-    <span class="hchip time">${icon('timer', 16)}${mmss}</span>${scoreChip}
+    <span class="hchip time">${icon('timer', 16)}<span data-elapsed>${mmss}</span></span>${scoreChip}
     <button class="exit-btn" id="btn-exit" type="button" aria-label="退出">×</button>`;
   $('btn-exit').onclick = leaveGame;
 
@@ -462,12 +599,13 @@ function renderBattle() {
   // 自分のHP/ゲージ行
   const full = gaugeFull();
   if (m) {
-    const gText = !m.alive ? '脱落' : m.frozen ? '凍結中…' : full ? '行動可能！' : `行動まで${((1 - m.gauge) * 9.5).toFixed(1)}秒`;
+    const estMy = estimatedGauge(m);
+    const gText = !m.alive ? '脱落' : m.frozen ? '凍結中…' : estMy >= 1 ? '行動可能！' : `行動まで${((1 - estMy) * 9.5).toFixed(1)}秒`;
     $('my-status').innerHTML = `<div class="my-status-row">
       ${icon('heart', 14)}<span class="my-hp">HP ${m.hp}/${m.maxHp}</span>
-      <div class="my-gauge ${full ? 'full' : ''}"><div style="width:${m.gauge * 100}%"></div></div>
+      <div class="my-gauge ${estMy >= 1 ? 'full' : ''}" data-my-gauge-wrap><div data-my-gauge-bar style="width:${estMy * 100}%"></div></div>
       ${m.frozen ? `<span style="color:#7ad4ff">${icon('snow', 14)}</span>` : ''}
-      <span class="my-gauge-text ${full && m.alive ? 'full' : ''} ${m.frozen ? 'frozen' : ''}">${gText}</span>
+      <span class="my-gauge-text ${estMy >= 1 && m.alive ? 'full' : ''} ${m.frozen ? 'frozen' : ''}" data-my-gauge-text>${gText}</span>
     </div>`;
   } else $('my-status').innerHTML = '';
 
@@ -512,15 +650,11 @@ function renderBattle() {
   }
   handEl.innerHTML = handHtml;
 
+  const boardScroll = $('board').scrollTop;
   renderBoard(compact);
+  $('board').scrollTop = boardScroll;
   renderFinish();
 
-  document.querySelectorAll('[data-player]').forEach(el => {
-    el.onclick = () => onPlayerTap(el.dataset.player);
-  });
-  document.querySelectorAll('[data-card]').forEach(el => {
-    el.onclick = () => onCardTap(Number(el.dataset.card));
-  });
 }
 
 function boardHead(stateText, danger) {
@@ -540,7 +674,7 @@ function pendingRow(a, now) {
     : '未防御';
   return `<div class="pending-row ${state}">
     <div class="pending-main">
-      <div class="pending-sec"><div class="sec-num">${sec.toFixed(1)}</div><div class="sec-label">着弾まで</div></div>
+      <div class="pending-sec"><div class="sec-num" data-pending-sec="${a.id}">${sec.toFixed(1)}</div><div class="sec-label">着弾まで</div></div>
       <div class="pending-body">
         <div class="pending-line1">${esc(attacker ? attacker.name : '?')} → ${esc(target ? (mine ? 'あなた' : target.name) : '?')}</div>
         <div class="pending-line2">「${esc(a.cardName)}」<span class="el-chip" style="background:${ELEMENT_COLOR[a.element]}">${ELEMENT_LABEL[a.element]}</span> ${a.power}ダメージ</div>
@@ -548,7 +682,7 @@ function pendingRow(a, now) {
       </div>
       <span style="color:var(--dim)">${icon(state === 'blocked' || state === 'defended' ? 'shield' : 'bomb', 24)}</span>
     </div>
-    <div class="impact-bar"><div style="width:${pct}%"></div></div>
+    <div class="impact-bar"><div data-impact-bar="${a.id}" style="width:${pct}%"></div></div>
   </div>`;
 }
 function targetRangeText(c) {
@@ -593,7 +727,7 @@ function renderBoard(compact) {
         <div class="big-status">${status}</div>
       </div>
       <div class="board-guide">
-        <div class="guide-main">${guide}</div>
+        <div class="guide-main" data-guide-main>${guide}</div>
         <div class="guide-desc">${esc(card.desc)}</div>
         <div class="chip-row">
           <span class="info-chip">対象: ${targetRangeText(card)}</span>
@@ -613,9 +747,9 @@ function renderBoard(compact) {
     else { head = `行動まで${((1 - (m ? m.gauge : 0)) * 9.5).toFixed(1)}秒`; desc = 'ゲージが溜まるのを待っています。防具はいつでも切れます。'; headIcon = 'zap'; headColor = 'var(--gauge)'; }
     const alive = snap.players.filter(p => p.alive).length;
     html += `<div class="board-wait">
-      <div class="wait-head"><span style="color:${headColor}">${icon(headIcon, 28)}</span>${esc(head)}</div>
+      <div class="wait-head"><span style="color:${headColor}">${icon(headIcon, 28)}</span><span data-wait-head>${esc(head)}</span></div>
       <div class="wait-desc">${desc}</div>
-      <div class="wait-gauge ${full ? 'full' : ''}"><div style="width:${(m ? m.gauge : 0) * 100}%"></div></div>
+      <div class="wait-gauge ${full ? 'full' : ''}" data-wait-gauge-wrap><div data-wait-gauge-bar style="width:${(m ? estimatedGauge(m) : 0) * 100}%"></div></div>
       <div class="chip-row">
         <span class="info-chip">生存 ${alive}/${snap.players.length}人</span>
         ${m ? `<span class="info-chip">HP ${m.hp}/${m.maxHp}</span>` : ''}
@@ -660,11 +794,23 @@ function renderFinish() {
 }
 
 // ---------------------------------------------------------------- 操作
+// 手札・プレイヤーのタップは永続コンテナで委譲し、再描画で要素が差し替わっても
+// タップを取りこぼさない。pointerdownで即反応させる。
+for (const containerId of ['hand', 'allies', 'enemies']) {
+  $(containerId).addEventListener('pointerdown', (e) => {
+    const cardEl = e.target.closest('[data-card]');
+    if (cardEl) { onCardTap(Number(cardEl.dataset.card)); return; }
+    const playerEl = e.target.closest('[data-player]');
+    if (playerEl) onPlayerTap(playerEl.dataset.player);
+  });
+}
 async function onCardTap(uid) {
   const card = snap.myHand.find(c => c.uid === uid);
   if (!card || snap.status !== 'playing') return;
   if (selectedCardUid === uid) { selectedCardUid = null; render(); return; }
   if (card.type === 'armor') {
+    selectedCardUid = null;
+    render();
     const e = await doAction('defend', { cardUid: uid });
     if (e) { selectedCardUid = uid; render(); showBoardError(e); }
     return;
@@ -676,15 +822,20 @@ async function onCardTap(uid) {
     return;
   }
   if (['self', 'allEnemies', 'allAllies'].includes(card.target)) {
+    selectedCardUid = null;
+    render();
     const e = await doAction('play', { cardUid: uid });
-    if (e) showBoardError(e); else selectedCardUid = null;
+    if (e) { selectedCardUid = uid; render(); showBoardError(e); }
     return;
   }
   if (lockedTargetId) {
     const target = snap.players.find(p => p.id === lockedTargetId);
     if (target && validTarget(card, target)) {
-      const e = await doAction('play', { cardUid: uid, targetId: lockedTargetId });
-      if (e) showBoardError(e); else { selectedCardUid = null; lockedTargetId = null; }
+      const targetId = lockedTargetId;
+      selectedCardUid = null; lockedTargetId = null;
+      render();
+      const e = await doAction('play', { cardUid: uid, targetId });
+      if (e) { selectedCardUid = uid; render(); showBoardError(e); }
       return;
     }
   }
@@ -696,17 +847,89 @@ async function onPlayerTap(playerId) {
   const card = selectedCard();
   const target = snap.players.find(p => p.id === playerId);
   if (card && target && validTarget(card, target)) {
-    const e = await doAction('play', { cardUid: card.uid, targetId: playerId });
-    if (e) showBoardError(e);
-    else { selectedCardUid = null; lockedTargetId = null; }
+    const cardUid = card.uid;
+    selectedCardUid = null; lockedTargetId = null;
+    render();
+    const e = await doAction('play', { cardUid, targetId: playerId });
+    if (e) { selectedCardUid = cardUid; render(); showBoardError(e); }
     return;
   }
   lockedTargetId = lockedTargetId === playerId ? null : playerId;
   render();
 }
-setInterval(() => {
-  if (snap && snap.status === 'playing') renderBattle();
-}, 250);
+// 250msタイマーは時刻由来の表示だけを直接書き換える（全体再構築しない）
+let renderedEstFull = false;
+function updateTimeElements() {
+  if (!snap || snap.status !== 'playing') return;
+  const now = Date.now() + serverOffset;
+  const m = me();
+  // ゲージ満タンへの遷移・ラベル/フラッシュ期限切れだけ全体再描画
+  const estFull = m ? estimatedGauge(m) >= 1 : false;
+  let needRender = estFull !== renderedEstFull && !!m && m.alive;
+  const nowMs = Date.now();
+  for (const [pid, arr] of floatLabels) {
+    const kept = arr.filter(l => l.until > nowMs);
+    if (kept.length !== arr.length) { floatLabels.set(pid, kept); needRender = true; }
+  }
+  for (const [pid, until] of flashUntil) {
+    if (until <= nowMs) { flashUntil.delete(pid); needRender = true; }
+  }
+  if (needRender) { renderedEstFull = estFull; render(true); return; }
+  renderedEstFull = estFull;
+
+  const elapsedEl = document.querySelector('[data-elapsed]');
+  if (elapsedEl && battleStartedAt) {
+    const elapsed = Math.floor((Date.now() - battleStartedAt) / 1000);
+    elapsedEl.textContent = `${Math.floor(elapsed / 60)}:${String(elapsed % 60).padStart(2, '0')}`;
+  }
+  for (const p of snap.players) {
+    const est = estimatedGauge(p);
+    const bar = document.querySelector(`[data-gauge-bar="${p.id}"]`);
+    if (bar) bar.style.width = `${est * 100}%`;
+    const wrap = document.querySelector(`[data-gauge-wrap="${p.id}"]`);
+    if (wrap) wrap.classList.toggle('full', est >= 1);
+    const text = document.querySelector(`[data-gauge-text="${p.id}"]`);
+    if (text) {
+      text.textContent = !p.alive ? '—' : p.frozen ? '凍結中' : est >= 1 ? '行動可' : `あと${((1 - est) * 9.5).toFixed(1)}秒`;
+      text.classList.toggle('full', est >= 1 && p.alive);
+    }
+  }
+  if (m) {
+    const est = estimatedGauge(m);
+    const myBar = document.querySelector('[data-my-gauge-bar]');
+    if (myBar) myBar.style.width = `${est * 100}%`;
+    const myWrap = document.querySelector('[data-my-gauge-wrap]');
+    if (myWrap) myWrap.classList.toggle('full', est >= 1);
+    const myText = document.querySelector('[data-my-gauge-text]');
+    if (myText) {
+      myText.textContent = !m.alive ? '脱落' : m.frozen ? '凍結中…' : est >= 1 ? '行動可能！' : `行動まで${((1 - est) * 9.5).toFixed(1)}秒`;
+      myText.classList.toggle('full', est >= 1 && m.alive);
+    }
+    const waitBar = document.querySelector('[data-wait-gauge-bar]');
+    if (waitBar) waitBar.style.width = `${est * 100}%`;
+    const waitWrap = document.querySelector('[data-wait-gauge-wrap]');
+    if (waitWrap) waitWrap.classList.toggle('full', est >= 1);
+    const waitHead = document.querySelector('[data-wait-head]');
+    if (waitHead && m.alive && !m.frozen && !lockedTargetId && est < 1) {
+      waitHead.textContent = `行動まで${((1 - est) * 9.5).toFixed(1)}秒`;
+    }
+    const guide = document.querySelector('[data-guide-main]');
+    const card = selectedCard();
+    if (guide && card && card.type !== 'armor' && est < 1) {
+      guide.textContent = `あと${((1 - est) * 9.5).toFixed(1)}秒で使えます。先に相手を選んで待てます`;
+    }
+  }
+  for (const a of snap.pending) {
+    const sec = Math.max(0, (a.impactAt - now) / 1000);
+    const secEl = document.querySelector(`[data-pending-sec="${a.id}"]`);
+    if (secEl) secEl.textContent = sec.toFixed(1);
+    const incEl = document.querySelector(`[data-incoming-sec="${a.id}"]`);
+    if (incEl) incEl.textContent = `${sec.toFixed(1)}秒`;
+    const bar = document.querySelector(`[data-impact-bar="${a.id}"]`);
+    if (bar) bar.style.width = `${Math.max(0, Math.min(100, (1 - sec / 3) * 100))}%`;
+  }
+}
+setInterval(updateTimeElements, 250);
 
 // ---------------------------------------------------------------- PWA
 if ('serviceWorker' in navigator) {
