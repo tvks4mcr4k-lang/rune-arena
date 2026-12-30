@@ -83,6 +83,40 @@ async function main() {
     check('許可リスト外のアイコンは弾かれる',
       badIcon.json.snapshot.players.find(p => p.id === badIcon.json.playerId).icon === null);
     check('手札10枚', cpu.json.snapshot.myHand.length === 10);
+
+    console.log('[写真アイコン]');
+    const PNG_1PX = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII=';
+    const photoRoom = await req('POST', '/api/create', { kind: 'room', mode: 'solo', name: '写真家', icon: '🐉', photo: PNG_1PX });
+    const photoMe = photoRoom.json.snapshot.players.find(p => p.id === photoRoom.json.playerId);
+    check('写真アイコンが参照URLで入る', photoRoom.status === 200 && /^\/api\/avatar\/[a-f0-9]{32}$/.test(photoMe.photo || ''));
+    check('スナップショットに写真データ本体が入らない', !JSON.stringify(photoRoom.json.snapshot).includes('data:image'));
+    const avatarRes = await fetch(BASE + photoMe.photo);
+    const avatarBuf = Buffer.from(await avatarRes.arrayBuffer());
+    check('アバター取得口で画像が返る', avatarRes.status === 200 &&
+      /image\/png/.test(avatarRes.headers.get('content-type') || '') &&
+      avatarBuf[0] === 0x89 && avatarBuf[1] === 0x50);
+    check('アバターはimmutableキャッシュ', /immutable/.test(avatarRes.headers.get('cache-control') || ''));
+    const photoGuest = await req('POST', '/api/join', { code: photoRoom.json.code, name: '客人', photo: PNG_1PX });
+    check('参加者からも写真参照が見える',
+      photoGuest.json.snapshot.players.find(p => p.id === photoRoom.json.playerId).photo === photoMe.photo);
+    const cleared = await req('POST', '/api/action',
+      { code: photoRoom.json.code, action: 'setProfile', name: '客人', icon: '🦊', photo: null }, photoGuest.json.token);
+    check('setProfileで写真を解除できる',
+      cleared.json.snapshot.players.find(p => p.id === photoGuest.json.playerId).photo === null);
+    const badPhoto = await req('POST', '/api/create',
+      { kind: 'cpu-solo', name: '悪意', photo: 'data:image/gif;base64,R0lGODlhAQABAAAAACw=', cpuCount: 1 });
+    check('許可外MIMEの写真は弾かれる',
+      badPhoto.json.snapshot.players.find(p => p.id === badPhoto.json.playerId).photo === null);
+    const fakePhoto = await req('POST', '/api/create',
+      { kind: 'cpu-solo', name: '悪意', photo: 'data:image/png;base64,' + Buffer.from('<script>alert(1)</script>').toString('base64'), cpuCount: 1 });
+    check('中身が画像でない写真は弾かれる',
+      fakePhoto.json.snapshot.players.find(p => p.id === fakePhoto.json.playerId).photo === null);
+    const bigPhoto = 'data:image/jpeg;base64,' + Buffer.concat([Buffer.from([0xff, 0xd8]), Buffer.alloc(61 * 1024)]).toString('base64');
+    const bigRes = await req('POST', '/api/create', { kind: 'cpu-solo', name: '大容量', photo: bigPhoto, cpuCount: 1 });
+    check('サイズ超過の写真は弾かれる', bigRes.status === 200 &&
+      bigRes.json.snapshot.players.find(p => p.id === bigRes.json.playerId).photo === null);
+    const noAvatar = await req('GET', '/api/avatar/' + '0'.repeat(32));
+    check('存在しないアバターは404', noAvatar.status === 404);
     const team = await req('POST', '/api/create', { kind: 'cpu-team', name: 'テスター', teamSize: 4 });
     check('CPUチーム戦4対4', team.status === 200 && team.json.snapshot.players.length === 8 &&
       team.json.snapshot.players.filter(p => p.team === 0).length === 4);

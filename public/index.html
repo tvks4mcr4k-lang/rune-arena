@@ -13,7 +13,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ルーンアリーナ">
-<link rel="stylesheet" href="/style.css?v=8">
+<link rel="stylesheet" href="/style.css?v=9">
 </head>
 <body>
 <main id="app">
@@ -32,6 +32,11 @@
 
     <div class="field"><span>アイコン</span>
       <div id="icon-picker" class="icon-picker" role="group" aria-label="アイコン選択"></div>
+      <div class="photo-row">
+        <button id="btn-photo" class="photo-btn" type="button">📷 写真を選ぶ</button>
+        <input id="photo-input" type="file" accept="image/*" hidden>
+        <span id="photo-preview"></span>
+      </div>
     </div>
 
     <div class="segment" role="tablist" aria-label="対戦形式">
@@ -99,6 +104,6 @@
 <div id="offline-banner" class="float-chip warn hidden">オフラインです。対戦には接続が必要です。</div>
 <div id="update-banner" class="float-chip hidden">新しいバージョンがあります <button id="update-btn" type="button">更新する</button></div>
 
-<script src="/app.js?v=8"></script>
+<script src="/app.js?v=9"></script>
 </body>
 </html>

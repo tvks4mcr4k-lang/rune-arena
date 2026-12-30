@@ -152,21 +152,83 @@ try { session = JSON.parse(localStorage.getItem('ra-session') || 'null'); } catc
 $('name-input').value = localStorage.getItem('ra-name') || '';
 let myIcon = localStorage.getItem('ra-icon');
 if (!PLAYER_ICONS.includes(myIcon)) myIcon = PLAYER_ICONS[0];
+// 写真アイコン（縮小済みdata URL）。設定中は絵文字より優先され、絵文字を選ぶと解除される
+let myPhoto = localStorage.getItem('ra-photo');
+if (!myPhoto || !/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(myPhoto)) myPhoto = null;
 $('name-input').addEventListener('input', () => {
   localStorage.setItem('ra-name', $('name-input').value.trim());
 });
 function renderIconPicker() {
   $('icon-picker').innerHTML = PLAYER_ICONS.map(ic =>
-    `<button type="button" class="icon-choice${ic === myIcon ? ' active' : ''}" data-icon="${ic}" aria-label="アイコン ${ic}" aria-pressed="${ic === myIcon}">${ic}</button>`
+    `<button type="button" class="icon-choice${!myPhoto && ic === myIcon ? ' active' : ''}" data-icon="${ic}" aria-label="アイコン ${ic}" aria-pressed="${!myPhoto && ic === myIcon}">${ic}</button>`
   ).join('');
   document.querySelectorAll('#icon-picker .icon-choice').forEach(b => {
     b.onclick = () => {
       myIcon = b.dataset.icon;
+      myPhoto = null;
       localStorage.setItem('ra-icon', myIcon);
+      localStorage.removeItem('ra-photo');
       renderIconPicker();
     };
   });
+  $('photo-preview').innerHTML = myPhoto
+    ? `<img class="photo-thumb" src="${myPhoto}" alt="設定中の写真アイコン"><button type="button" id="btn-photo-clear" class="photo-clear">写真を消す</button>`
+    : '';
+  const clearBtn = $('btn-photo-clear');
+  if (clearBtn) clearBtn.onclick = () => {
+    myPhoto = null;
+    localStorage.removeItem('ra-photo');
+    renderIconPicker();
+  };
 }
+// 選んだ写真を正方形中央クロップ＋最大128px・JPEG化してから保存/送信する（原寸は送らない）
+async function photoToDataUrl(file) {
+  let bmp = null;
+  try { bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
+  catch { try { bmp = await createImageBitmap(file); } catch { bmp = null; } }
+  let src = bmp, w, h;
+  if (bmp) { w = bmp.width; h = bmp.height; }
+  else {
+    const url = URL.createObjectURL(file);
+    try {
+      src = await new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = reject;
+        img.src = url;
+      });
+      w = src.naturalWidth; h = src.naturalHeight;
+    } finally { URL.revokeObjectURL(url); }
+  }
+  const side = Math.min(w, h);
+  const sx = (w - side) / 2, sy = (h - side) / 2;
+  for (const [size, quality] of [[128, 0.8], [96, 0.7], [64, 0.6]]) {
+    const canvas = document.createElement('canvas');
+    canvas.width = size; canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#2c313b'; // JPEGは透過不可なので地色で埋める
+    ctx.fillRect(0, 0, size, size);
+    ctx.drawImage(src, sx, sy, side, side, 0, 0, size, size);
+    const dataUrl = canvas.toDataURL('image/jpeg', quality);
+    if (dataUrl.length <= 60000) return dataUrl; // サーバー上限60KBに収める
+  }
+  throw new Error('写真を小さくできませんでした。別の写真を試してください');
+}
+$('btn-photo').onclick = () => $('photo-input').click();
+$('photo-input').addEventListener('change', async (e) => {
+  const file = e.target.files && e.target.files[0];
+  e.target.value = ''; // 同じ写真を選び直せるように
+  if (!file) return;
+  try {
+    myPhoto = await photoToDataUrl(file);
+    try { localStorage.setItem('ra-photo', myPhoto); }
+    catch { /* 保存できなくても今回の対戦では使える */ }
+    $('home-error').textContent = '';
+    renderIconPicker();
+  } catch {
+    $('home-error').textContent = '写真を読み込めませんでした。別の写真を試してください';
+  }
+});
 
 function saveSession() {
   if (session) localStorage.setItem('ra-session', JSON.stringify(session));
@@ -340,6 +402,10 @@ function esc(s) {
   return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 function avatarHtml(p, cls) {
+  // 写真はサーバーの参照URLだけをimg srcに入れる（HTMLとして解釈させない）
+  if (p.photo && /^\/api\/avatar\/[a-f0-9]{32}$/.test(p.photo)) {
+    return `<span class="${cls} has-photo" style="background:${avatarColor(p)}"><img class="avatar-img" src="${p.photo}" alt=""></span>`;
+  }
   const hasIcon = p.icon && PLAYER_ICONS.includes(p.icon);
   const inner = hasIcon ? esc(p.icon) : esc((p.name || '?').slice(0, 1));
   return `<span class="${cls}${hasIcon ? ' has-icon' : ''}" style="background:${avatarColor(p)}">${inner}</span>`;
@@ -380,7 +446,7 @@ async function createGame(body) {
   $('home-error').textContent = '作成中…（サーバー起動に1分ほどかかる場合があります）';
   try {
     // Render無料枠の起床（約1分）を待てるよう、作成・参加だけ長めに待つ
-    const data = await api('/api/create', { name: myName(), icon: myIcon, ...body }, 90000);
+    const data = await api('/api/create', { name: myName(), icon: myIcon, photo: myPhoto, ...body }, 90000);
     session = { code: data.code, playerId: data.playerId, token: data.token };
     saveSession();
     lastEventSeq = 0;
@@ -415,7 +481,7 @@ $('btn-join-room').onclick = async () => {
   stopPolling();
   $('home-error').textContent = '参加中…（サーバー起動に1分ほどかかる場合があります）';
   try {
-    const data = await api('/api/join', { code, name: myName(), icon: myIcon }, 90000);
+    const data = await api('/api/join', { code, name: myName(), icon: myIcon, photo: myPhoto }, 90000);
     session = { code: data.code, playerId: data.playerId, token: data.token };
     saveSession();
     lastEventSeq = 0;
@@ -449,7 +515,7 @@ function renderSignature() {
     code: snap.code, mode: snap.mode, status: snap.status,
     hostId: snap.hostId, myId: snap.myId, winnerText: snap.winnerText,
     players: snap.players.map(p => [
-      p.id, p.name, p.icon, p.isCpu, p.team, p.hp, p.alive, p.frozen, p.poison,
+      p.id, p.name, p.icon, p.photo, p.isCpu, p.team, p.hp, p.alive, p.frozen, p.poison,
       p.burn, p.shield, p.buff, p.handCount, p.isHost, p.gauge >= 1,
     ]),
     hand: snap.myHand.map(c => (c ? c.uid : null)), // スロット位置込み

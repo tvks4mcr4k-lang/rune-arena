@@ -100,10 +100,38 @@ function cleanIcon(icon) {
   return PLAYER_ICONS.includes(icon) ? icon : null;
 }
 
-function makePlayer(name, isCpu, team, icon) {
+// 写真アイコン: data URLを受け取り、内容ハッシュをIDとしてサーバー側に保持する。
+// スナップショットには /api/avatar/<id> の参照だけ入れるので、
+// ポーリングで写真データを毎回送ることはない（取得はブラウザキャッシュ任せ）。
+const PHOTO_MAX_BYTES = 60 * 1024;
+const avatarStore = new Map(); // id -> { type, data:Buffer }
+function storePhoto(photo) {
+  if (typeof photo !== 'string') return null;
+  const m = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/]+={0,2})$/.exec(photo);
+  if (!m) return null;
+  if (m[2].length > Math.ceil(PHOTO_MAX_BYTES / 3) * 4 + 4) return null;
+  let buf;
+  try { buf = Buffer.from(m[2], 'base64'); } catch { return null; }
+  if (!buf.length || buf.length > PHOTO_MAX_BYTES) return null;
+  // 申告MIMEと実データ（マジックバイト）の一致を確認
+  const magicOk =
+    m[1] === 'image/jpeg' ? (buf[0] === 0xff && buf[1] === 0xd8) :
+    m[1] === 'image/png' ? (buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) :
+    (buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP');
+  if (!magicOk) return null;
+  const id = crypto.createHash('sha256').update(buf).digest('hex').slice(0, 32);
+  if (!avatarStore.has(id)) {
+    avatarStore.set(id, { type: m[1], data: buf });
+    while (avatarStore.size > 500) avatarStore.delete(avatarStore.keys().next().value);
+  }
+  return id;
+}
+
+function makePlayer(name, isCpu, team, icon, photo) {
   return {
     id: rid(), token: isCpu ? null : rtoken(), name, isCpu: !!isCpu,
     icon: isCpu ? null : cleanIcon(icon),
+    photoId: isCpu ? null : storePhoto(photo),
     team: team == null ? null : team,
     hp: MAX_HP, alive: true, hand: Array(HAND_SIZE).fill(null), // 固定10スロット（空きはnull）
     gaugeMs: 0, gaugeUpdatedAt: Date.now(), frozenUntil: 0,
@@ -461,7 +489,9 @@ function cpuAct(game, cpu, now) {
 function publicPlayer(game, p, now) {
   settleGauge(p, now);
   return {
-    id: p.id, name: p.name, icon: p.icon || null, isCpu: p.isCpu, team: p.team,
+    id: p.id, name: p.name, icon: p.icon || null,
+    photo: p.photoId ? `/api/avatar/${p.photoId}` : null,
+    isCpu: p.isCpu, team: p.team,
     hp: p.hp, maxHp: MAX_HP, alive: p.alive,
     gauge: Math.min(1, p.gaugeMs / GAUGE_MS),
     frozen: p.frozenUntil > now,
@@ -523,7 +553,7 @@ function handleCreate(body) {
   if (kind === 'cpu-solo') {
     const cpuCount = Math.max(1, Math.min(7, Number(body.cpuCount) || 3));
     const game = createGame('solo');
-    const me = makePlayer(name, false, null, icon);
+    const me = makePlayer(name, false, null, icon, body.photo);
     game.players.push(me); game.hostId = me.id;
     for (let i = 0; i < cpuCount; i++) addCpu(game);
     startBattle(game);
@@ -532,7 +562,7 @@ function handleCreate(body) {
   if (kind === 'cpu-team') {
     const size = Math.max(2, Math.min(4, Number(body.teamSize) || 2));
     const game = createGame('team');
-    const me = makePlayer(name, false, 0, icon);
+    const me = makePlayer(name, false, 0, icon, body.photo);
     game.players.push(me); game.hostId = me.id;
     for (let i = 1; i < size; i++) addCpu(game, 0);
     for (let i = 0; i < size; i++) addCpu(game, 1);
@@ -541,7 +571,7 @@ function handleCreate(body) {
   }
   if (kind === 'room') {
     const game = createGame(body.mode === 'team' ? 'team' : 'solo');
-    const me = makePlayer(name, false, game.mode === 'team' ? 0 : null, icon);
+    const me = makePlayer(name, false, game.mode === 'team' ? 0 : null, icon, body.photo);
     game.players.push(me); game.hostId = me.id;
     return { game, me };
   }
@@ -605,6 +635,7 @@ function handleAction(game, me, body) {
       if (game.status === 'playing') return 'バトル中は変更できません';
       me.name = cleanName(body.name);
       if (body.icon !== undefined) me.icon = cleanIcon(body.icon);
+      if (body.photo !== undefined) me.photoId = storePhoto(body.photo);
       return null;
     }
     case 'removePlayer': {
@@ -709,7 +740,8 @@ function readBody(req) {
     const chunks = [];
     req.on('data', chunk => {
       size += chunk.length;
-      if (size > 16384) { reject(new Error('too large')); req.destroy(); return; }
+      // 写真アイコン（最大60KB→base64約80KB）込みでも通る上限
+      if (size > 131072) { reject(new Error('too large')); req.destroy(); return; }
       chunks.push(chunk);
     });
     req.on('end', () => {
@@ -731,6 +763,19 @@ async function handleApi(req, res, url) {
   const ip = req.socket.remoteAddress || 'unknown';
   if (rateLimited(ip)) return sendJson(res, 429, { error: 'リクエストが多すぎます' });
 
+  // 写真アイコン取得（内容ハッシュIDなのでimmutableキャッシュ可。SWは/api/をキャッシュしない）
+  const avatarMatch = req.method === 'GET' && /^\/api\/avatar\/([a-f0-9]{32})$/.exec(url.pathname);
+  if (avatarMatch) {
+    const entry = avatarStore.get(avatarMatch[1]);
+    if (!entry) return sendJson(res, 404, { error: '見つかりません' });
+    res.writeHead(200, {
+      'Content-Type': entry.type,
+      'Content-Length': entry.data.length,
+      'Cache-Control': 'public, max-age=86400, immutable',
+    });
+    return res.end(entry.data);
+  }
+
   if (req.method === 'POST' && url.pathname === '/api/create') {
     const body = await readBody(req).catch(() => null);
     if (!body) return sendJson(res, 400, { error: '不正なリクエストです' });
@@ -748,7 +793,7 @@ async function handleApi(req, res, url) {
     if (game.players.length >= MAX_PLAYERS) return sendJson(res, 409, { error: '満員です' });
     let team = null;
     if (game.mode === 'team') { const [r, b] = teamCounts(game); team = r <= b ? 0 : 1; }
-    const me = makePlayer(cleanName(body.name), false, team, body.icon);
+    const me = makePlayer(cleanName(body.name), false, team, body.icon, body.photo);
     game.players.push(me);
     game.updatedAt = Date.now();
     return sendJson(res, 200, { code: game.code, playerId: me.id, token: me.token, snapshot: snapshot(game, me) });
