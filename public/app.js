@@ -1,7 +1,7 @@
 'use strict';
 /* ルーンアリーナ クライアント（元UI再現版） */
 const $ = (id) => document.getElementById(id);
-const TYPE_LABEL = { weapon: '武器', armor: '防御', heal: '回復', miracle: '奇跡' };
+const TYPE_LABEL = { weapon: '武器', armor: '防御', heal: '回復', miracle: '奇跡', god: '神話' };
 const AVATAR_COLORS = ['#ff5a5a', '#4ab3ff', '#ffb84a', '#b06bff', '#3ddc97', '#ff6bb5', '#4ae3e0', '#ff8a4a'];
 // プレイヤーアイコン（サーバー側と同じ許可リスト。ここに無い値は描画しない）
 const PLAYER_ICONS = ['⚔️', '🛡️', '🔥', '💧', '🌪️', '✨', '🌙', '⭐', '🐺', '🦊', '🐉', '👑', '💎', '🍀', '🎲', '👁️'];
@@ -39,6 +39,7 @@ const ICON_PATHS = {
   swap: '<path d="M4 8h13M13.5 4.5L17 8l-3.5 3.5"/><path d="M20 16H7M10.5 12.5L7 16l3.5 3.5"/>',
   barrier: '<path d="M12 2.8l7.9 4.6v9.2L12 21.2l-7.9-4.6V7.4z"/><path d="M12 7.6l3.4 4.4L12 16.4 8.6 12z"/><circle cx="12" cy="12" r="1.1" fill="currentColor" stroke="none"/>',
   ambush: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><path d="M13.2 7.2L9.6 12.6h2.3L10.6 17.2l3.8-5.6h-2.3z"/>',
+  omniscient: '<ellipse cx="12" cy="4.2" rx="6.2" ry="2.1"/><path d="M2.5 14.5S6 8.8 12 8.8s9.5 5.7 9.5 5.7S18 20.2 12 20.2 2.5 14.5 2.5 14.5z"/><circle cx="12" cy="14.5" r="3"/><circle cx="12" cy="14.5" r="1" fill="currentColor" stroke="none"/>',
   rune: '<path d="M12 3l6 9-6 9-6-9z"/><path d="M12 8v8M9 11l3-1.5 3 1.5"/>',
   grab: '<path d="M8 12V6.5a1.8 1.8 0 0 1 3.6 0V11M11.6 10V4.8a1.8 1.8 0 0 1 3.6 0V11M15.2 10.5V6.8a1.8 1.8 0 0 1 3.6 0V14a7 7 0 0 1-7 7h-.6a7 7 0 0 1-5.6-2.8L3.4 14a1.9 1.9 0 0 1 3-2.3L8 13.5"/>',
   rain: '<path d="M7 15a4.5 4.5 0 1 1 .8-8.9A5.5 5.5 0 0 1 18.5 8 3.8 3.8 0 0 1 17.5 15z"/><path d="M8 18.5l-.8 2M12.5 18.5l-.8 2M17 18.5l-.8 2"/>',
@@ -70,6 +71,7 @@ const CARD_ICON = {
   a01: 'shield', a02: 'bigShield',
   h01: 'flask', h02: 'heart', h03: 'rain',
   m01: 'poison', m02: 'snow', m03: 'cleanse', m04: 'barrier', m05: 'ambush',
+  x01: 'omniscient',
 };
 function cardIconName(c) { return CARD_ICON[c.id] || 'sparkles'; }
 
@@ -93,7 +95,7 @@ const CATALOG = [
     ['m01', '毒', '敵1人を毒状態にする（5秒ごとに2ダメージ）。'],
     ['m02', '凍結', '敵1人の行動ゲージを4秒止める。'],
     ['m03', '浄化', '自分か味方の状態異常をすべて治す。'],
-    ['m04', '結界', '自分か味方に障壁6（ダメージを肩代わり）。'],
+    ['m04', '結界', '自分か味方に障壁6（攻撃1発を最大6まで肩代わりして壊れる）。'],
     ['m05', '不意打ち', '敵1人を不意打ち状態にする（15秒間、その相手への攻撃が0.8秒で着弾）。'],
   ]],
 ];
@@ -156,7 +158,7 @@ let lastRenderSignature = null;
 let actionQueue = Promise.resolve();
 const pendingCardUids = new Set();
 let creating = false;
-const GAUGE_MS_CLIENT = 7500;
+const GAUGE_MS_CLIENT = 7500; // 通常の行動間隔（全知全能使用後はプレイヤーごとに12000）
 
 try { session = JSON.parse(localStorage.getItem('ra-session') || 'null'); } catch { session = null; }
 $('name-input').value = localStorage.getItem('ra-name') || '';
@@ -318,7 +320,7 @@ function applySnapshot(s, timing) {
   for (const ev of s.events || []) {
     if (ev.seq > lastEventSeq) {
       lastEventSeq = ev.seq;
-      if (ev.playerId && ev.text && ['damage', 'heal', 'block', 'defend', 'status', 'down'].includes(ev.kind)) {
+      if (ev.playerId && ev.text && ['damage', 'heal', 'block', 'defend', 'status', 'down', 'god', 'shield'].includes(ev.kind)) {
         const arr = floatLabels.get(ev.playerId) || [];
         arr.push({ text: ev.text, kind: ev.kind, until: Date.now() + 1600 });
         floatLabels.set(ev.playerId, arr.slice(-3));
@@ -516,11 +518,16 @@ renderCardList();
 
 // ---------------------------------------------------------------- 描画
 // スナップショット時点のゲージから現在値を推定する（表示専用）
+function gaugeIntervalMs(p) { return (p && p.gaugeIntervalMs) || GAUGE_MS_CLIENT; }
 function estimatedGauge(p) {
   if (!snap || !p.alive || p.frozen) return p.gauge;
   const elapsed = displayNowMs() - (snap.serverTime || 0);
   if (elapsed <= 0) return p.gauge;
-  return Math.min(1, p.gauge + elapsed / GAUGE_MS_CLIENT);
+  return Math.min(1, p.gauge + elapsed / gaugeIntervalMs(p));
+}
+// ゲージ満タンまでの残り秒数（間隔12秒のプレイヤーでも正しく出す）
+function gaugeRemainSec(p, est) {
+  return ((1 - (est == null ? estimatedGauge(p) : est)) * gaugeIntervalMs(p) / 1000).toFixed(1);
 }
 // 時刻由来の値（ゲージ量・カウントダウン秒）を除いた構造シグネチャ。
 // これが変わらない間は全体再描画せず、時刻要素だけを部分更新する。
@@ -531,12 +538,12 @@ function renderSignature() {
     hostId: snap.hostId, myId: snap.myId, winnerText: snap.winnerText,
     players: snap.players.map(p => [
       p.id, p.name, p.icon, p.photo, p.isCpu, p.team, p.hp, p.alive, p.frozen, p.poison, p.ambushUntil,
-      p.shield, p.handCount, p.isHost, p.gauge >= 1,
+      p.godUntil, p.gaugeIntervalMs, p.shield, p.handCount, p.isHost, p.gauge >= 1,
     ]),
     hand: snap.myHand.map(c => (c ? c.uid : null)), // スロット位置込み
     pending: snap.pending.map(a => [
       a.id, a.attackerId, a.targetId, a.cardName, a.power,
-      a.impactAt, a.fast, a.reduction, a.expected, a.defenseCount,
+      a.impactAt, a.fast, a.reduction, a.expected, a.nullified, a.defenseCount,
     ]),
     selectedCardUid, lockedTargetId, battleError,
     labels: [...floatLabels.entries()].map(([pid, arr]) => [pid, arr.map(l => l.kind + ':' + l.text)]),
@@ -623,10 +630,13 @@ async function leaveGame() {
 function incomingBand(a, now, isMe, compact, rest, narrow) {
   const attacker = snap.players.find(p => p.id === a.attackerId);
   const sec = Math.max(0, (a.impactAt - now) / 1000).toFixed(1);
-  const state = a.expected <= 0 ? 'blocked' : a.defenseCount ? 'defended' : 'undef';
-  const sub = a.defenseCount
-    ? `防御${a.reduction}・見込み${a.expected}`
-    : `未防御・見込み${a.expected}`;
+  const state = a.nullified ? 'god-band' : a.expected <= 0 ? 'blocked' : a.defenseCount ? 'defended' : 'undef';
+  const sub = a.nullified
+    ? '唯一神・無効'
+    : a.defenseCount
+      ? `防御${a.reduction}・見込み${a.expected}`
+      : `未防御・見込み${a.expected}`;
+  const expectedText = a.nullified ? '無効' : `見込み${a.expected}`;
   const restText = rest && rest.length ? `・他${rest.length}件` : '';
   const restTitle = rest && rest.length
     ? `・他${rest.length}件も接近中（見込み合計${rest.reduce((sum, x) => sum + x.expected, 0)}ダメージ）`
@@ -643,13 +653,13 @@ function incomingBand(a, now, isMe, compact, rest, narrow) {
     return `<div class="incoming compact-band narrow-band ${state}" title="${title}">
       <div class="inc-line">${avatar}<span class="inc-name">${esc(shortName)}</span></div>
       <div class="inc-line"><span class="inc-card">${cardLabel}</span><span class="inc-sec" data-incoming-sec="${a.id}" data-incoming-format="short">${sec}秒</span></div>
-      <div class="inc-line"><span class="inc-sub">見込み${a.expected}${restText}</span></div>
+      <div class="inc-line"><span class="inc-sub">${a.nullified ? '唯一神・無効' : expectedText}${restText}</span></div>
     </div>`;
   }
   if (compact) {
     return `<div class="incoming compact-band ${state}" title="${title}">
       <div class="inc-line">${avatar}<span class="inc-name">${esc(shortName)}</span><span class="inc-card">${cardLabel}</span></div>
-      <div class="inc-line"><span class="inc-sec" data-incoming-sec="${a.id}" data-incoming-format="short">${sec}秒</span><span class="inc-sub">見込み${a.expected}${restText}</span></div>
+      <div class="inc-line"><span class="inc-sec" data-incoming-sec="${a.id}" data-incoming-format="short">${sec}秒</span><span class="inc-sub">${expectedText}${restText}</span></div>
     </div>`;
   }
   return `<div class="incoming ${state}${isMe ? ' mine' : ''}" title="${title}">
@@ -666,7 +676,9 @@ function playerPanel(p, compact, narrow) {
   const labels = (floatLabels.get(p.id) || []).filter(l => l.until > Date.now());
   const chip = (text, color) => `<span class="status-chip" style="border-color:${color};color:${color}">${text}</span>`;
   const ambushSec = p.ambushUntil ? Math.max(0, Math.ceil((p.ambushUntil - now) / 1000)) : 0;
+  const godSec = p.godUntil ? Math.max(0, Math.ceil((p.godUntil - now) / 1000)) : 0;
   const chips = [
+    godSec > 0 ? `<span class="status-chip god-chip" data-god-chip="${p.id}">唯一神${godSec}秒</span>` : '',
     p.frozen ? chip('凍結', '#7ad4ff') : '',
     p.poison ? chip('毒', '#9be15d') : '',
     ambushSec > 0 ? `<span class="status-chip" style="border-color:#ff8a4a;color:#ff8a4a" data-ambush-chip="${p.id}">不意打ち${ambushSec}秒</span>` : '',
@@ -675,7 +687,7 @@ function playerPanel(p, compact, narrow) {
   ].filter(Boolean).join('');
   const hpClass = p.hp <= p.maxHp * 0.22 ? 'low' : p.hp <= p.maxHp * 0.45 ? 'mid' : '';
   const estGauge = estimatedGauge(p);
-  const gaugeText = !p.alive ? '—' : p.frozen ? '凍結中' : estGauge >= 1 ? '行動可' : `あと${((1 - estGauge) * 7.5).toFixed(1)}秒`;
+  const gaugeText = !p.alive ? '—' : p.frozen ? '凍結中' : estGauge >= 1 ? '行動可' : `あと${gaugeRemainSec(p, estGauge)}秒`;
   let badge = '';
   if (targetable) badge = `<span class="tap-hint">${card.target === 'enemy' ? 'タップで攻撃' : 'タップで使う'}</span>`;
   else if (locked) badge = '<span class="lock-badge">狙い中</span>';
@@ -750,11 +762,15 @@ function renderBattle() {
   const full = gaugeFull();
   if (m) {
     const estMy = estimatedGauge(m);
-    const gText = !m.alive ? '脱落' : m.frozen ? '凍結中…' : estMy >= 1 ? '行動可能！' : `行動まで${((1 - estMy) * 7.5).toFixed(1)}秒`;
+    const gText = !m.alive ? '脱落' : m.frozen ? '凍結中…' : estMy >= 1 ? '行動可能！' : `行動まで${gaugeRemainSec(m, estMy)}秒`;
+    const intervalLabel = gaugeIntervalMs(m) > GAUGE_MS_CLIENT
+      ? `<span class="my-interval" title="全知全能の代償で行動間隔が延びています">間隔${gaugeIntervalMs(m) / 1000}秒</span>`
+      : '';
     $('my-status').innerHTML = `<div class="my-status-row">
       ${icon('heart', 14)}<span class="my-hp">HP ${m.hp}/${m.maxHp}</span>
       <div class="my-gauge ${m.alive && estMy >= 1 ? 'full' : ''}" data-my-gauge-wrap><div data-my-gauge-bar style="width:${m.alive ? estMy * 100 : 0}%"></div></div>
       ${m.frozen ? `<span style="color:#7ad4ff">${icon('snow', 14)}</span>` : ''}
+      ${intervalLabel}
       <span class="my-gauge-text ${estMy >= 1 && m.alive ? 'full' : ''} ${m.frozen ? 'frozen' : ''}" data-my-gauge-text>${gText}</span>
     </div>`;
   } else $('my-status').innerHTML = '';
@@ -764,7 +780,7 @@ function renderBattle() {
   const locked = lockedTargetId ? snap.players.find(p => p.id === lockedTargetId) : null;
   const hasIncoming = snap.pending.some(a => a.targetId === snap.myId && a.expected > 0);
   const gaugeWait = m && m.alive && !m.frozen && !full
-    ? `<span data-selection-gauge>行動まで${((1 - estimatedGauge(m)) * 7.5).toFixed(1)}秒</span>`
+    ? `<span data-selection-gauge>行動まで${gaugeRemainSec(m)}秒</span>`
     : '';
   const statusHtml = (title, desc, buttons = '') => `
     <span class="sel-main">
@@ -1037,7 +1053,7 @@ function updateTimeElements() {
     if (wrap) wrap.classList.toggle('full', p.alive && est >= 1);
     const text = texts.get(p.id);
     if (text) {
-      setTextIfChanged(text, !p.alive ? '—' : p.frozen ? '凍結中' : est >= 1 ? '行動可' : `あと${((1 - est) * 7.5).toFixed(1)}秒`);
+      setTextIfChanged(text, !p.alive ? '—' : p.frozen ? '凍結中' : est >= 1 ? '行動可' : `あと${gaugeRemainSec(p, est)}秒`);
       text.classList.toggle('full', est >= 1 && p.alive);
     }
   }
@@ -1048,12 +1064,12 @@ function updateTimeElements() {
     if (myWrap) myWrap.classList.toggle('full', m.alive && est >= 1);
     const myText = document.querySelector('[data-my-gauge-text]');
     if (myText) {
-      setTextIfChanged(myText, !m.alive ? '脱落' : m.frozen ? '凍結中…' : est >= 1 ? '行動可能！' : `行動まで${((1 - est) * 7.5).toFixed(1)}秒`);
+      setTextIfChanged(myText, !m.alive ? '脱落' : m.frozen ? '凍結中…' : est >= 1 ? '行動可能！' : `行動まで${gaugeRemainSec(m, est)}秒`);
       myText.classList.toggle('full', est >= 1 && m.alive);
     }
     if (m.alive && !m.frozen && est < 1) {
       setTextIfChanged(document.querySelector('[data-selection-gauge]'),
-        `行動まで${((1 - est) * 7.5).toFixed(1)}秒`);
+        `行動まで${gaugeRemainSec(m, est)}秒`);
     }
   }
   for (const el of document.querySelectorAll('[data-ambush-chip]')) {
@@ -1061,6 +1077,13 @@ function updateTimeElements() {
     if (target && target.ambushUntil) {
       const sec = Math.max(0, Math.ceil((target.ambushUntil - now) / 1000));
       setTextIfChanged(el, `不意打ち${sec}秒`);
+    }
+  }
+  for (const el of document.querySelectorAll('[data-god-chip]')) {
+    const target = snap.players.find(p => p.id === el.dataset.godChip);
+    if (target && target.godUntil) {
+      const sec = Math.max(0, Math.ceil((target.godUntil - now) / 1000));
+      setTextIfChanged(el, `唯一神${sec}秒`);
     }
   }
   const incomingSecs = new Map([...document.querySelectorAll('[data-incoming-sec]')]

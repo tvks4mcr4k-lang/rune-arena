@@ -52,7 +52,7 @@ async function main() {
     check('バトル配置は敵→選択行→手札',
       top.text.indexOf('id="enemies"') < top.text.indexOf('id="selection-status"') &&
       top.text.indexOf('id="selection-status"') < top.text.indexOf('id="hand"'));
-    check('アセット参照がv13', top.text.includes('/style.css?v=13') && top.text.includes('/app.js?v=13'));
+    check('アセット参照がv14', top.text.includes('/style.css?v=14') && top.text.includes('/app.js?v=14'));
     check('遊び方の数値が新しい', top.text.includes('約7.5秒') && top.text.includes('約4秒後に着弾') &&
       top.text.includes('不意打ち') && !top.text.includes('9.5秒'));
 
@@ -69,11 +69,16 @@ async function main() {
     check('sw.js 200', sw.status === 200);
     check('sw.js Content-Type javascript', /javascript/.test(sw.headers.get('content-type') || ''));
     check('sw.js は /api/ をキャッシュしない', sw.text.includes("startsWith('/api/')"));
-    check('sw.js バージョン付きキャッシュ', sw.text.includes("rune-arena-v13") && sw.text.includes('?v=13'));
+    check('sw.js バージョン付きキャッシュ', sw.text.includes("rune-arena-v14") && sw.text.includes('?v=14'));
 
-    const appJs = await req('GET', '/app.js?v=13');
+    const appJs = await req('GET', '/app.js?v=14');
     check('カード一覧に不意打ちと新数値', appJs.text.includes('不意打ち') && appJs.text.includes('障壁6') &&
       appJs.text.includes('4秒止める') && !appJs.text.includes('障壁10') && !appJs.text.includes('6秒止める'));
+    check('遊び方に結界1発破壊の説明', top.text.includes('1発で壊れます'));
+    check('遊び方に隠しカードが載っていない', !top.text.includes('全知全能') && !top.text.includes('唯一神'));
+    const catalogText = appJs.text.slice(appJs.text.indexOf('const CATALOG'), appJs.text.indexOf('];', appJs.text.indexOf('const CATALOG')));
+    check('カード一覧に隠しカードが載っていない', catalogText.length > 0 && !catalogText.includes('x01') && !catalogText.includes('全知全能'));
+    check('カード一覧の結界説明が1発破壊', catalogText.includes('1発を最大6まで肩代わりして壊れる'));
 
     for (const icon of ['/icons/icon-192.png', '/icons/icon-512.png', '/icons/icon-maskable-512.png', '/icons/apple-touch-icon.png']) {
       const r = await fetch(BASE + icon);
@@ -95,7 +100,8 @@ async function main() {
       badIcon.json.snapshot.players.find(p => p.id === badIcon.json.playerId).icon === null);
     check('手札10枚', cpu.json.snapshot.myHand.length === 10);
     const POOL13 = ['w01', 'w02', 'w03', 'a01', 'a02', 'h01', 'h02', 'h03', 'm01', 'm02', 'm03', 'm04', 'm05'];
-    check('手札は新13種のみ', cpu.json.snapshot.myHand.every(c => POOL13.includes(c.id)));
+    // 隠しカード（x01）は0.05%で混ざり得るため許容する
+    check('手札は13種＋隠しのみ', cpu.json.snapshot.myHand.every(c => POOL13.includes(c.id) || c.id === 'x01'));
     check('カードに属性フィールドが無い', cpu.json.snapshot.myHand.every(c => !('element' in c)));
     check('プレイヤーに火傷・強化が無い',
       cpu.json.snapshot.players.every(pl => !('burn' in pl) && !('buff' in pl)));
@@ -196,7 +202,7 @@ async function main() {
       { code: host.code, action: 'play', cardUid: weapon.uid, targetId: guest.id }, host.token);
     check('攻撃カード使用', atk.status === 200 && atk.json.snapshot.pending.length === 1);
     const pending = atk.json.snapshot.pending[0];
-    check('迫る攻撃に属性・属性無効が無い', !('element' in pending) && !('nullified' in pending));
+    check('迫る攻撃に属性が無い', !('element' in pending));
     check('着弾まで約4秒', pending.impactAt - atk.json.snapshot.serverTime > 3000 &&
       pending.impactAt - atk.json.snapshot.serverTime <= 4000);
     check('手札が補充される', atk.json.snapshot.myHand.length === 10);
@@ -287,6 +293,125 @@ async function main() {
     // 凍結は4秒
     eng.applyStatus(g, pC, 'freeze', t0 + 14000);
     check('凍結は4秒停止', pC.frozenUntil === t0 + 18000);
+
+    console.log('[隠しカード「全知全能」・唯一神・結界1発破壊（ユニット）]');
+    check('全知全能は隠し定義・威力35',
+      (() => { const c = eng.CARDS.find(x => x.id === 'x01'); return c && c.hidden === true && c.power === 35 && c.weight === 0; })());
+    check('唯一神20秒・間隔ペナルティ12秒・確率0.05%',
+      eng.GOD_MS === 20000 && eng.GOD_GAUGE_MS === 12000 && eng.OMNISCIENT_CHANCE === 0.0005);
+    // 抽選ロジック: 0.05%未満で隠し、それ以外は従来13種のウェイト抽選
+    const origRandom = Math.random;
+    let seq = [0.0004];
+    Math.random = () => (seq.length ? seq.shift() : 0.5);
+    check('抽選: 0.04%の目で全知全能', eng.drawCardDef().id === 'x01');
+    seq = [0.0006, 0];
+    check('抽選: 0.06%の目では通常カード', eng.drawCardDef().id === 'w01');
+    seq = [0.0005, 0.999];
+    check('抽選: ちょうど0.05%は通常側（末尾の奇跡）', eng.drawCardDef().id === 'm05');
+    Math.random = origRandom;
+    let godDraws = 0;
+    const DRAWS = 200000;
+    for (let i = 0; i < DRAWS; i++) if (eng.drawCardDef().id === 'x01') godDraws++;
+    check('抽選率が約0.05%（20万回）', godDraws >= 40 && godDraws <= 180, `god=${godDraws}/${DRAWS}`);
+
+    const g2 = eng.createGame('solo');
+    const pD = eng.makePlayer('D', false, null);
+    const pE = eng.makePlayer('E', false, null);
+    const pF = eng.makePlayer('F', false, null);
+    g2.players.push(pD, pE, pF); g2.hostId = pD.id;
+    eng.startBattle(g2);
+    const T = Date.now();
+    const resetP = (p) => { p.hp = 40; p.alive = true; p.shield = 0; p.godUntil = 0; p.poisonUntil = 0; };
+
+    // 結界: 攻撃1発で全て壊れる（吸収しきれても残らない）
+    resetP(pE); pE.shield = 6;
+    eng.applyDamage(g2, pE, 8, { now: T, source: 'attack' });
+    check('結界: 威力8を6吸収し余り2がHPへ・障壁消滅', pE.hp === 38 && pE.shield === 0);
+    resetP(pE); pE.shield = 12;
+    eng.applyDamage(g2, pE, 5, { now: T, source: 'attack' });
+    check('結界: 吸収しきれても障壁は全て壊れる', pE.hp === 40 && pE.shield === 0);
+    // 毒は障壁を消費・破壊しない
+    resetP(pE); pE.shield = 6;
+    eng.applyDamage(g2, pE, 2, { now: T, source: 'poison' });
+    check('毒は障壁を壊さずHPへ通る', pE.hp === 38 && pE.shield === 6);
+
+    // 全知全能: 即時・防御不能35（結界無視で障壁は壊れない）＋唯一神付与＋間隔12秒
+    resetP(pD); resetP(pE); pE.shield = 6;
+    ready(pD, T);
+    const godCard = give(pD, 'x01');
+    const pendingBefore = g2.pending.length;
+    check('全知全能を使える', eng.playCard(g2, pD, godCard.uid, pE.id, T) === null);
+    check('防御不能35が即時に入る（着弾待ちなし）', pE.hp === 5 && g2.pending.length === pendingBefore);
+    check('全知全能は結界を無視し障壁を壊さない', pE.shield === 6);
+    check('使用者に唯一神20秒', pD.godUntil === T + 20000);
+    check('使用後の行動間隔は12秒', pD.gaugeIntervalMs === 12000);
+    const snapGod = eng.snapshot(g2, pD);
+    check('スナップショットに唯一神期限と間隔が入る',
+      snapGod.players.find(p => p.id === pD.id).godUntil === pD.godUntil &&
+      snapGod.players.find(p => p.id === pD.id).gaugeIntervalMs === 12000);
+    // ゲージ表示の割合は12秒基準（6000msで約半分）
+    pD.gaugeMs = 6000; pD.gaugeUpdatedAt = Date.now();
+    const snapGauge = eng.snapshot(g2, pD);
+    const gaugeRatio = snapGauge.players.find(p => p.id === pD.id).gauge;
+    check('ゲージ割合が12秒間隔基準', gaugeRatio > 0.49 && gaugeRatio < 0.52, `ratio=${gaugeRatio}`);
+    // 7.5秒では溜まらず、12秒で行動可能（唯一神が切れても間隔は戻らない）
+    pD.gaugeMs = 0; pD.gaugeUpdatedAt = T;
+    check('間隔12秒: 7.5秒では行動不可', eng.gaugeReady(pD, T + 7500) === false);
+    check('間隔12秒: 11.999秒でも行動不可', eng.gaugeReady(pD, T + 11999) === false);
+    check('間隔12秒: 12秒で行動可能', eng.gaugeReady(pD, T + 12000) === true);
+    check('唯一神が切れても間隔は12秒のまま', pD.gaugeIntervalMs === 12000);
+
+    // 唯一神中は通常攻撃・全体攻撃・毒・全知全能を全て無効化（障壁も減らない）
+    resetP(pD); pD.shield = 6; pD.godUntil = Date.now() + 20000;
+    eng.applyDamage(g2, pD, 13, { now: Date.now(), source: 'attack' });
+    check('唯一神: 通常攻撃を無効化・障壁不変', pD.hp === 40 && pD.shield === 6);
+    eng.applyDamage(g2, pD, 2, { now: Date.now(), source: 'poison' });
+    check('唯一神: 毒の継続ダメージも無効化', pD.hp === 40 && pD.shield === 6);
+    // 浄化では唯一神は消えない
+    pD.poisonUntil = Date.now() + 20000;
+    eng.cleansePlayer(pD);
+    check('浄化で唯一神は消えない（毒は消える）', pD.godUntil > Date.now() && pD.poisonUntil === 0);
+    // 防具は唯一神中は切れない（温存）
+    const armorCard = give(pD, 'a01');
+    check('唯一神中は防具を温存できる', eng.useArmor(g2, pD, armorCard.uid) !== null &&
+      pD.hand.some(c => c && c.uid === armorCard.uid));
+
+    // 全体攻撃: 唯一神の対象だけ無効、他は通常通り
+    resetP(pE); resetP(pF);
+    pE.godUntil = Date.now() + 20000; pE.shield = 6;
+    g2.pending = [];
+    const T2 = Date.now();
+    ready(pD, T2); pD.gaugeMs = pD.gaugeIntervalMs; // 間隔12秒でも満タン状態にする
+    const storm2 = give(pD, 'w03');
+    check('全体攻撃を使える（唯一神相手含む）', eng.playCard(g2, pD, storm2.uid, null, T2) === null);
+    const snapPending = eng.snapshot(g2, pD).pending;
+    const pendE = snapPending.find(a => a.targetId === pE.id);
+    check('予告帯用に無効化フラグと見込み0が入る', pendE && pendE.nullified === true && pendE.expected === 0);
+    eng.resolveImpacts(g2, T2 + 4000);
+    check('全体攻撃: 唯一神は無効・障壁不変', pE.hp === 40 && pE.shield === 6);
+    check('全体攻撃: 他の対象は通常ダメージ', pF.hp === 34);
+
+    // 唯一神 vs 全知全能: 35も無効化されるが、使用者への唯一神付与と間隔ペナルティは通常通り
+    resetP(pE); pE.godUntil = Date.now() + 20000; pE.shield = 6;
+    resetP(pF);
+    const T3 = Date.now();
+    ready(pF, T3);
+    const godCard2 = give(pF, 'x01');
+    check('唯一神相手にも全知全能を使える', eng.playCard(g2, pF, godCard2.uid, pE.id, T3) === null);
+    check('唯一神が全知全能の35も無効化', pE.hp === 40 && pE.shield === 6);
+    check('使用者への唯一神付与は通常通り', pF.godUntil === T3 + 20000 && pF.gaugeIntervalMs === 12000);
+
+    // 唯一神は20秒で切れる
+    resetP(pE); pE.godUntil = T3 + 20000;
+    eng.applyDamage(g2, pE, 8, { now: T3 + 19999, source: 'attack' });
+    check('唯一神: 20秒未満は無効化', pE.hp === 40);
+    eng.applyDamage(g2, pE, 8, { now: T3 + 20001, source: 'attack' });
+    check('唯一神: 20秒過ぎたら通常ダメージ', pE.hp === 32);
+
+    // 再戦（新しい試合）では間隔7.5秒・唯一神なしに戻る
+    eng.startBattle(g2);
+    check('再戦で行動間隔が7.5秒に戻る',
+      g2.players.every(p => p.gaugeIntervalMs === 7500 && p.godUntil === 0));
 
     console.log(`\n結果: ${passed} passed, ${failed} failed`);
     if (failed > 0) { console.log(serverLog); process.exitCode = 1; }

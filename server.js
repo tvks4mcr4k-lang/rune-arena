@@ -16,13 +16,16 @@ const IMPACT_MS = 4000;         // 攻撃の着弾カウントダウン
 const FREEZE_MS = 4000;         // 凍結でゲージが止まる時間
 const AMBUSH_MS = 15000;        // 不意打ち状態の持続時間
 const AMBUSH_IMPACT_MS = 800;   // 不意打ち状態の相手への攻撃の着弾時間
+const GOD_MS = 20000;           // 隠しバフ「唯一神」の持続時間（全ての攻撃を無効化）
+const GOD_GAUGE_MS = 12000;     // 全知全能使用後の行動間隔（その試合中ずっと。再戦で戻る）
+const OMNISCIENT_CHANCE = 0.0005; // 隠しカード「全知全能」を引く確率（1枚ごとに0.05%）
 const MAX_HP = 40;
 const HAND_SIZE = 10;
 const MAX_PLAYERS = 8;
 const GAME_TTL_MS = 2 * 60 * 60 * 1000;
 
 // ---------------------------------------------------------------- カード定義
-// type: weapon(攻撃) / armor(防具) / heal(回復) / miracle(奇跡)
+// type: weapon(攻撃) / armor(防具) / heal(回復) / miracle(奇跡) / god(隠し)
 // target: enemy / ally / self / allEnemies / allAllies
 // weight: 抽選ウェイト（合計200）。種類比は武器35%・防具30%・回復15%・奇跡20%で、
 // 防具は手札10枚に平均3枚。強力なカードほど出にくい。
@@ -42,18 +45,27 @@ const CARDS = [
   { id: 'm01', name: '毒',       type: 'miracle', power: 0, weight: 8, icon: '☠️', keyword: '継続2',         target: 'enemy',      effect: 'poison', desc: '敵1人を毒状態にする（5秒ごとに2ダメージ）。' },
   { id: 'm02', name: '凍結',     type: 'miracle', power: 0, weight: 8, icon: '🧊', keyword: 'ゲージ停止', target: 'enemy',      effect: 'freeze', desc: '敵1人の行動ゲージを4秒止める。' },
   { id: 'm03', name: '浄化',     type: 'miracle', power: 0, weight: 8, icon: '🕊️', keyword: '状態異常',   target: 'ally',       effect: 'cleanse', desc: '自分か味方の状態異常をすべて治す。' },
-  { id: 'm04', name: '結界',     type: 'miracle', power: 6, weight: 8, icon: '🔮', keyword: '障壁6',     target: 'ally',       effect: 'shield', desc: '自分か味方に障壁6（ダメージを肩代わり）。' },
+  { id: 'm04', name: '結界',     type: 'miracle', power: 6, weight: 8, icon: '🔮', keyword: '障壁6',     target: 'ally',       effect: 'shield', desc: '自分か味方に障壁6（攻撃1発を最大6まで肩代わりして壊れる）。' },
   { id: 'm05', name: '不意打ち', type: 'miracle', power: 0, weight: 8, icon: '⚡', keyword: '着弾0.8秒',  target: 'enemy',      effect: 'ambush', desc: '敵1人を不意打ち状態にする（15秒間、その相手への攻撃が0.8秒で着弾）。' },
+  // 隠しカード（カード一覧・遊び方には載せない。抽選はウェイトではなく0.05%の独立判定）
+  { id: 'x01', name: '全知全能', type: 'god', power: 35, weight: 0, icon: '👁️', keyword: '防御不能', target: 'enemy', effect: 'omniscient', hidden: true,
+    desc: '敵1人に防御不能の35ダメージ（即時・防具も結界も無視）。自分は20秒間「唯一神」となり全ての攻撃を無効化するが、代償として行動間隔が12秒になる。' },
 ];
 const CARD_BY_ID = new Map(CARDS.map(c => [c.id, c]));
 const TOTAL_WEIGHT = CARDS.reduce((sum, c) => sum + c.weight, 0);
 
 let uidSeq = 1;
-function drawCard() {
+function drawCardDef() {
+  // 隠しカードは1枚ごとに0.05%の独立判定。外れた場合は従来13種のウェイト比のまま引く
+  // （13種の出現比は全体の99.95%に収まる形でほぼ維持される）
+  if (Math.random() < OMNISCIENT_CHANCE) return CARD_BY_ID.get('x01');
   let r = Math.random() * TOTAL_WEIGHT;
-  let def = CARDS[CARDS.length - 1];
+  let def = CARDS[CARDS.length - 2]; // ウェイト0の隠しカードには落ちない
   for (const c of CARDS) { if (r < c.weight) { def = c; break; } r -= c.weight; }
-  return { uid: uidSeq++, defId: def.id };
+  return def;
+}
+function drawCard() {
+  return { uid: uidSeq++, defId: drawCardDef().id };
 }
 function drawHand() { return Array.from({ length: HAND_SIZE }, drawCard); }
 
@@ -110,8 +122,8 @@ function makePlayer(name, isCpu, team, icon, photo) {
     photoId: isCpu ? null : storePhoto(photo),
     team: team == null ? null : team,
     hp: MAX_HP, alive: true, hand: Array(HAND_SIZE).fill(null), // 固定10スロット（空きはnull）
-    gaugeMs: 0, gaugeUpdatedAt: Date.now(), frozenUntil: 0,
-    poisonUntil: 0, nextDotAt: 0, ambushUntil: 0,
+    gaugeMs: 0, gaugeUpdatedAt: Date.now(), frozenUntil: 0, gaugeIntervalMs: GAUGE_MS,
+    poisonUntil: 0, nextDotAt: 0, ambushUntil: 0, godUntil: 0,
     shield: 0,
     cpuReadyAt: 0, cpuPlans: new Map(),
   };
@@ -142,17 +154,20 @@ function aliveEnemies(game, p) { return game.players.filter(q => q.alive && isEn
 function aliveAllies(game, p) { return game.players.filter(q => q.alive && !isEnemy(game, p, q)); }
 
 // ゲージ精算：凍結中は溜まらない。それ以外は経過分を加算。
+// 満タンまでの時間はプレイヤーごと（通常7.5秒、全知全能使用後は12秒）
+function gaugeInterval(p) { return p.gaugeIntervalMs || GAUGE_MS; }
 function settleGauge(p, now) {
+  const cap = gaugeInterval(p);
   if (p.frozenUntil > now) { p.gaugeUpdatedAt = now; return; }
   if (p.frozenUntil && p.frozenUntil <= now) {
-    p.gaugeMs = Math.min(GAUGE_MS, p.gaugeMs + (now - Math.max(p.gaugeUpdatedAt, p.frozenUntil)));
+    p.gaugeMs = Math.min(cap, p.gaugeMs + (now - Math.max(p.gaugeUpdatedAt, p.frozenUntil)));
     p.frozenUntil = 0;
   } else {
-    p.gaugeMs = Math.min(GAUGE_MS, p.gaugeMs + (now - p.gaugeUpdatedAt));
+    p.gaugeMs = Math.min(cap, p.gaugeMs + (now - p.gaugeUpdatedAt));
   }
   p.gaugeUpdatedAt = now;
 }
-function gaugeReady(p, now) { settleGauge(p, now); return p.gaugeMs >= GAUGE_MS; }
+function gaugeReady(p, now) { settleGauge(p, now); return p.gaugeMs >= gaugeInterval(p); }
 function consumeGauge(p, now) { p.gaugeMs = 0; p.gaugeUpdatedAt = now; p.cpuReadyAt = 0; }
 
 // 手札は固定10スロット。使われたスロットだけがその位置で補充され、他のカードは動かない。
@@ -178,8 +193,8 @@ function startBattle(game) {
   for (const p of game.players) {
     p.hp = MAX_HP; p.alive = true; p.hand = drawHand();
     p.gaugeMs = Math.floor(Math.random() * 4800);
-    p.gaugeUpdatedAt = now; p.frozenUntil = 0;
-    p.poisonUntil = 0; p.ambushUntil = 0; p.shield = 0;
+    p.gaugeUpdatedAt = now; p.frozenUntil = 0; p.gaugeIntervalMs = GAUGE_MS;
+    p.poisonUntil = 0; p.ambushUntil = 0; p.godUntil = 0; p.shield = 0;
     p.cpuReadyAt = 0; p.cpuPlans = new Map();
   }
   pushEvent(game, 'info', null, 0, 'バトル開始！');
@@ -205,13 +220,24 @@ function checkWin(game) {
   }
 }
 
-function applyDamage(game, target, amount, label) {
+// source: 'attack'(攻撃カードの着弾) / 'poison'(毒の継続) / 'omniscient'(全知全能)
+// - 唯一神中は全ての攻撃（毒含む）が無効化され、障壁も減らない
+// - 結界の障壁は攻撃カードの着弾1発で全て壊れる（吸収しきれても残量は残らない）
+// - 毒は障壁を消費・破壊しない（そのままHPへ）
+// - 全知全能は障壁を無視して通り、障壁は壊れない
+function applyDamage(game, target, amount, opts) {
   if (!target.alive || amount <= 0) return;
+  const { now = Date.now(), source = 'attack' } = opts || {};
+  if (target.godUntil > now) {
+    pushEvent(game, 'god', target.id, 0, '無効化！');
+    return;
+  }
   let rest = amount;
-  if (target.shield > 0) {
+  if (source === 'attack' && target.shield > 0) {
     const absorbed = Math.min(target.shield, rest);
-    target.shield -= absorbed; rest -= absorbed;
-    if (absorbed > 0) pushEvent(game, 'shield', target.id, absorbed, `障壁-${absorbed}`);
+    target.shield = 0; // 1発で全て破壊（残量は残らない）
+    rest -= absorbed;
+    pushEvent(game, 'shield', target.id, absorbed, '結界破壊！');
   }
   if (rest > 0) {
     target.hp = Math.max(0, target.hp - rest);
@@ -241,6 +267,7 @@ function applyStatus(game, target, effect, now) {
     pushEvent(game, 'status', target.id, 0, '不意打ち！');
   }
 }
+// 浄化は状態異常のみ。隠しバフ「唯一神」はバフなので消えない
 function cleansePlayer(p) { p.poisonUntil = 0; p.frozenUntil = 0; p.ambushUntil = 0; p.gaugeUpdatedAt = Date.now(); }
 function healPlayer(game, target, amount) {
   if (!target.alive) return;
@@ -275,6 +302,8 @@ function useArmor(game, player, cardUid) {
   if (idx < 0) return 'そのカードがありません';
   const def = CARD_BY_ID.get(player.hand[idx].defId);
   if (def.type !== 'armor') return '防具ではありません';
+  // 唯一神中は攻撃が無効化されるので、防具を切る必要がない（カード温存）
+  if (player.godUntil > Date.now()) return '唯一神中は攻撃が無効です（カードは温存）';
   const targets = game.pending
     .filter(a => a.targetId === player.id && !defenseSummary(a).fullyBlocked)
     .sort((a, b) => a.impactAt - b.impactAt);
@@ -295,8 +324,9 @@ function resolveImpacts(game, now) {
     const target = game.players.find(p => p.id === atk.targetId);
     if (!target || !target.alive) continue;
     const s = defenseSummary(atk);
+    if (target.godUntil > now) { pushEvent(game, 'god', target.id, 0, '無効化！'); continue; }
     if (s.expected === 0) { pushEvent(game, 'block', target.id, 0, '完全防御！'); continue; }
-    applyDamage(game, target, s.expected);
+    applyDamage(game, target, s.expected, { now, source: 'attack' });
   }
 }
 
@@ -339,6 +369,13 @@ function playCard(game, player, cardUid, targetId, now) {
       case 'cleanse': cleansePlayer(target); pushEvent(game, 'status', target.id, 0, '浄化'); break;
       case 'shield': target.shield += def.power; pushEvent(game, 'shield', target.id, def.power, `障壁+${def.power}`); break;
     }
+  } else if (def.type === 'god') {
+    // 全知全能: 即時・防御不能35ダメージ＋使用者に「唯一神」（20秒・全攻撃無効化）
+    // 対象が唯一神中なら35ダメージも無効化されるが、使用者への付与は通常通り
+    player.godUntil = now + GOD_MS; // 重ねがけは残り時間更新
+    player.gaugeIntervalMs = GOD_GAUGE_MS; // 代償: その試合中ずっと行動間隔12秒（再戦で戻る）
+    pushEvent(game, 'god', player.id, 0, '唯一神！');
+    applyDamage(game, target, def.power, { now, source: 'omniscient' });
   }
   refillHand(player);
   game.updatedAt = now;
@@ -348,6 +385,7 @@ function playCard(game, player, cardUid, targetId, now) {
 // ---------------------------------------------------------------- CPU
 const CPU_NAMES = ['CPUアオ', 'CPUアカ', 'CPUミドリ', 'CPUキイロ', 'CPUムラサキ', 'CPUシロ', 'CPUクロ'];
 function planCpuDefense(cpu, atk, now) {
+  if (cpu.godUntil > now) return; // 唯一神中は無効化されるので防具を切らない
   // 完璧ではない：たまに防がない／遅れる
   // 不意打ち等で着弾が速い攻撃は、反応が間に合わず防げないことが多い
   const remainMs = atk.impactAt - now;
@@ -365,7 +403,7 @@ function cpuDefend(game, cpu, now) {
     if (!atk) { cpu.cpuPlans.delete(atkId); continue; }
     if (now < plan.at) continue;
     cpu.cpuPlans.delete(atkId);
-    if (!plan.willDefend || !cpu.alive) continue;
+    if (!plan.willDefend || !cpu.alive || cpu.godUntil > now) continue;
     if (atk.impactAt - now < 150) continue; // 間に合わない攻撃に防具を無駄遣いしない
     // 重ねがけするが、途中で止めることもある（温存・判断ミス）
     let guard = 0;
@@ -395,6 +433,13 @@ function cpuAct(game, cpu, now) {
   const hand = handCards(cpu).map(c => ({ c, def: CARD_BY_ID.get(c.defId) }));
   const pick = (list) => list.length ? list[Math.floor(Math.random() * list.length)] : null;
 
+  // 0) 隠しカードを引いたら使う（HPの高い敵を狙う。唯一神中の敵は避ける）
+  const godCards = hand.filter(x => x.def.type === 'god');
+  if (godCards.length) {
+    const candidates = enemies.filter(e => e.godUntil <= now);
+    const target = (candidates.length ? candidates : enemies).slice().sort((a, b) => b.hp - a.hp)[0];
+    playCard(game, cpu, godCards[0].c.uid, target.id, now); return;
+  }
   // 1) 味方・自分の回復／浄化を優先
   const hurt = allies.filter(p => p.hp <= MAX_HP * 0.45).sort((a, b) => a.hp - b.hp)[0];
   const heals = hand.filter(x => x.def.type === 'heal');
@@ -409,7 +454,7 @@ function cpuAct(game, cpu, now) {
   }
   // 2) 全体攻撃（敵が複数）
   const aoe = hand.filter(x => x.def.target === 'allEnemies');
-  if (aoe.length && enemies.length >= 2 && Math.random() < 0.8) {
+  if (aoe.length && enemies.length >= 2 && enemies.some(e => e.godUntil <= now) && Math.random() < 0.8) {
     playCard(game, cpu, pick(aoe).c.uid, null, now); return;
   }
   // 3) 凍結・毒・不意打ちなどの妨害
@@ -419,7 +464,9 @@ function cpuAct(game, cpu, now) {
     // 不意打ちは、まだ付いていない相手を優先する（全員に付いていれば他の手へ）
     const candidates = t.def.effect === 'ambush'
       ? enemies.filter(e => e.ambushUntil <= now)
-      : enemies;
+      : t.def.effect === 'poison'
+        ? enemies.filter(e => e.godUntil <= now) // 毒は唯一神に無効化される
+        : enemies;
     if (candidates.length) {
       const target = candidates.sort((a, b) => b.hp - a.hp)[0];
       playCard(game, cpu, t.c.uid, target.id, now); return;
@@ -429,8 +476,9 @@ function cpuAct(game, cpu, now) {
   const weapons = hand.filter(x => x.def.type === 'weapon');
   if (weapons.length) {
     const best = weapons.sort((a, b) => b.def.power - a.def.power)[0];
-    // 不意打ち状態の相手は防御が間に合いにくいので優先して狙う
+    // 唯一神中の相手への攻撃は無駄なので避け、不意打ち状態の相手を優先して狙う
     const target = enemies.sort((a, b) =>
+      ((a.godUntil > now) - (b.godUntil > now)) ||
       ((b.ambushUntil > now) - (a.ambushUntil > now)) || (a.hp - b.hp))[0];
     playCard(game, cpu, best.c.uid, target.id, now); return;
   }
@@ -457,10 +505,12 @@ function publicPlayer(game, p, now) {
     photo: p.photoId ? `/api/avatar/${p.photoId}` : null,
     isCpu: p.isCpu, team: p.team,
     hp: p.hp, maxHp: MAX_HP, alive: p.alive,
-    gauge: Math.min(1, p.gaugeMs / GAUGE_MS),
+    gauge: Math.min(1, p.gaugeMs / gaugeInterval(p)),
+    gaugeIntervalMs: gaugeInterval(p),
     frozen: p.frozenUntil > now,
     poison: p.poisonUntil > now,
     ambushUntil: p.ambushUntil > now ? p.ambushUntil : 0,
+    godUntil: p.godUntil > now ? p.godUntil : 0,
     shield: p.shield, handCount: handCards(p).length,
     isHost: game.hostId === p.id,
   };
@@ -477,11 +527,13 @@ function snapshot(game, me) {
       .slice().sort((a, b) => a.impactAt - b.impactAt)
       .map(a => {
         const s = defenseSummary(a);
+        const target = game.players.find(p => p.id === a.targetId);
+        const nullified = !!(target && target.godUntil > now); // 唯一神で無効化される攻撃
         return {
           id: a.id, attackerId: a.attackerId, targetId: a.targetId,
           cardName: a.cardName, icon: a.icon, power: a.power,
           impactAt: a.impactAt, fast: !!a.fast, reduction: s.reduction,
-          expected: s.expected, defenseCount: a.defenses.length,
+          expected: nullified ? 0 : s.expected, nullified, defenseCount: a.defenses.length,
         };
       }),
     events: game.events.slice(-30),
@@ -662,7 +714,7 @@ const gameLoop = setInterval(() => {
       // 毒の継続ダメージ
       if (p.poisonUntil > now && now >= p.nextDotAt) {
         p.nextDotAt = now + 5000;
-        applyDamage(game, p, 2);
+        applyDamage(game, p, 2, { now, source: 'poison' }); // 毒は障壁を消費しない・唯一神で無効
       }
       if (p.isCpu) { cpuDefend(game, p, now); cpuAct(game, p, now); }
     }
@@ -829,5 +881,7 @@ if (require.main === module) {
 // テスト用（npm test のユニット検証から使う）
 module.exports = {
   CARDS, GAUGE_MS, IMPACT_MS, FREEZE_MS, AMBUSH_MS, AMBUSH_IMPACT_MS,
+  GOD_MS, GOD_GAUGE_MS, OMNISCIENT_CHANCE,
   createGame, makePlayer, startBattle, playCard, applyStatus, cleansePlayer, snapshot,
+  drawCardDef, applyDamage, resolveImpacts, gaugeReady, useArmor, launchAttack,
 };

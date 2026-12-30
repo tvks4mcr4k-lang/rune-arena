@@ -131,6 +131,7 @@ input:focus,select:focus{outline:none;border-color:var(--accent)}
 .type-armor{--cat:#4ab3ff;--cat-bg:#1e3040;--cat-icon-bg:#15222e}
 .type-heal{--cat:#3ddc97;--cat-bg:#1e3629;--cat-icon-bg:#14261c}
 .type-miracle{--cat:#ff6bb5;--cat-bg:#3d2438;--cat-icon-bg:#2a1826}
+.type-god{--cat:#ffd84a;--cat-bg:#2a2438;--cat-icon-bg:rgba(20,16,46,.72)}
 
 /* ロビー */
 .code-box{background:var(--surface);border:2px solid var(--border);border-radius:var(--radius);padding:16px;margin:24px 0 12px;text-align:center}
@@ -272,6 +273,17 @@ body:has(#screen-battle:not(.hidden)){overflow:hidden}
 .incoming.undef{border-color:var(--red);background:rgba(255,90,90,.15);color:#ffb3b3}
 .incoming.defended{border-color:var(--accent);background:rgba(240,180,41,.15);color:#f5d98a}
 .incoming.blocked{border-color:var(--green);background:rgba(61,220,151,.2);color:#c9f5e0}
+/* 唯一神で無効化される攻撃の帯（虹色） */
+.incoming.god-band{
+  border-color:#ffd84a;color:#fff;
+  background:linear-gradient(rgba(20,16,46,.78),rgba(20,16,46,.78)),
+    linear-gradient(90deg,#ff5a5a,#ffb84a,#ffd84a,#3ddc97,#4ab3ff,#b06bff,#ff6bb5);
+}
+/* 唯一神チップ（虹色） */
+.status-chip.god-chip{
+  border-color:#ffd84a;color:#14102e;
+  background:linear-gradient(90deg,#ff8a8a,#ffc46b,#ffe27a,#7ae8b8,#7ac8ff,#c99aff,#ff9ad0);
+}
 .tap-hint,.lock-badge,.dim-badge{
   position:absolute;top:-10px;left:50%;transform:translateX(-50%);z-index:3;font-size:11px;font-weight:800;
   border:2px solid var(--bg);border-radius:var(--radius);padding:0 7px;line-height:1.6;white-space:nowrap;
@@ -288,7 +300,14 @@ body:has(#screen-battle:not(.hidden)){overflow:hidden}
 .player.me .float-label{font-size:14px}
 .float-label.damage{color:var(--red)} .float-label.heal{color:var(--green)}
 .float-label.block,.float-label.defend{color:#7ad4ff} .float-label.status{color:#c9a7ff}
+.float-label.shield{color:#ffd84a}
 .float-label.down{color:#fff}
+/* 全知全能・唯一神の演出ラベル（虹色・ステータスを隠さない小さな帯） */
+.float-label.god{
+  color:#14102e;font-size:14px;padding:1px 10px;border:2px solid #fff;
+  background:linear-gradient(90deg,#ff8a8a,#ffc46b,#ffe27a,#7ae8b8,#7ac8ff,#c99aff,#ff9ad0);
+}
+.player.me .float-label.god{font-size:15px}
 @keyframes floatFade{0%{opacity:0}15%{opacity:1}100%{opacity:0}}
 .player.flash{animation:flash .5s}
 @keyframes flash{0%{background:#5a2b30}100%{}}
@@ -304,6 +323,12 @@ body:has(#screen-battle:not(.hidden)){overflow:hidden}
 .my-gauge-text{font-size:13px;font-weight:800;color:var(--dim);white-space:nowrap}
 .my-gauge-text.full{color:var(--accent)}
 .my-gauge-text.frozen{color:#7ad4ff}
+/* 全知全能の代償で行動間隔が延びている表示 */
+.my-interval{
+  flex:none;font-size:11px;font-weight:800;color:#14102e;border:2px solid #ffd84a;
+  border-radius:var(--radius);padding:0 6px;line-height:1.55;white-space:nowrap;
+  background:linear-gradient(90deg,#ffc46b,#ffe27a,#7ae8b8,#7ac8ff);
+}
 
 /* 選択状態1行 */
 #selection-status{
@@ -338,6 +363,29 @@ body:has(#screen-battle:not(.hidden)){overflow:hidden}
 }
 .card.type-weapon{--cat-icon-bg:#2a181c}.card.type-armor{--cat-icon-bg:#15222e}
 .card.type-heal{--cat-icon-bg:#14261c}.card.type-miracle{--cat-icon-bg:#2a1826}
+/* 隠しカード「全知全能」: 虹色がゆっくり流れる（reduced-motionでは既存指定で止まる） */
+.card.type-god{
+  --cat:#ffd84a;--cat-icon-bg:rgba(20,16,46,.72);
+  border-color:#fff;
+  background-image:linear-gradient(rgba(20,16,46,.68),rgba(20,16,46,.68)),
+    linear-gradient(120deg,#ff5a5a,#ffb84a,#ffd84a,#3ddc97,#4ab3ff,#b06bff,#ff6bb5,#ff5a5a);
+  background-size:100% 100%,300% 300%;
+  animation:godRainbow 3.2s linear infinite;
+  box-shadow:0 0 10px rgba(255,216,74,.55);
+}
+@keyframes godRainbow{0%{background-position:0 0,0% 50%}100%{background-position:0 0,100% 50%}}
+.card.type-god .chip{
+  color:#14102e;
+  background:linear-gradient(90deg,#ff8a8a,#ffc46b,#ffe27a,#7ae8b8,#7ac8ff,#c99aff,#ff9ad0);
+}
+.card.type-god .icon-box{color:#ffe27a}
+.card.type-god .cname{text-shadow:0 1px 3px rgba(0,0,0,.8)}
+.card.type-god .power{
+  background:linear-gradient(90deg,#ff8a8a,#ffc46b,#ffe27a,#7ae8b8,#7ac8ff,#c99aff,#ff9ad0);
+  -webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;
+  filter:drop-shadow(0 1px 1px rgba(0,0,0,.7));
+}
+.card.type-god.selected{border-color:var(--accent)}
 .card .ic{width:26px;height:26px}
 #hand.compact .card .ic{width:24px;height:24px}
 .card .cname{
