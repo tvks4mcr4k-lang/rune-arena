@@ -39,6 +39,16 @@ const ICON_PATHS = {
   swap: '<path d="M4 8h13M13.5 4.5L17 8l-3.5 3.5"/><path d="M20 16H7M10.5 12.5L7 16l3.5 3.5"/>',
   barrier: '<path d="M12 2.8l7.9 4.6v9.2L12 21.2l-7.9-4.6V7.4z"/><path d="M12 7.6l3.4 4.4L12 16.4 8.6 12z"/><circle cx="12" cy="12" r="1.1" fill="currentColor" stroke="none"/>',
   ambush: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><path d="M13.2 7.2L9.6 12.6h2.3L10.6 17.2l3.8-5.6h-2.3z"/>',
+  dagger: '<path d="M5 5h2.6L15 12.4 12.4 15 5 7.6z"/><path d="M11 16.5L16.5 11"/><path d="M14.5 14.5L18 18"/><circle cx="19" cy="19" r="1.2"/>',
+  spear: '<path d="M12 2.5l2.8 5.5L12 10 9.2 8z"/><path d="M12 10v11"/><path d="M9.5 13.5h5"/>',
+  scythe: '<path d="M7 21L14.5 6.5"/><path d="M14.5 6.5C17 4 20 3.5 21.5 4c-1 3-3.5 5.5-7 6.5"/>',
+  greatsword: '<path d="M3.5 3.5h4.8L17 12.2 13.8 15.4 3.5 6.7z"/><path d="M6.8 6.8L13 13"/><path d="M10.5 18L18 10.5"/><path d="M15.5 15.5L19.5 19.5"/><circle cx="20.3" cy="20.3" r="1.3"/>',
+  cloth: '<path d="M8.5 4L4 7l2 3.5 1.5-1V20h9V9.5l1.5 1L20 7l-4.5-3a3.5 3.5 0 0 1-7 0z"/>',
+  leather: '<path d="M8 3.5L5 6v14h14V6l-3-2.5a4.5 4.5 0 0 1-8 0z"/><path d="M5 11h14M5 15.5h14M12 8v12"/>',
+  mirror: '<ellipse cx="12" cy="9" rx="5.5" ry="6.5"/><path d="M12 15.5V21M9.5 21h5"/><path d="M9.8 6.5l3 4"/>',
+  chain: '<circle cx="8" cy="8" r="3.2"/><circle cx="16" cy="8" r="3.2"/><circle cx="8" cy="16" r="3.2"/><circle cx="16" cy="16" r="3.2"/><path d="M11.2 8h1.6M8 11.2v1.6M16 11.2v1.6M11.2 16h1.6"/>',
+  ironArmor: '<path d="M7 4h10l1.5 5L17 20H7L5.5 9z"/><path d="M12 4v16M7.5 9.5h9M8 14.5h8"/>',
+  evolve: '<path d="M12 21v-8"/><path d="M12 13C12 9.5 9.5 7 5.5 7c0 4 2.5 6 6.5 6z"/><path d="M12 10.5c0-3.5 2.5-6 6.5-6 0 4-2.5 6-6.5 6z"/>',
   omniscient: '<ellipse cx="12" cy="4.2" rx="6.2" ry="2.1"/><path d="M2.5 14.5S6 8.8 12 8.8s9.5 5.7 9.5 5.7S18 20.2 12 20.2 2.5 14.5 2.5 14.5z"/><circle cx="12" cy="14.5" r="3"/><circle cx="12" cy="14.5" r="1" fill="currentColor" stroke="none"/>',
   rune: '<path d="M12 3l6 9-6 9-6-9z"/><path d="M12 8v8M9 11l3-1.5 3 1.5"/>',
   grab: '<path d="M8 12V6.5a1.8 1.8 0 0 1 3.6 0V11M11.6 10V4.8a1.8 1.8 0 0 1 3.6 0V11M15.2 10.5V6.8a1.8 1.8 0 0 1 3.6 0V14a7 7 0 0 1-7 7h-.6a7 7 0 0 1-5.6-2.8L3.4 14a1.9 1.9 0 0 1 3-2.3L8 13.5"/>',
@@ -67,10 +77,12 @@ function icon(name, size) {
   return `<svg class="ic" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[name] || ICON_PATHS.sparkles}</svg>`;
 }
 const CARD_ICON = {
-  w01: 'sword', w02: 'hammer', w03: 'wind',
-  a01: 'shield', a02: 'bigShield',
+  w01: 'sword', w02: 'hammer', w03: 'wind', w04: 'dagger', w05: 'spear',
+  w06: 'bow', w07: 'scythe', w08: 'greatsword',
+  a01: 'shield', a02: 'bigShield', a03: 'cloth', a04: 'leather',
+  a05: 'mirror', a06: 'chain', a07: 'ironArmor',
   h01: 'flask', h02: 'heart', h03: 'rain',
-  m01: 'poison', m02: 'snow', m03: 'cleanse', m04: 'barrier', m05: 'ambush',
+  m01: 'poison', m02: 'snow', m03: 'cleanse', m04: 'barrier', m05: 'ambush', m06: 'evolve',
   x01: 'omniscient',
 };
 function cardIconName(c) { return CARD_ICON[c.id] || 'sparkles'; }
@@ -78,13 +90,23 @@ function cardIconName(c) { return CARD_ICON[c.id] || 'sparkles'; }
 // カード一覧（server.jsの定義を転記）
 const CATALOG = [
   ['weapon', [
+    ['w04', '短剣', '敵1人に攻撃。威力5、着弾まで2.5秒と速い。'],
     ['w01', '剣', '敵1人に攻撃。威力8。'],
+    ['w05', '槍', '敵1人に攻撃。威力10。'],
+    ['w06', '弓', '敵1人に攻撃。威力7、不意打ち状態の相手には+5（合計12）。'],
+    ['w07', '鎌', '敵1人に攻撃。威力9、着弾時に自分を3回復（吸収）。'],
     ['w02', '大槌', '敵1人に強攻撃。威力13。'],
+    ['w08', '大剣', '敵1人に大攻撃。威力16、着弾まで7秒と遅い。'],
     ['w03', '嵐', '敵全員に攻撃。威力6。'],
   ]],
   ['armor', [
+    ['a03', '布の服', '迫る攻撃のダメージを3軽減。重ねがけ可。'],
+    ['a04', '革鎧', '迫る攻撃のダメージを5軽減。重ねがけ可。'],
     ['a01', '盾', '迫る攻撃のダメージを6軽減。重ねがけ可。'],
+    ['a05', '鏡の盾', '迫る攻撃のダメージを4軽減し、着弾時に攻撃者へ3ダメージ反射。重ねがけ可（反射も重なる）。'],
+    ['a06', '鎖帷子', '迫る攻撃のダメージを8軽減。重ねがけ可。'],
     ['a02', '大盾', '迫る攻撃のダメージを10軽減。重ねがけ可。'],
+    ['a07', '鉄鎧', '迫る攻撃のダメージを12軽減。重ねがけ可。'],
   ]],
   ['heal', [
     ['h01', '回復薬', '自分か味方を10回復。'],
@@ -97,6 +119,7 @@ const CATALOG = [
     ['m03', '浄化', '自分か味方の状態異常をすべて治す。'],
     ['m04', '結界', '自分か味方に障壁6（攻撃1発を最大6まで肩代わりして壊れる）。'],
     ['m05', '不意打ち', '敵1人を不意打ち状態にする（15秒間、その相手への攻撃が0.8秒で着弾）。'],
+    ['m06', '進化', '自分の最大HP+10、現在HPも10回復。重ねがけ可。'],
   ]],
 ];
 
@@ -158,7 +181,16 @@ let lastRenderSignature = null;
 let actionQueue = Promise.resolve();
 const pendingCardUids = new Set();
 let creating = false;
-const GAUGE_MS_CLIENT = 7500; // 通常の行動間隔（全知全能使用後はプレイヤーごとに12000）
+// チャット（オンライン対戦のみ。差分受信で履歴は直近30件）
+let chatMessages = [];
+let lastChatSeq = 0;
+let chatUnread = 0;
+let chatOpen = false;
+let chatSessionCode = null;
+let chatRenderedKey = '';
+let chatBubbleTimer = null;
+const CHAT_STAMPS = ['よろしく！', 'ありがとう', 'すごい！', 'ごめん', 'がんばろう', 'GG'];
+const GAUGE_MS_CLIENT = 9000; // 通常の行動間隔（全知全能使用後はプレイヤーごとに12000）
 
 try { session = JSON.parse(localStorage.getItem('ra-session') || 'null'); } catch { session = null; }
 $('name-input').value = localStorage.getItem('ra-name') || '';
@@ -251,7 +283,7 @@ function myName() {
   localStorage.setItem('ra-name', n);
   return n;
 }
-async function api(path, body, timeoutMs) {
+async function api(path, body, timeoutMs, tokenOverride) {
   const sentAt = Date.now();
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs || 4000);
@@ -261,7 +293,7 @@ async function api(path, body, timeoutMs) {
       method: body ? 'POST' : 'GET',
       headers: {
         'Content-Type': 'application/json',
-        ...(session ? { 'x-player-token': session.token } : {}),
+        ...((tokenOverride || (session && session.token)) ? { 'x-player-token': tokenOverride || session.token } : {}),
       },
       body: body ? JSON.stringify(body) : undefined,
       signal: ctrl.signal,
@@ -328,8 +360,78 @@ function applySnapshot(s, timing) {
       }
     }
   }
+  mergeChat(s);
   render();
+  updateChatUi();
   return true;
+}
+function mergeChat(s) {
+  const initial = chatSessionCode !== s.code;
+  if (initial) {
+    chatSessionCode = s.code;
+    chatMessages = [];
+    lastChatSeq = 0;
+    chatUnread = 0;
+    chatOpen = false;
+  }
+  const incoming = (s.chat || []).filter(m => m.seq > lastChatSeq);
+  if (incoming.length) {
+    chatMessages = chatMessages.concat(incoming).sort((a, b) => a.seq - b.seq).slice(-30);
+    if (!initial) {
+      const fromOthers = incoming.filter(m => m.playerId !== s.myId);
+      if (fromOthers.length) {
+        if (!chatOpen) chatUnread += fromOthers.length;
+        showChatBubble(fromOthers[fromOthers.length - 1]);
+      }
+    }
+  }
+  if (typeof s.chatSeq === 'number') lastChatSeq = Math.max(lastChatSeq, s.chatSeq);
+}
+function showChatBubble(msg) {
+  const bubble = $('chat-bubble');
+  if (!bubble || chatOpen) return;
+  bubble.textContent = `${msg.name}: ${msg.text}`;
+  bubble.classList.remove('hidden');
+  clearTimeout(chatBubbleTimer);
+  chatBubbleTimer = setTimeout(() => bubble.classList.add('hidden'), 4000);
+}
+function chatAvatarHtml(m) {
+  const p = snap ? snap.players.find(q => q.id === m.playerId) : null;
+  const color = p ? avatarColor(p) : 'var(--surface-2)';
+  if (m.photo && /^\/api\/avatar\/[a-f0-9]{32}$/.test(m.photo)) {
+    return `<span class="chat-avatar has-photo" style="background:${color}"><img class="avatar-img" src="${m.photo}" alt=""></span>`;
+  }
+  const inner = m.icon && PLAYER_ICONS.includes(m.icon) ? esc(m.icon) : esc((m.name || '?').slice(0, 1));
+  return `<span class="chat-avatar" style="background:${color}">${inner}</span>`;
+}
+function updateChatUi() {
+  const root = $('chat-root');
+  if (!root) return;
+  const visible = !!(snap && snap.chatEnabled && (snap.status === 'waiting' || snap.status === 'playing'));
+  root.classList.toggle('hidden', !visible);
+  if (!visible) { $('chat-panel').classList.add('hidden'); $('chat-bubble').classList.add('hidden'); return; }
+  const badge = $('chat-badge');
+  badge.textContent = chatUnread > 9 ? '9+' : String(chatUnread);
+  badge.classList.toggle('hidden', chatUnread <= 0);
+  $('chat-panel').classList.toggle('hidden', !chatOpen);
+  const key = `${chatSessionCode}:${lastChatSeq}:${chatMessages.length}`;
+  if (key !== chatRenderedKey) {
+    chatRenderedKey = key;
+    $('chat-messages').innerHTML = chatMessages.length
+      ? chatMessages.map(m => `<div class="chat-msg${m.playerId === snap.myId ? ' mine' : ''}">
+          ${chatAvatarHtml(m)}
+          <span class="chat-body"><span class="chat-name">${esc(m.name)}</span>
+          <span class="chat-text${m.stamp ? ' stamp' : ''}">${esc(m.text)}</span></span>
+        </div>`).join('')
+      : '<p class="chat-empty">まだメッセージがありません</p>';
+    const box = $('chat-messages');
+    box.scrollTop = box.scrollHeight;
+  }
+}
+async function sendChat(payload) {
+  const err = await doAction('chat', payload);
+  $('chat-error').textContent = err || '';
+  return err;
 }
 // ポーリングは直列化する: 前の応答が返ってから次をスケジュールし、重ねない
 async function pollOnce(gen) {
@@ -337,7 +439,7 @@ async function pollOnce(gen) {
   const code = session.code;
   let delay;
   try {
-    const data = await api(`/api/state?code=${encodeURIComponent(code)}`);
+    const data = await api(`/api/state?code=${encodeURIComponent(code)}&chatAfter=${chatSessionCode === code ? lastChatSeq : 0}`);
     if (gen !== pollGeneration) return;
     pollFailures = 0;
     applySnapshot(data.snapshot, { sentAt: data._sentAt, recvAt: data._recvAt });
@@ -378,7 +480,7 @@ function doAction(action, extra) {
   }
   const run = async () => {
     try {
-      const data = await api('/api/action', { code: session.code, action, ...extra });
+      const data = await api('/api/action', { code: session.code, action, chatAfter: lastChatSeq, ...extra });
       applySnapshot(data.snapshot, { sentAt: data._sentAt, recvAt: data._recvAt });
       return null;
     } catch (e) {
@@ -407,6 +509,7 @@ function validTarget(card, p) {
   if (!p.alive) return false;
   if (card.target === 'enemy') return isEnemy(p);
   if (card.target === 'ally') return !isEnemy(p);
+  if (card.target === 'self') return p.id === snap.myId;
   return false;
 }
 function gaugeFull() { const m = me(); return m && m.alive && estimatedGauge(m) >= 1; }
@@ -431,7 +534,7 @@ function avatarColor(p) {
   const i = snap ? snap.players.findIndex(q => q.id === p.id) : 0;
   return AVATAR_COLORS[Math.max(0, i) % AVATAR_COLORS.length];
 }
-const ZERO_WORD = { m01: '付与', m02: '4秒', m03: '解除', m05: '15秒' };
+const ZERO_WORD = { m01: '付与', m02: '4秒', m03: '解除', m05: '15秒' }; // 進化はpower10を表示
 
 // ---------------------------------------------------------------- ホーム
 function renderCardList() {
@@ -483,7 +586,113 @@ $('btn-create-room').innerHTML = icon('users', 20) + 'ルームを作って友�
 $('btn-cpu').innerHTML = icon('bot', 20) + 'CPUと対戦';
 $('btn-join-room').innerHTML = icon('door', 18) + '参加';
 document.querySelector('.howto h2').innerHTML = icon('sparkleHead', 18) + '遊び方';
-$('tab-solo').onclick = () => setHomeMode('solo');
+$('tab-solo').onclick = () => 
+// チャットUI
+$('chat-stamps').innerHTML = CHAT_STAMPS.map(t =>
+  `<button type="button" class="chat-stamp" data-stamp="${esc(t)}">${esc(t)}</button>`).join('');
+document.querySelectorAll('#chat-stamps .chat-stamp').forEach(b => {
+  b.onclick = () => sendChat({ stamp: b.dataset.stamp });
+});
+function setChatOpen(open) {
+  chatOpen = open;
+  if (open) { chatUnread = 0; $('chat-bubble').classList.add('hidden'); }
+  updateChatUi();
+  if (open) { const box = $('chat-messages'); box.scrollTop = box.scrollHeight; }
+}
+$('btn-chat').onclick = () => setChatOpen(!chatOpen);
+$('chat-bubble').onclick = () => setChatOpen(true);
+$('btn-chat-close').onclick = () => setChatOpen(false);
+async function submitChatInput() {
+  const input = $('chat-input');
+  const text = input.value.trim();
+  if (!text) return;
+  if (text.length > 60) { $('chat-error').textContent = 'メッセージは60文字までです'; return; }
+  const err = await sendChat({ text });
+  if (!err) input.value = '';
+}
+$('btn-chat-send').onclick = submitChatInput;
+$('chat-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') submitChatInput(); });
+
+// ランダムマッチング
+let matchEntry = null;
+let matchTimer = null;
+let matchAttemptId = null;
+let clientId = localStorage.getItem('ra-client-id');
+if (!clientId) {
+  clientId = Math.random().toString(36).slice(2) + Date.now().toString(36);
+  localStorage.setItem('ra-client-id', clientId);
+}
+function showMatchWaiting(data) {
+  $('match-waiting').classList.remove('hidden');
+  const modeLabel = data.mode === 'team' ? 'チーム戦' : '個人戦';
+  $('match-status').textContent = `マッチング中…（${modeLabel}・現在${data.count}人）`;
+}
+function hideMatchWaiting() {
+  $('match-waiting').classList.add('hidden');
+  if (matchTimer) clearTimeout(matchTimer);
+  matchTimer = null;
+  matchEntry = null;
+}
+async function pollMatch() {
+  if (!matchEntry) return;
+  try {
+    const data = await api(`/api/match/status?queueId=${encodeURIComponent(matchEntry.queueId)}`, null, 4000, matchEntry.token);
+    if (!matchEntry) return;
+    if (data.status === 'matched') { finishMatch(data); return; }
+    if (data.status === 'waiting') showMatchWaiting(data);
+  } catch (e) {
+    if (!matchEntry) return;
+    if (/見つかりません/.test(e.message)) {
+      hideMatchWaiting();
+      $('home-error').textContent = 'マッチングが切断されました。もう一度試してください';
+      return;
+    }
+  }
+  matchTimer = setTimeout(pollMatch, 800);
+}
+function finishMatch(data) {
+  hideMatchWaiting();
+  session = { code: data.code, playerId: data.playerId, token: data.token };
+  saveSession();
+  lastEventSeq = 0;
+  resetSnapshotTracking();
+  $('home-error').textContent = '';
+  applySnapshot(data.snapshot, { sentAt: data._sentAt, recvAt: data._recvAt });
+  startPolling();
+}
+$('btn-match').onclick = async () => {
+  if (creating || matchEntry) return;
+  creating = true;
+  const prevSession = session;
+  stopPolling();
+  matchAttemptId = Math.random().toString(36).slice(2) + Date.now().toString(36);
+  $('home-error').textContent = '';
+  showMatchWaiting({ mode: homeMode, count: 1 });
+  $('match-status').textContent = 'マッチング中…（サーバー起動に1分ほどかかる場合があります）';
+  try {
+    const data = await api('/api/match/join',
+      { mode: homeMode, name: myName(), icon: myIcon, photo: myPhoto, clientId, attemptId: matchAttemptId }, 90000);
+    if (data.status === 'matched') { finishMatch(data); return; }
+    matchEntry = { queueId: data.queueId, token: data.token };
+    showMatchWaiting(data);
+    matchTimer = setTimeout(pollMatch, 800);
+  } catch (e) {
+    hideMatchWaiting();
+    $('home-error').textContent = e.message;
+    if (prevSession && session === prevSession) startPolling();
+  } finally { creating = false; }
+};
+$('btn-match-cancel').onclick = async () => {
+  const entry = matchEntry;
+  hideMatchWaiting();
+  $('home-error').textContent = '';
+  if (entry) {
+    try { await api('/api/match/cancel', { queueId: entry.queueId }, 4000, entry.token); } catch { /* ignore */ }
+  }
+};
+$('btn-match').innerHTML = icon('users', 20) + 'ランダムマッチ';
+
+setHomeMode('solo');
 $('tab-team').onclick = () => setHomeMode('team');
 $('btn-cpu').onclick = () => homeMode === 'team'
   ? createGame({ kind: 'cpu-team', teamSize: Number($('cpu-count').value) })
@@ -623,7 +832,7 @@ function renderLobby() {
 async function leaveGame() {
   if (session) { try { await doAction('leave'); } catch { /* ignore */ } }
   session = null; snap = null; selectedCardUid = null; lockedTargetId = null; battleError = ''; clearTimeout(battleErrorTimer); resetSnapshotTracking();
-  saveSession(); stopPolling(); showScreen('home');
+  saveSession(); stopPolling(); showScreen('home'); chatSessionCode = null; chatMessages = []; lastChatSeq = 0; chatUnread = 0; chatOpen = false; updateChatUi();
 }
 
 // ---------------------------------------------------------------- バトル描画
@@ -812,7 +1021,7 @@ function renderBattle() {
     $('selection-status').innerHTML = statusHtml(
       `${esc(locked.name)} を狙い中${gaugeWait ? `・${gaugeWait}` : ''}`,
       locked.id === snap.myId || !isEnemy(locked)
-        ? '回復・浄化・結界カードをタップで、そのまま使えます。'
+        ? '回復・浄化・結界・進化カードをタップで、そのまま使えます。'
         : '攻撃・毒・凍結・不意打ちカードをタップで、そのまま使えます。',
       '<button class="mini-btn" id="btn-unlock" type="button">解除</button>');
     $('btn-unlock').onclick = () => { lockedTargetId = null; render(); };
@@ -940,7 +1149,13 @@ function maybeFireQueuedIntent() {
   if (!snap || snap.status !== 'playing' || !gaugeFull()) return;
   const card = selectedCard();
   const target = lockedTargetId ? snap.players.find(p => p.id === lockedTargetId) : null;
-  if (card && target && validTarget(card, target)) fireAtLockedTarget(card, target);
+  if (card && target && validTarget(card, target)) { fireAtLockedTarget(card, target); return; }
+  if (card && ['self', 'allEnemies', 'allAllies'].includes(card.target)) {
+    const cardUid = card.uid;
+    selectedCardUid = null;
+    render();
+    doAction('play', { cardUid }).then(e => { if (e) showBattleError(e); });
+  }
 }
 async function onCardTap(uid) {
   const card = snap.myHand.find(c => c && c.uid === uid);
@@ -951,6 +1166,13 @@ async function onCardTap(uid) {
   if (selectedCardUid === uid) {
     // 選択済みカードをもう一度タップ: 狙いが有効でゲージ満タンなら発動、それ以外は選択解除（狙いは残す）
     if (lockedValid && gaugeFull()) { fireAtLockedTarget(card, locked); return; }
+    if (['self', 'allEnemies', 'allAllies'].includes(card.target) && gaugeFull()) {
+      selectedCardUid = null;
+      render();
+      const e = await doAction('play', { cardUid: uid });
+      if (e) { selectedCardUid = uid; render(); showBattleError(e); }
+      return;
+    }
     selectedCardUid = null;
     render();
     return;

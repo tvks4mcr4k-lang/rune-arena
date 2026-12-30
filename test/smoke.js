@@ -28,7 +28,7 @@ async function req(method, p, body, token) {
 
 async function main() {
   const server = spawn('node', [path.join(__dirname, '..', 'server.js')], {
-    env: { ...process.env, PORT: String(PORT) },
+    env: { ...process.env, PORT: String(PORT), RA_MATCH_WAIT_MS: '700' },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   let serverLog = '';
@@ -52,9 +52,10 @@ async function main() {
     check('バトル配置は敵→選択行→手札',
       top.text.indexOf('id="enemies"') < top.text.indexOf('id="selection-status"') &&
       top.text.indexOf('id="selection-status"') < top.text.indexOf('id="hand"'));
-    check('アセット参照がv14', top.text.includes('/style.css?v=14') && top.text.includes('/app.js?v=14'));
-    check('遊び方の数値が新しい', top.text.includes('約7.5秒') && top.text.includes('約4秒後に着弾') &&
-      top.text.includes('不意打ち') && !top.text.includes('9.5秒'));
+    check('アセット参照がv15', top.text.includes('/style.css?v=15') && top.text.includes('/app.js?v=15'));
+    check('遊び方の数値が新しい', top.text.includes('約9秒') && top.text.includes('約4.5秒後に着弾') &&
+      top.text.includes('初期HP') && top.text.includes('50') && top.text.includes('不意打ち') &&
+      top.text.includes('ランダムマッチ') && !top.text.includes('7.5秒') && !top.text.includes('9.5秒'));
 
     const man = await req('GET', '/manifest.webmanifest');
     check('manifest 200', man.status === 200);
@@ -69,9 +70,9 @@ async function main() {
     check('sw.js 200', sw.status === 200);
     check('sw.js Content-Type javascript', /javascript/.test(sw.headers.get('content-type') || ''));
     check('sw.js は /api/ をキャッシュしない', sw.text.includes("startsWith('/api/')"));
-    check('sw.js バージョン付きキャッシュ', sw.text.includes("rune-arena-v14") && sw.text.includes('?v=14'));
+    check('sw.js バージョン付きキャッシュ', sw.text.includes("rune-arena-v15") && sw.text.includes('?v=15'));
 
-    const appJs = await req('GET', '/app.js?v=14');
+    const appJs = await req('GET', '/app.js?v=15');
     check('カード一覧に不意打ちと新数値', appJs.text.includes('不意打ち') && appJs.text.includes('障壁6') &&
       appJs.text.includes('4秒止める') && !appJs.text.includes('障壁10') && !appJs.text.includes('6秒止める'));
     check('遊び方に結界1発破壊の説明', top.text.includes('1発で壊れます'));
@@ -79,6 +80,11 @@ async function main() {
     const catalogText = appJs.text.slice(appJs.text.indexOf('const CATALOG'), appJs.text.indexOf('];', appJs.text.indexOf('const CATALOG')));
     check('カード一覧に隠しカードが載っていない', catalogText.length > 0 && !catalogText.includes('x01') && !catalogText.includes('全知全能'));
     check('カード一覧の結界説明が1発破壊', catalogText.includes('1発を最大6まで肩代わりして壊れる'));
+    check('カード一覧に新カード全種と24種表記',
+      ['短剣','槍','弓','鎌','大剣','布の服','革鎧','鏡の盾','鎖帷子','鉄鎧','進化'].every(n => catalogText.includes(n)) &&
+      top.text.includes('全24種'));
+    check('ホームにランダムマッチとチャットUI',
+      top.text.includes('id="btn-match"') && top.text.includes('id="chat-panel"') && top.text.includes('id="chat-input"'));
 
     for (const icon of ['/icons/icon-192.png', '/icons/icon-512.png', '/icons/icon-maskable-512.png', '/icons/apple-touch-icon.png']) {
       const r = await fetch(BASE + icon);
@@ -99,9 +105,10 @@ async function main() {
     check('許可リスト外のアイコンは弾かれる',
       badIcon.json.snapshot.players.find(p => p.id === badIcon.json.playerId).icon === null);
     check('手札10枚', cpu.json.snapshot.myHand.length === 10);
-    const POOL13 = ['w01', 'w02', 'w03', 'a01', 'a02', 'h01', 'h02', 'h03', 'm01', 'm02', 'm03', 'm04', 'm05'];
+    const POOL24 = ['w01','w02','w03','w04','w05','w06','w07','w08','a01','a02','a03','a04','a05','a06','a07','h01','h02','h03','m01','m02','m03','m04','m05','m06'];
     // 隠しカード（x01）は0.05%で混ざり得るため許容する
-    check('手札は13種＋隠しのみ', cpu.json.snapshot.myHand.every(c => POOL13.includes(c.id) || c.id === 'x01'));
+    check('手札は24種＋隠しのみ', cpu.json.snapshot.myHand.every(c => POOL24.includes(c.id) || c.id === 'x01'));
+    check('初期HP・最大HPは50', cpu.json.snapshot.players.every(p => p.hp === 50 && p.maxHp === 50));
     check('カードに属性フィールドが無い', cpu.json.snapshot.myHand.every(c => !('element' in c)));
     check('プレイヤーに火傷・強化が無い',
       cpu.json.snapshot.players.every(pl => !('burn' in pl) && !('buff' in pl)));
@@ -142,6 +149,73 @@ async function main() {
     const team = await req('POST', '/api/create', { kind: 'cpu-team', name: 'テスター', teamSize: 4 });
     check('CPUチーム戦4対4', team.status === 200 && team.json.snapshot.players.length === 8 &&
       team.json.snapshot.players.filter(p => p.team === 0).length === 4);
+
+
+    console.log('[ランダムマッチ・チャット（API）]');
+    // チャット: ルーム（オンライン）で送信・差分受信・連投制限
+    const chatSend = await req('POST', '/api/action',
+      { code: photoRoom.json.code, action: 'chat', text: 'よろしくお願いします' }, photoRoom.json.token);
+    check('チャット送信できる', chatSend.status === 200 && chatSend.json.snapshot.chatEnabled === true &&
+      chatSend.json.snapshot.chat.some(m => m.text === 'よろしくお願いします' && m.name === '写真家'));
+    const chatSeq = chatSend.json.snapshot.chatSeq;
+    const chatRecv = await req('GET', `/api/state?code=${photoRoom.json.code}&chatAfter=0`, null, photoGuest.json.token);
+    check('相手がチャットを受信できる', chatRecv.json.snapshot.chat.some(m => m.seq === chatSeq));
+    const chatDiff = await req('GET', `/api/state?code=${photoRoom.json.code}&chatAfter=${chatSeq}`, null, photoGuest.json.token);
+    check('差分受信では既読分が来ない', chatDiff.json.snapshot.chat.length === 0 && chatDiff.json.snapshot.chatSeq === chatSeq);
+    const chatSpam = await req('POST', '/api/action',
+      { code: photoRoom.json.code, action: 'chat', stamp: 'GG' }, photoRoom.json.token);
+    check('連投制限が効く', chatSpam.status === 400);
+    const chatLong = await req('POST', '/api/action',
+      { code: photoRoom.json.code, action: 'chat', text: 'あ'.repeat(61) }, photoGuest.json.token);
+    check('60文字超は弾かれる', chatLong.status === 400);
+    const chatStamp = await req('POST', '/api/action',
+      { code: photoRoom.json.code, action: 'chat', stamp: 'すごい！' }, photoGuest.json.token);
+    check('定型スタンプを送れる', chatStamp.status === 200 &&
+      chatStamp.json.snapshot.chat.some(m => m.text === 'すごい！' && m.stamp === true));
+    check('CPU対戦ではチャット無効表示', cpu.json.snapshot.chatEnabled === false && cpu.json.snapshot.chat.length === 0);
+
+    // ランダムマッチ個人戦: 二重登録防止 → 2人で待機 → 30秒（テストでは0.7秒）でCPU補充開始
+    const mA = await req('POST', '/api/match/join',
+      { mode: 'solo', name: 'マッチA', icon: '🔥', clientId: 'client-a', attemptId: 'attempt-a1' });
+    check('マッチング待機に入る', mA.status === 200 && mA.json.status === 'waiting' && mA.json.count === 1);
+    const mAdup = await req('POST', '/api/match/join',
+      { mode: 'solo', name: 'マッチA', icon: '🔥', clientId: 'client-a', attemptId: 'attempt-a1' });
+    check('二重登録は同じキューを返す', mAdup.json.queueId === mA.json.queueId && mAdup.json.count === 1);
+    const mB = await req('POST', '/api/match/join',
+      { mode: 'solo', name: 'マッチB', icon: '💧', clientId: 'client-b', attemptId: 'attempt-b1' });
+    check('2人目が待機に入る', mB.json.status === 'waiting' && mB.json.count === 2);
+    await sleep(1000);
+    const mAStatus = await req('GET', `/api/match/status?queueId=${mA.json.queueId}`, null, mA.json.token);
+    check('待機時間経過でCPU補充して開始',
+      mAStatus.json.status === 'matched' && mAStatus.json.snapshot.status === 'playing' &&
+      mAStatus.json.snapshot.players.length === 4 &&
+      mAStatus.json.snapshot.players.filter(p => p.isCpu).length === 2 &&
+      mAStatus.json.snapshot.chatEnabled === true);
+    const mBStatus = await req('GET', `/api/match/status?queueId=${mB.json.queueId}`, null, mB.json.token);
+    check('相手も同じ試合に入る', mBStatus.json.status === 'matched' && mBStatus.json.code === mAStatus.json.code);
+    // ランダムマッチチーム戦: 4人集まったら2対2で即開始
+    const teamJoins = [];
+    for (let i = 0; i < 4; i++) {
+      teamJoins.push(await req('POST', '/api/match/join',
+        { mode: 'team', name: `チーム${i}`, clientId: `client-t${i}`, attemptId: `attempt-t${i}` }));
+    }
+    check('チーム戦4人で即開始・2対2',
+      teamJoins[3].json.status === 'matched' &&
+      teamJoins[3].json.snapshot.players.length === 4 &&
+      teamJoins[3].json.snapshot.players.filter(p => p.team === 0).length === 2 &&
+      teamJoins[3].json.snapshot.players.filter(p => p.team === 1).length === 2 &&
+      teamJoins[3].json.snapshot.players.every(p => !p.isCpu));
+    // キャンセル
+    const mC = await req('POST', '/api/match/join',
+      { mode: 'solo', name: 'マッチC', clientId: 'client-c', attemptId: 'attempt-c1' });
+    check('キャンセル前は待機中', mC.json.status === 'waiting' && mC.json.count === 1);
+    await req('POST', '/api/match/cancel', { queueId: mC.json.queueId }, mC.json.token);
+    const mCStatus = await req('GET', `/api/match/status?queueId=${mC.json.queueId}`, null, mC.json.token);
+    check('キャンセル後はキューにいない', mCStatus.status === 404);
+    const mD = await req('POST', '/api/match/join',
+      { mode: 'solo', name: 'マッチD', clientId: 'client-d', attemptId: 'attempt-d1' });
+    check('キャンセルした人は人数に数えられない', mD.json.count === 1);
+    await req('POST', '/api/match/cancel', { queueId: mD.json.queueId }, mD.json.token);
 
     console.log('[オンライン対戦フロー]');
     // 攻撃側に武器、防御側に防具2枚以上ある配札になるまで作り直す
@@ -203,8 +277,10 @@ async function main() {
     check('攻撃カード使用', atk.status === 200 && atk.json.snapshot.pending.length === 1);
     const pending = atk.json.snapshot.pending[0];
     check('迫る攻撃に属性が無い', !('element' in pending));
-    check('着弾まで約4秒', pending.impactAt - atk.json.snapshot.serverTime > 3000 &&
-      pending.impactAt - atk.json.snapshot.serverTime <= 4000);
+    const expectImpact = weapon.impactMs || 4500;
+    check('着弾時間がカード通り', pending.impactAt - atk.json.snapshot.serverTime > expectImpact - 1000 &&
+      pending.impactAt - atk.json.snapshot.serverTime <= expectImpact,
+      `impact=${pending.impactAt - atk.json.snapshot.serverTime} expect=${expectImpact}`);
     check('手札が補充される', atk.json.snapshot.myHand.length === 10);
 
     // 防御を2枚重ねる
@@ -220,24 +296,29 @@ async function main() {
     check('予想ダメージが正しい', p2.expected === expected, `expected=${p2.expected} calc=${expected}`);
 
     // 着弾待ち
-    await sleep(4400);
+    await sleep(Math.max(0, pending.impactAt - Date.now()) + 700);
     const after = (await req('GET', `/api/state?code=${host.code}`, null, guest.token)).json.snapshot;
     const guestAfter = after.players.find(p => p.id === guest.id);
-    check('着弾してダメージ反映', after.pending.length === 0 && guestAfter.hp === 40 - expected,
+    check('着弾してダメージ反映', after.pending.length === 0 && guestAfter.hp === 50 - expected,
       `hp=${guestAfter.hp} expectedDmg=${expected}`);
 
     console.log('[バランス・不意打ち（ユニット）]');
     const eng = require('../server.js');
-    check('行動間隔7.5秒・着弾4秒', eng.GAUGE_MS === 7500 && eng.IMPACT_MS === 4000);
+    check('行動間隔9秒・着弾4.5秒・初期HP50', eng.GAUGE_MS === 9000 && eng.IMPACT_MS === 4500 && eng.MAX_HP === 50);
     check('凍結4秒・結界は障壁6',
       eng.FREEZE_MS === 4000 && eng.CARDS.find(c => c.id === 'm04').power === 6);
     const byType = {};
     for (const c of eng.CARDS) byType[c.type] = (byType[c.type] || 0) + c.weight;
     check('カテゴリ比 武器35/防具30/回復15/奇跡20',
-      byType.weapon === 70 && byType.armor === 60 && byType.heal === 30 && byType.miracle === 40,
+      byType.weapon === 350 && byType.armor === 300 && byType.heal === 150 && byType.miracle === 200,
       JSON.stringify(byType));
-    check('奇跡5種が等しい出現率',
-      eng.CARDS.filter(c => c.type === 'miracle').every(c => c.weight === 8));
+    check('奇跡6種がほぼ等しい出現率',
+      eng.CARDS.filter(c => c.type === 'miracle').length === 6 &&
+      eng.CARDS.filter(c => c.type === 'miracle').every(c => c.weight === 33 || c.weight === 34));
+    check('カード総数は24種＋隠し1種',
+      eng.CARDS.filter(c => !c.hidden).length === 24 && eng.CARDS.filter(c => c.hidden).length === 1 &&
+      eng.CARDS.filter(c => c.type === 'weapon').length === 8 &&
+      eng.CARDS.filter(c => c.type === 'armor').length === 7);
 
     // 3人戦を組み立てて手札とゲージを直接仕込む
     const g = eng.createGame('solo');
@@ -276,8 +357,8 @@ async function main() {
     check('全体攻撃を使える', eng.playCard(g, pA, storm.uid, null, t0 + 11000) === null);
     const toB = g.pending.find(x => x.targetId === pB.id);
     const toC = g.pending.find(x => x.targetId === pC.id);
-    check('嵐: 不意打ち対象は0.8秒・他は4秒',
-      toB && toC && toB.impactAt - (t0 + 11000) === 800 && toC.impactAt - (t0 + 11000) === 4000);
+    check('嵐: 不意打ち対象は0.8秒・他は4.5秒',
+      toB && toC && toB.impactAt - (t0 + 11000) === 800 && toC.impactAt - (t0 + 11000) === 4500);
 
     // 浄化で解除され、以降の攻撃は通常の4秒に戻る
     ready(pB, t0 + 12000);
@@ -288,7 +369,7 @@ async function main() {
     ready(pA, t0 + 13000);
     const sword2 = give(pA, 'w01');
     eng.playCard(g, pA, sword2.uid, pB.id, t0 + 13000);
-    check('解除後の着弾は4秒', g.pending[0] && g.pending[0].impactAt - (t0 + 13000) === 4000);
+    check('解除後の着弾は4.5秒', g.pending[0] && g.pending[0].impactAt - (t0 + 13000) === 4500);
 
     // 凍結は4秒
     eng.applyStatus(g, pC, 'freeze', t0 + 14000);
@@ -299,15 +380,15 @@ async function main() {
       (() => { const c = eng.CARDS.find(x => x.id === 'x01'); return c && c.hidden === true && c.power === 35 && c.weight === 0; })());
     check('唯一神20秒・間隔ペナルティ12秒・確率0.05%',
       eng.GOD_MS === 20000 && eng.GOD_GAUGE_MS === 12000 && eng.OMNISCIENT_CHANCE === 0.0005);
-    // 抽選ロジック: 0.05%未満で隠し、それ以外は従来13種のウェイト抽選
+    // 抽選ロジック: 0.05%未満で隠し、それ以外は従来24種のウェイト抽選
     const origRandom = Math.random;
     let seq = [0.0004];
     Math.random = () => (seq.length ? seq.shift() : 0.5);
     check('抽選: 0.04%の目で全知全能', eng.drawCardDef().id === 'x01');
     seq = [0.0006, 0];
-    check('抽選: 0.06%の目では通常カード', eng.drawCardDef().id === 'w01');
+    check('抽選: 0.06%の目では通常カード', eng.drawCardDef().id === 'w04');
     seq = [0.0005, 0.999];
-    check('抽選: ちょうど0.05%は通常側（末尾の奇跡）', eng.drawCardDef().id === 'm05');
+    check('抽選: ちょうど0.05%は通常側（末尾の奇跡）', eng.drawCardDef().id === 'm06');
     Math.random = origRandom;
     let godDraws = 0;
     const DRAWS = 200000;
@@ -321,19 +402,19 @@ async function main() {
     g2.players.push(pD, pE, pF); g2.hostId = pD.id;
     eng.startBattle(g2);
     const T = Date.now();
-    const resetP = (p) => { p.hp = 40; p.alive = true; p.shield = 0; p.godUntil = 0; p.poisonUntil = 0; };
+    const resetP = (p) => { p.hp = 50; p.maxHp = 50; p.alive = true; p.shield = 0; p.godUntil = 0; p.poisonUntil = 0; p.ambushUntil = 0; };
 
     // 結界: 攻撃1発で全て壊れる（吸収しきれても残らない）
     resetP(pE); pE.shield = 6;
     eng.applyDamage(g2, pE, 8, { now: T, source: 'attack' });
-    check('結界: 威力8を6吸収し余り2がHPへ・障壁消滅', pE.hp === 38 && pE.shield === 0);
+    check('結界: 威力8を6吸収し余り2がHPへ・障壁消滅', pE.hp === 48 && pE.shield === 0);
     resetP(pE); pE.shield = 12;
     eng.applyDamage(g2, pE, 5, { now: T, source: 'attack' });
-    check('結界: 吸収しきれても障壁は全て壊れる', pE.hp === 40 && pE.shield === 0);
+    check('結界: 吸収しきれても障壁は全て壊れる', pE.hp === 50 && pE.shield === 0);
     // 毒は障壁を消費・破壊しない
     resetP(pE); pE.shield = 6;
     eng.applyDamage(g2, pE, 2, { now: T, source: 'poison' });
-    check('毒は障壁を壊さずHPへ通る', pE.hp === 38 && pE.shield === 6);
+    check('毒は障壁を壊さずHPへ通る', pE.hp === 48 && pE.shield === 6);
 
     // 全知全能: 即時・防御不能35（結界無視で障壁は壊れない）＋唯一神付与＋間隔12秒
     resetP(pD); resetP(pE); pE.shield = 6;
@@ -341,7 +422,7 @@ async function main() {
     const godCard = give(pD, 'x01');
     const pendingBefore = g2.pending.length;
     check('全知全能を使える', eng.playCard(g2, pD, godCard.uid, pE.id, T) === null);
-    check('防御不能35が即時に入る（着弾待ちなし）', pE.hp === 5 && g2.pending.length === pendingBefore);
+    check('防御不能35が即時に入る（着弾待ちなし）', pE.hp === 15 && g2.pending.length === pendingBefore);
     check('全知全能は結界を無視し障壁を壊さない', pE.shield === 6);
     check('使用者に唯一神20秒', pD.godUntil === T + 20000);
     check('使用後の行動間隔は12秒', pD.gaugeIntervalMs === 12000);
@@ -356,7 +437,7 @@ async function main() {
     check('ゲージ割合が12秒間隔基準', gaugeRatio > 0.49 && gaugeRatio < 0.52, `ratio=${gaugeRatio}`);
     // 7.5秒では溜まらず、12秒で行動可能（唯一神が切れても間隔は戻らない）
     pD.gaugeMs = 0; pD.gaugeUpdatedAt = T;
-    check('間隔12秒: 7.5秒では行動不可', eng.gaugeReady(pD, T + 7500) === false);
+    check('間隔12秒: 通常間隔9秒でも行動不可', eng.gaugeReady(pD, T + 9000) === false);
     check('間隔12秒: 11.999秒でも行動不可', eng.gaugeReady(pD, T + 11999) === false);
     check('間隔12秒: 12秒で行動可能', eng.gaugeReady(pD, T + 12000) === true);
     check('唯一神が切れても間隔は12秒のまま', pD.gaugeIntervalMs === 12000);
@@ -364,9 +445,9 @@ async function main() {
     // 唯一神中は通常攻撃・全体攻撃・毒・全知全能を全て無効化（障壁も減らない）
     resetP(pD); pD.shield = 6; pD.godUntil = Date.now() + 20000;
     eng.applyDamage(g2, pD, 13, { now: Date.now(), source: 'attack' });
-    check('唯一神: 通常攻撃を無効化・障壁不変', pD.hp === 40 && pD.shield === 6);
+    check('唯一神: 通常攻撃を無効化・障壁不変', pD.hp === 50 && pD.shield === 6);
     eng.applyDamage(g2, pD, 2, { now: Date.now(), source: 'poison' });
-    check('唯一神: 毒の継続ダメージも無効化', pD.hp === 40 && pD.shield === 6);
+    check('唯一神: 毒の継続ダメージも無効化', pD.hp === 50 && pD.shield === 6);
     // 浄化では唯一神は消えない
     pD.poisonUntil = Date.now() + 20000;
     eng.cleansePlayer(pD);
@@ -387,9 +468,9 @@ async function main() {
     const snapPending = eng.snapshot(g2, pD).pending;
     const pendE = snapPending.find(a => a.targetId === pE.id);
     check('予告帯用に無効化フラグと見込み0が入る', pendE && pendE.nullified === true && pendE.expected === 0);
-    eng.resolveImpacts(g2, T2 + 4000);
-    check('全体攻撃: 唯一神は無効・障壁不変', pE.hp === 40 && pE.shield === 6);
-    check('全体攻撃: 他の対象は通常ダメージ', pF.hp === 34);
+    eng.resolveImpacts(g2, T2 + 4500);
+    check('全体攻撃: 唯一神は無効・障壁不変', pE.hp === 50 && pE.shield === 6);
+    check('全体攻撃: 他の対象は通常ダメージ', pF.hp === 44);
 
     // 唯一神 vs 全知全能: 35も無効化されるが、使用者への唯一神付与と間隔ペナルティは通常通り
     resetP(pE); pE.godUntil = Date.now() + 20000; pE.shield = 6;
@@ -398,20 +479,174 @@ async function main() {
     ready(pF, T3);
     const godCard2 = give(pF, 'x01');
     check('唯一神相手にも全知全能を使える', eng.playCard(g2, pF, godCard2.uid, pE.id, T3) === null);
-    check('唯一神が全知全能の35も無効化', pE.hp === 40 && pE.shield === 6);
+    check('唯一神が全知全能の35も無効化', pE.hp === 50 && pE.shield === 6);
     check('使用者への唯一神付与は通常通り', pF.godUntil === T3 + 20000 && pF.gaugeIntervalMs === 12000);
 
     // 唯一神は20秒で切れる
     resetP(pE); pE.godUntil = T3 + 20000;
     eng.applyDamage(g2, pE, 8, { now: T3 + 19999, source: 'attack' });
-    check('唯一神: 20秒未満は無効化', pE.hp === 40);
+    check('唯一神: 20秒未満は無効化', pE.hp === 50);
     eng.applyDamage(g2, pE, 8, { now: T3 + 20001, source: 'attack' });
-    check('唯一神: 20秒過ぎたら通常ダメージ', pE.hp === 32);
+    check('唯一神: 20秒過ぎたら通常ダメージ', pE.hp === 42);
 
-    // 再戦（新しい試合）では間隔7.5秒・唯一神なしに戻る
+    // 再戦（新しい試合）では間隔9秒・唯一神なしに戻る
     eng.startBattle(g2);
-    check('再戦で行動間隔が7.5秒に戻る',
-      g2.players.every(p => p.gaugeIntervalMs === 7500 && p.godUntil === 0));
+    check('再戦で行動間隔が9秒・HP50に戻る',
+      g2.players.every(p => p.gaugeIntervalMs === 9000 && p.godUntil === 0 && p.hp === 50 && p.maxHp === 50));
+
+
+    console.log('[新カード（ユニット）]');
+    const weightOf = (id) => eng.CARDS.find(c => c.id === id).weight;
+    check('武器の出現率（短剣6/槍6/弓4/鎌4/大剣2.5/剣6.5/嵐3.5/大槌2.5%）',
+      weightOf('w04') === 60 && weightOf('w05') === 60 && weightOf('w06') === 40 && weightOf('w07') === 40 &&
+      weightOf('w08') === 25 && weightOf('w01') === 65 && weightOf('w03') === 35 && weightOf('w02') === 25);
+    check('防具の出現率（布6/革6/鏡3/鎖4.5/鉄2/盾6/大盾2.5%）',
+      weightOf('a03') === 60 && weightOf('a04') === 60 && weightOf('a05') === 30 && weightOf('a06') === 45 &&
+      weightOf('a07') === 20 && weightOf('a01') === 60 && weightOf('a02') === 25);
+
+    const g3 = eng.createGame('solo', 'room');
+    const pG = eng.makePlayer('G', false, null);
+    const pH = eng.makePlayer('H', false, null);
+    const pI = eng.makePlayer('I', false, null);
+    g3.players.push(pG, pH, pI); g3.hostId = pG.id;
+    eng.startBattle(g3);
+    const U = Date.now();
+    const reset3 = (p) => { p.hp = 50; p.maxHp = 50; p.alive = true; p.shield = 0; p.godUntil = 0; p.ambushUntil = 0; p.poisonUntil = 0; };
+    const attackWith = (attacker, target, defId, now) => {
+      g3.pending = [];
+      ready(attacker, now);
+      const card = give(attacker, defId);
+      const err = eng.playCard(g3, attacker, card.uid, target.id, now);
+      return { err, atk: g3.pending.find(x => x.targetId === target.id) };
+    };
+    // 短剣2.5秒・大剣7秒・不意打ち優先
+    reset3(pG); reset3(pH);
+    let r = attackWith(pG, pH, 'w04', U);
+    check('短剣は着弾2.5秒', r.err === null && r.atk.impactAt - U === 2500 && r.atk.power === 5);
+    r = attackWith(pG, pH, 'w08', U + 1000);
+    check('大剣は威力16・着弾7秒', r.err === null && r.atk.impactAt - (U + 1000) === 7000 && r.atk.power === 16);
+    eng.applyStatus(g3, pH, 'ambush', U + 2000);
+    r = attackWith(pG, pH, 'w04', U + 2000);
+    check('不意打ちが個別着弾より優先（0.8秒）', r.atk.impactAt - (U + 2000) === 800);
+    // 弓: 通常7、不意打ち相手に12
+    reset3(pH);
+    r = attackWith(pG, pH, 'w06', U + 3000);
+    check('弓は通常威力7', r.atk.power === 7);
+    eng.applyStatus(g3, pH, 'ambush', U + 4000);
+    r = attackWith(pG, pH, 'w06', U + 4000);
+    check('弓は不意打ち相手に威力12', r.atk.power === 12 && r.atk.impactAt - (U + 4000) === 800);
+    // 鎌の吸収
+    reset3(pG); reset3(pH); pG.hp = 40;
+    r = attackWith(pG, pH, 'w07', U + 5000);
+    eng.resolveImpacts(g3, U + 5000 + 4500);
+    check('鎌: 威力9ダメージ＋使用者3回復', pH.hp === 41 && pG.hp === 43);
+    // 鎌 vs 唯一神: 無効化され回復なし
+    reset3(pG); reset3(pH); pG.hp = 40; pH.godUntil = U + 30000;
+    r = attackWith(pG, pH, 'w07', U + 11000);
+    eng.resolveImpacts(g3, U + 11000 + 4500);
+    check('鎌: 唯一神で無効化されたら回復なし', pH.hp === 50 && pG.hp === 40);
+    // 鏡の盾: 軽減＋反射、重ねがけで反射も重なる
+    reset3(pG); reset3(pH);
+    r = attackWith(pG, pH, 'w01', U + 17000); // 剣8
+    const mirror1 = give(pH, 'a05');
+    check('鏡の盾を使える', eng.useArmor(g3, pH, mirror1.uid) === null);
+    pH.hand[1] = { uid: uidSeq++, defId: 'a05' };
+    check('鏡の盾を重ねられる', eng.useArmor(g3, pH, pH.hand[1].uid) === null);
+    eng.resolveImpacts(g3, U + 17000 + 4500);
+    check('鏡の盾2枚: 軽減8で0ダメージ・反射6', pH.hp === 50 && pG.hp === 44);
+    // 反射は結界で軽減不可
+    reset3(pG); reset3(pH); pG.shield = 6;
+    r = attackWith(pG, pH, 'w01', U + 23000);
+    const mirror2 = give(pH, 'a05');
+    eng.useArmor(g3, pH, mirror2.uid);
+    eng.resolveImpacts(g3, U + 23000 + 4500);
+    check('反射は結界を無視（障壁も壊れない）', pH.hp === 46 && pG.hp === 47 && pG.shield === 6);
+    // 反射は攻撃者が唯一神中なら無効
+    reset3(pG); reset3(pH); pG.godUntil = U + 60000;
+    r = attackWith(pG, pH, 'w01', U + 29000);
+    const mirror3 = give(pH, 'a05');
+    eng.useArmor(g3, pH, mirror3.uid);
+    eng.resolveImpacts(g3, U + 29000 + 4500);
+    check('反射は唯一神中の攻撃者に無効', pH.hp === 46 && pG.hp === 50);
+    // 進化: 最大HP+10・現在HP+10・重ねがけ・回復上限は新しい最大HP
+    reset3(pG); pG.hp = 30;
+    ready(pG, U + 35000);
+    const evo1 = give(pG, 'm06');
+    check('進化を使える（対象選択なし）', eng.playCard(g3, pG, evo1.uid, null, U + 35000) === null);
+    check('進化: 最大HP60・現在HP40', pG.maxHp === 60 && pG.hp === 40);
+    ready(pG, U + 36000);
+    const evo2 = give(pG, 'm06');
+    eng.playCard(g3, pG, evo2.uid, null, U + 36000);
+    check('進化は重ねがけ可（最大HP70）', pG.maxHp === 70 && pG.hp === 50);
+    const snapEvo = eng.snapshot(g3, pG);
+    check('スナップショットの最大HPが進化後', snapEvo.players.find(p => p.id === pG.id).maxHp === 70);
+    ready(pG, U + 37000);
+    const healCard = give(pG, 'h02');
+    eng.playCard(g3, pG, healCard.uid, pG.id, U + 37000);
+    check('回復は新しい最大HPまで', pG.hp === 68);
+    eng.startBattle(g3);
+    check('再戦で最大HP50に戻る', g3.players.every(p => p.maxHp === 50 && p.hp === 50));
+
+    console.log('[マッチング・チャット（ユニット）]');
+    eng.setMatchWaitMs(30000);
+    const MT = Date.now();
+    const e1 = eng.joinMatchQueue({ mode: 'solo', name: 'U1', clientId: 'u-c1', attemptId: 'u-a1' }, MT);
+    const e1dup = eng.joinMatchQueue({ mode: 'solo', name: 'U1', clientId: 'u-c1', attemptId: 'u-a2' }, MT + 1000);
+    check('同じ端末の二重登録防止', e1dup.queueId === e1.queueId && eng.queueCount('solo') === 1);
+    e1.lastSeenAt = MT + 55000; // ポーリング継続中
+    eng.processMatchQueues(MT + 60000);
+    check('1人だけでは開始しない（待機継続）', !e1.matchedCode && eng.queueCount('solo') === 1);
+    const e2 = eng.joinMatchQueue({ mode: 'solo', name: 'U2', clientId: 'u-c2', attemptId: 'u-a3' }, MT + 60000);
+    check('30秒以上待った組は2人でCPU補充開始', !!e1.matchedCode && e1.matchedCode === e2.matchedCode);
+    const matchGame = eng.games.get(e1.matchedCode);
+    check('マッチ試合は4人・開始済み・チャット有効',
+      matchGame && matchGame.players.length === 4 && matchGame.status === 'playing' &&
+      eng.snapshot(matchGame, matchGame.players[0]).chatEnabled === true);
+    // 2人で30秒待つケース（最古の待機者基準）
+    const e3 = eng.joinMatchQueue({ mode: 'team', name: 'U3', clientId: 'u-c3', attemptId: 'u-a4' }, MT + 61000);
+    const e4 = eng.joinMatchQueue({ mode: 'team', name: 'U4', clientId: 'u-c4', attemptId: 'u-a5' }, MT + 62000);
+    e3.lastSeenAt = MT + 90000; e4.lastSeenAt = MT + 90000;
+    eng.processMatchQueues(MT + 90999);
+    check('30秒未満では開始しない', !e3.matchedCode);
+    eng.processMatchQueues(MT + 91000);
+    const teamGame = eng.games.get(e3.matchedCode);
+    check('チーム戦はCPU補充で2対2開始',
+      !!e3.matchedCode && teamGame.players.length === 4 &&
+      teamGame.players.filter(p => p.team === 0).length === 2 &&
+      teamGame.players.filter(p => p.team === 1).length === 2);
+    // キャンセルと切断（ポーリング途絶）
+    const e5 = eng.joinMatchQueue({ mode: 'solo', name: 'U5', clientId: 'u-c5', attemptId: 'u-a6' }, MT + 92000);
+    check('キャンセルできる', eng.cancelMatch(e5.queueId, e5.token) === true && eng.queueCount('solo') === 0);
+    const e6 = eng.joinMatchQueue({ mode: 'solo', name: 'U6', clientId: 'u-c6', attemptId: 'u-a7' }, MT + 93000);
+    eng.processMatchQueues(MT + 93000 + 16000);
+    check('ポーリングが途絶えた人はキューから外れる', eng.queueCount('solo') === 0 && !e6.matchedCode);
+    eng.setMatchWaitMs(30000);
+
+    // チャット検証（ユニット）
+    const cpuGame = eng.createGame('solo', 'cpu');
+    const cp = eng.makePlayer('CPU戦', false, null);
+    cpuGame.players.push(cp); cpuGame.hostId = cp.id;
+    check('CPU対戦ではチャット不可', eng.handleAction(cpuGame, cp, { action: 'chat', text: 'hi' }) !== null);
+    const roomGame = eng.createGame('solo', 'room');
+    const rp = eng.makePlayer('部屋', false, null, '🔥');
+    roomGame.players.push(rp); roomGame.hostId = rp.id;
+    check('空文字は弾かれる', eng.handleAction(roomGame, rp, { action: 'chat', text: '   ' }) !== null);
+    check('61文字は弾かれる', eng.handleAction(roomGame, rp, { action: 'chat', text: 'あ'.repeat(61) }) !== null);
+    check('不正スタンプは弾かれる', eng.handleAction(roomGame, rp, { action: 'chat', stamp: '煽り' }) !== null);
+    check('自由文を送れる', eng.handleAction(roomGame, rp, { action: 'chat', text: '<b>こんにちは</b>' }) === null);
+    check('連投は弾かれる', eng.handleAction(roomGame, rp, { action: 'chat', text: '連投' }) !== null);
+    rp.lastChatAt = Date.now() - 3000;
+    check('間隔を空ければ送れる', eng.handleAction(roomGame, rp, { action: 'chat', stamp: 'GG' }) === null);
+    // 履歴上限30件
+    for (let i = 0; i < 35; i++) {
+      rp.lastChatAt = 0;
+      eng.handleAction(roomGame, rp, { action: 'chat', text: `msg${i}` });
+    }
+    check('履歴は直近30件', roomGame.chat.length === 30 && roomGame.chat[29].text === 'msg34');
+    const snapChat = eng.snapshot(roomGame, rp, { chatAfter: roomGame.chatSeq - 2 });
+    check('差分スナップショットは新規分だけ', snapChat.chat.length === 2 && snapChat.chatSeq === roomGame.chatSeq);
+    eng.startBattle(roomGame);
+    check('再戦してもチャット履歴保持', roomGame.chat.length === 30);
 
     console.log(`\n結果: ${passed} passed, ${failed} failed`);
     if (failed > 0) { console.log(serverLog); process.exitCode = 1; }

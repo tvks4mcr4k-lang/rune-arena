@@ -13,7 +13,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ルーンアリーナ">
-<link rel="stylesheet" href="/style.css?v=14">
+<link rel="stylesheet" href="/style.css?v=15">
 </head>
 <body>
 <main id="app">
@@ -46,7 +46,8 @@
     <p id="mode-desc" class="mode-desc">最後の1人になるまで戦う個人戦（最大8人）</p>
 
     <div class="home-actions">
-      <button id="btn-create-room" class="big-btn" type="button">ルームを作って友だちと対戦</button>
+      <button id="btn-match" class="big-btn" type="button">ランダムマッチ</button>
+      <button id="btn-create-room" class="big-btn sub" type="button">ルームを作って友だちと対戦</button>
       <div class="cpu-action">
         <button id="btn-cpu" class="big-btn sub" type="button">CPUと対戦</button>
         <select id="cpu-count" aria-label="CPUの数・人数"></select>
@@ -57,20 +58,25 @@
       <input id="join-code" type="text" maxlength="4" autocomplete="off" placeholder="ルームコード（例: AB3K）" class="code-input">
       <button id="btn-join-room" class="join-btn" type="button">参加</button>
     </div>
+    <div id="match-waiting" class="match-waiting hidden">
+      <p id="match-status">マッチング中…</p>
+      <button id="btn-match-cancel" class="big-btn sub" type="button">キャンセル</button>
+    </div>
     <p id="home-error" class="error"></p>
 
     <div class="panel howto">
       <h2>遊び方</h2>
       <ul>
-        <li><strong>行動ゲージ</strong>（約7.5秒）が溜まったらカードを使えます。操作は<strong>カード→相手の2タップ</strong>（先に相手を選んでもOK）。</li>
-        <li>攻撃は<strong>約4秒後に着弾</strong>します。その間に<strong>防具カード</strong>をタップすれば防御でき、防具は<strong class="nowrap">重ねがけ</strong>できます。軽減合計が威力以上ならダメージ0になります。<strong>結界</strong>の障壁は攻撃1発を最大6まで肩代わりして<strong>1発で壊れます</strong>。</li>
+        <li><strong>行動ゲージ</strong>（約9秒）が溜まったらカードを使えます。初期HPは<strong>50</strong>です。操作は<strong>カード→相手の2タップ</strong>（先に相手を選んでもOK）。</li>
+        <li>攻撃は<strong>約4.5秒後に着弾</strong>します（短剣は2.5秒、大剣は7秒）。その間に<strong>防具カード</strong>をタップすれば防御でき、防具は<strong class="nowrap">重ねがけ</strong>できます。軽減合計が威力以上ならダメージ0になります。<strong>結界</strong>の障壁は攻撃1発を最大6まで肩代わりして<strong>1発で壊れます</strong>。</li>
         <li>見るのは<strong>HP・手札10枚・行動ゲージ</strong>だけ。ゲージを止められるのは<strong>凍結</strong>（4秒）だけです。<strong>不意打ち</strong>状態の相手への攻撃は<strong>0.8秒で着弾</strong>します（15秒間・浄化で解除）。</li>
         <li>個人戦は<strong>最後の1人</strong>、チーム戦は<strong>敵チーム全滅</strong>で勝利です。</li>
+        <li><strong>ランダムマッチ</strong>は4人集まると自動開始（30秒待つとCPU補充で開始）。オンライン対戦では<strong>チャット</strong>も使えます。</li>
       </ul>
     </div>
 
     <div class="panel card-list-panel">
-      <h2>カード一覧</h2>
+      <h2>カード一覧（全24種）</h2>
       <div id="card-list"></div>
     </div>
   </section>
@@ -99,10 +105,24 @@
   </section>
 </main>
 
+<div id="chat-root" class="hidden">
+  <div id="chat-bubble" class="chat-bubble hidden" role="button" aria-label="チャットを開く"></div>
+  <button id="btn-chat" type="button" aria-label="チャット">💬<span id="chat-badge" class="chat-badge hidden">0</span></button>
+  <div id="chat-panel" class="chat-panel hidden">
+    <div class="chat-head"><span>チャット</span><button id="btn-chat-close" type="button" aria-label="閉じる">×</button></div>
+    <div id="chat-messages" class="chat-messages"></div>
+    <div id="chat-stamps" class="chat-stamps"></div>
+    <div class="chat-input-row">
+      <input id="chat-input" type="text" maxlength="60" autocomplete="off" placeholder="メッセージ（60文字まで）">
+      <button id="btn-chat-send" type="button">送信</button>
+    </div>
+    <p id="chat-error" class="chat-error"></p>
+  </div>
+</div>
 <div id="finish-overlay" class="finish-overlay hidden"></div>
 <div id="offline-banner" class="float-chip warn hidden">オフラインです。対戦には接続が必要です。</div>
 <div id="update-banner" class="float-chip hidden">新しいバージョンがあります <button id="update-btn" type="button">更新する</button></div>
 
-<script src="/app.js?v=14"></script>
+<script src="/app.js?v=15"></script>
 </body>
 </html>

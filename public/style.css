@@ -612,3 +612,32 @@ body:has(#screen-battle:not(.hidden)){overflow:hidden}
 @media (max-height:680px){
   #screen-battle.crowded #selection-status{min-height:32px;padding:3px 8px}
 }
+
+/* ランダムマッチ待機 */
+.match-waiting{background:var(--surface);border:2px solid var(--accent);border-radius:var(--radius);padding:14px;margin:10px 0;text-align:center}
+.match-waiting p{margin:0 0 10px;font-size:16px;font-weight:800}
+
+/* チャット（オンライン対戦のみ。バトル画面を圧迫しない固定ボタン＋下パネル） */
+#chat-root{position:fixed;right:calc(10px + var(--sar));bottom:calc(10px + var(--sab));z-index:55}
+#btn-chat{position:relative;width:52px;height:52px;border-radius:50%;border:2px solid var(--accent);background:var(--surface);font-size:24px;line-height:1;box-shadow:0 2px 8px rgba(0,0,0,.45)}
+.chat-badge{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:var(--red);color:#fff;font-size:12px;font-weight:800;line-height:20px;text-align:center}
+.chat-bubble{position:absolute;right:0;bottom:60px;max-width:min(72vw,300px);background:var(--surface-2);border:2px solid var(--border);border-radius:var(--radius);padding:7px 10px;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.chat-panel{position:absolute;right:0;bottom:60px;width:min(92vw,360px);background:var(--surface);border:2px solid var(--border);border-radius:var(--radius);padding:10px;box-shadow:0 4px 16px rgba(0,0,0,.5)}
+.chat-head{display:flex;align-items:center;justify-content:space-between;font-weight:800;margin-bottom:8px}
+.chat-head button{background:transparent;border:0;color:var(--dim);font-size:20px;min-height:32px;padding:0 6px}
+.chat-messages{max-height:38dvh;overflow-y:auto;display:flex;flex-direction:column;gap:7px;padding-right:2px}
+.chat-empty{color:var(--dim);font-size:13px;text-align:center;margin:10px 0}
+.chat-msg{display:flex;gap:7px;align-items:flex-start}
+.chat-avatar{flex:none;width:28px;height:28px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:15px;color:var(--ink);overflow:hidden}
+.chat-avatar.has-photo{padding:0}
+.chat-body{display:flex;flex-direction:column;min-width:0}
+.chat-name{font-size:11px;color:var(--dim);font-weight:800}
+.chat-text{font-size:14px;font-weight:700;word-break:break-word;background:var(--surface-2);border-radius:6px;padding:4px 8px}
+.chat-msg.mine .chat-text{background:rgba(240,180,41,.22)}
+.chat-text.stamp{font-size:16px;font-weight:800;color:var(--accent)}
+.chat-stamps{display:flex;flex-wrap:wrap;gap:5px;margin:9px 0}
+.chat-stamp{background:var(--surface-2);color:var(--text);border:2px solid var(--border);border-radius:999px;padding:3px 10px;font-size:13px;font-weight:800;min-height:32px}
+.chat-input-row{display:flex;gap:6px}
+.chat-input-row input{flex:1;min-width:0;font-size:15px;padding:8px}
+.chat-input-row button{flex:none;background:var(--accent);color:var(--on-accent);border:2px solid var(--accent);border-radius:var(--radius);padding:8px 14px;font-weight:800}
+.chat-error{color:#ff9d9d;font-size:12px;min-height:1.2em;margin:5px 0 0}
