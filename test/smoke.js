@@ -52,7 +52,7 @@ async function main() {
     check('バトル配置は敵→選択行→手札',
       top.text.indexOf('id="enemies"') < top.text.indexOf('id="selection-status"') &&
       top.text.indexOf('id="selection-status"') < top.text.indexOf('id="hand"'));
-    check('アセット参照がv11', top.text.includes('/style.css?v=11') && top.text.includes('/app.js?v=11'));
+    check('アセット参照がv12', top.text.includes('/style.css?v=12') && top.text.includes('/app.js?v=12'));
 
     const man = await req('GET', '/manifest.webmanifest');
     check('manifest 200', man.status === 200);
@@ -67,7 +67,7 @@ async function main() {
     check('sw.js 200', sw.status === 200);
     check('sw.js Content-Type javascript', /javascript/.test(sw.headers.get('content-type') || ''));
     check('sw.js は /api/ をキャッシュしない', sw.text.includes("startsWith('/api/')"));
-    check('sw.js バージョン付きキャッシュ', sw.text.includes("rune-arena-v11") && sw.text.includes('?v=11'));
+    check('sw.js バージョン付きキャッシュ', sw.text.includes("rune-arena-v12") && sw.text.includes('?v=12'));
 
     for (const icon of ['/icons/icon-192.png', '/icons/icon-512.png', '/icons/icon-maskable-512.png', '/icons/apple-touch-icon.png']) {
       const r = await fetch(BASE + icon);

@@ -36,9 +36,9 @@ const CARDS = [
   { id: 'h02', name: '大回復',   type: 'heal',   power: 18, weight: 6,  icon: '❤️', keyword: '回復18',     target: 'ally',       desc: '自分か味方を18回復。' },
   { id: 'h03', name: '恵みの雨', type: 'heal',   power: 7,  weight: 6,  icon: '🌧️', keyword: '全体回復',   target: 'allAllies',  effect: 'healAll', desc: '自分と味方全員を7回復。' },
   // 奇跡 4
-  { id: 'm01', name: '毒',       type: 'miracle', power: 0, weight: 10, icon: '☠️', keyword: '毒',         target: 'enemy',      effect: 'poison', desc: '敵1人を毒状態にする（5秒ごとに2ダメージ）。' },
+  { id: 'm01', name: '毒',       type: 'miracle', power: 0, weight: 10, icon: '☠️', keyword: '継続2',         target: 'enemy',      effect: 'poison', desc: '敵1人を毒状態にする（5秒ごとに2ダメージ）。' },
   { id: 'm02', name: '凍結',     type: 'miracle', power: 0, weight: 10, icon: '🧊', keyword: 'ゲージ停止', target: 'enemy',      effect: 'freeze', desc: '敵1人の行動ゲージを6秒止める。' },
-  { id: 'm03', name: '浄化',     type: 'miracle', power: 0, weight: 10, icon: '🕊️', keyword: '状態回復',   target: 'ally',       effect: 'cleanse', desc: '自分か味方の状態異常をすべて治す。' },
+  { id: 'm03', name: '浄化',     type: 'miracle', power: 0, weight: 10, icon: '🕊️', keyword: '状態異常',   target: 'ally',       effect: 'cleanse', desc: '自分か味方の状態異常をすべて治す。' },
   { id: 'm04', name: '結界',     type: 'miracle', power: 10, weight: 10, icon: '🔮', keyword: '障壁10',    target: 'ally',       effect: 'shield', desc: '自分か味方に障壁10（ダメージを肩代わり）。' },
 ];
 const CARD_BY_ID = new Map(CARDS.map(c => [c.id, c]));
