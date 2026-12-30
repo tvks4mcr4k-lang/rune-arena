@@ -83,6 +83,11 @@ async function main() {
     check('許可リスト外のアイコンは弾かれる',
       badIcon.json.snapshot.players.find(p => p.id === badIcon.json.playerId).icon === null);
     check('手札10枚', cpu.json.snapshot.myHand.length === 10);
+    const POOL12 = ['w01', 'w02', 'w03', 'a01', 'a02', 'h01', 'h02', 'h03', 'm01', 'm02', 'm03', 'm04'];
+    check('手札は新12種のみ', cpu.json.snapshot.myHand.every(c => POOL12.includes(c.id)));
+    check('カードに属性フィールドが無い', cpu.json.snapshot.myHand.every(c => !('element' in c)));
+    check('プレイヤーに火傷・強化が無い',
+      cpu.json.snapshot.players.every(pl => !('burn' in pl) && !('buff' in pl)));
 
     console.log('[写真アイコン]');
     const PNG_1PX = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII=';
@@ -177,6 +182,7 @@ async function main() {
       { code: host.code, action: 'play', cardUid: weapon.uid, targetId: guest.id }, host.token);
     check('攻撃カード使用', atk.status === 200 && atk.json.snapshot.pending.length === 1);
     const pending = atk.json.snapshot.pending[0];
+    check('迫る攻撃に属性・属性無効が無い', !('element' in pending) && !('nullified' in pending));
     check('着弾まで約3秒', pending.impactAt - atk.json.snapshot.serverTime > 2000 &&
       pending.impactAt - atk.json.snapshot.serverTime <= 3000);
     check('手札が補充される', atk.json.snapshot.myHand.length === 10);
@@ -190,7 +196,7 @@ async function main() {
     const p2 = d2.json.snapshot.pending[0];
     check('防具2枚重ねがけ', d2.status === 200 && p2.defenseCount === 2);
     check('軽減が合計される', p2.reduction === armors[0].power + armors[1].power);
-    const expected = p2.nullified ? 0 : Math.max(0, weapon.power - p2.reduction);
+    const expected = Math.max(0, weapon.power - p2.reduction);
     check('予想ダメージが正しい', p2.expected === expected, `expected=${p2.expected} calc=${expected}`);
 
     // 着弾待ち

@@ -1,8 +1,6 @@
 'use strict';
 /* ルーンアリーナ クライアント（元UI再現版） */
 const $ = (id) => document.getElementById(id);
-const ELEMENT_LABEL = { none: '無', fire: '炎', water: '水', wind: '風', earth: '地', light: '光', dark: '闇' };
-const ELEMENT_COLOR = { none: '#b3a8dd', fire: '#ff7a4a', water: '#4ab3ff', wind: '#3ddc97', earth: '#d9a05b', light: '#ffd84a', dark: '#b06bff' };
 const TYPE_LABEL = { weapon: '武器', armor: '防御', heal: '回復', miracle: '奇跡' };
 const AVATAR_COLORS = ['#ff5a5a', '#4ab3ff', '#ffb84a', '#b06bff', '#3ddc97', '#ff6bb5', '#4ae3e0', '#ff8a4a'];
 // プレイヤーアイコン（サーバー側と同じ許可リスト。ここに無い値は描画しない）
@@ -67,61 +65,34 @@ function icon(name, size) {
   return `<svg class="ic" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[name] || ICON_PATHS.sparkles}</svg>`;
 }
 const CARD_ICON = {
-  w01: 'sword', w02: 'flame', w03: 'droplet', w04: 'bow', w05: 'sparkles', w06: 'moon',
-  w07: 'hammer', w08: 'axe', w09: 'waves', w10: 'zap', w11: 'sunrise', w12: 'claw',
-  a01: 'shield', a02: 'shieldFlame', a03: 'shieldDrop', a04: 'feather', a05: 'star',
-  a06: 'moon', a07: 'gear', a08: 'scales',
-  h01: 'leaf', h02: 'flask', h03: 'crossDrop', h04: 'heart', h05: 'gem',
-  m01: 'volcano', m02: 'snow', m03: 'skull', m04: 'snow', m05: 'checkShield',
-  m06: 'swap', m07: 'barrier', m08: 'rune', m09: 'grab', m10: 'rain', m11: 'spiral',
+  w01: 'sword', w02: 'hammer', w03: 'wind',
+  a01: 'shield', a02: 'scales',
+  h01: 'flask', h02: 'heart', h03: 'rain',
+  m01: 'skull', m02: 'snow', m03: 'checkShield', m04: 'barrier',
 };
 function cardIconName(c) { return CARD_ICON[c.id] || 'sparkles'; }
 
 // カード一覧（server.jsの定義を転記）
 const CATALOG = [
   ['weapon', [
-    ['w01', '鉄の剣', 'none', '無属性の攻撃。威力6。'],
-    ['w02', '炎の剣', 'fire', '火属性の攻撃。威力8。'],
-    ['w03', '氷水の槍', 'water', '水属性の攻撃。威力8。'],
-    ['w04', '疾風の弓', 'wind', '風属性の攻撃。威力7。'],
-    ['w05', '聖光の杖', 'light', '光属性の攻撃。威力9。'],
-    ['w06', '闇の短剣', 'dark', '闇属性の攻撃。威力7。着弾時に毒を与える。'],
-    ['w07', '大槌', 'none', '無属性の強攻撃。威力11。'],
-    ['w08', '爆炎斧', 'fire', '火属性の強攻撃。威力12。着弾時に火傷を与える。'],
-    ['w09', '津波棍', 'water', '水属性の強攻撃。威力11。'],
-    ['w10', '雷鳴弓', 'wind', '風属性の強攻撃。威力10。'],
-    ['w11', '暁の槍', 'light', '光属性の最強攻撃。威力13。'],
-    ['w12', '夜叉爪', 'dark', '闇属性の強攻撃。威力12。'],
+    ['w01', '剣', '敵1人に攻撃。威力8。'],
+    ['w02', '大槌', '敵1人に強攻撃。威力13。'],
+    ['w03', '嵐', '敵全員に攻撃。威力6。'],
   ]],
   ['armor', [
-    ['a01', '木の盾', 'none', '迫る攻撃のダメージを4軽減。重ねがけ可。'],
-    ['a02', '炎鱗鎧', 'fire', '軽減6。火属性攻撃を無効化。重ねがけ可。'],
-    ['a03', '水鏡盾', 'water', '軽減6。水属性攻撃を無効化。重ねがけ可。'],
-    ['a04', '風羽衣', 'wind', '軽減5。風属性攻撃を無効化。重ねがけ可。'],
-    ['a05', '光輝鎧', 'light', '軽減7。光属性攻撃を無効化。重ねがけ可。'],
-    ['a06', '闇影衣', 'dark', '軽減7。闇属性攻撃を無効化。重ねがけ可。'],
-    ['a07', '鋼の盾', 'none', '迫る攻撃のダメージを8軽減。重ねがけ可。'],
-    ['a08', '竜鱗鎧', 'none', '迫る攻撃のダメージを10軽減。重ねがけ可。'],
+    ['a01', '盾', '迫る攻撃のダメージを6軽減。重ねがけ可。'],
+    ['a02', '大盾', '迫る攻撃のダメージを10軽減。重ねがけ可。'],
   ]],
   ['heal', [
-    ['h01', '薬草', 'none', '自分か味方を6回復。'],
-    ['h02', '回復薬', 'none', '自分か味方を10回復。'],
-    ['h03', '聖水', 'light', '自分か味方を8回復し、状態異常を治す。'],
-    ['h04', '大回復', 'none', '自分か味方を16回復。'],
-    ['h05', '命の雫', 'light', '自分か味方を22回復。'],
+    ['h01', '回復薬', '自分か味方を10回復。'],
+    ['h02', '大回復', '自分か味方を18回復。'],
+    ['h03', '恵みの雨', '自分と味方全員を7回復。'],
   ]],
   ['miracle', [
-    ['m01', '火炎嵐', 'fire', '敵全員に火属性攻撃。威力6。'],
-    ['m02', '氷結波', 'water', '敵全員に水属性攻撃。威力5。着弾時に凍結。'],
-    ['m03', '毒霧', 'dark', '敵1人を毒状態にする（5秒ごとに2ダメージ）。'],
-    ['m04', '凍結', 'water', '敵1人の行動ゲージを6秒止める。'],
-    ['m05', '浄化', 'light', '自分か味方の状態異常をすべて治す。'],
-    ['m06', '手札交換', 'none', '敵1人と手札をまるごと交換する。'],
-    ['m07', '結界', 'light', '自分か味方に障壁10（ダメージを肩代わり）。'],
-    ['m08', '力のルーン', 'none', '自分の次の攻撃の威力+5。'],
-    ['m09', '奪取', 'dark', '敵1人の手札からランダムに1枚奪う。'],
-    ['m10', '恵みの雨', 'water', '自分と味方全員を6回復。'],
-    ['m11', '暗黒波', 'dark', '敵全員に闇属性攻撃。威力7。'],
+    ['m01', '毒', '敵1人を毒状態にする（5秒ごとに2ダメージ）。'],
+    ['m02', '凍結', '敵1人の行動ゲージを6秒止める。'],
+    ['m03', '浄化', '自分か味方の状態異常をすべて治す。'],
+    ['m04', '結界', '自分か味方に障壁10（ダメージを肩代わり）。'],
   ]],
 ];
 
@@ -414,13 +385,13 @@ function avatarColor(p) {
   const i = snap ? snap.players.findIndex(q => q.id === p.id) : 0;
   return AVATAR_COLORS[Math.max(0, i) % AVATAR_COLORS.length];
 }
-const ZERO_WORD = { m03: '毒', m04: '凍結', m05: '浄化', m06: '交換', m09: '奪取' };
+const ZERO_WORD = { m01: '毒', m02: '凍結', m03: '浄化' };
 
 // ---------------------------------------------------------------- ホーム
 function renderCardList() {
   $('card-list').innerHTML = CATALOG.map(([type, cards]) => `
     <div class="cat-head">${TYPE_LABEL[type]}</div>
-    <div class="cat-grid">${cards.map(([id, name, element, desc]) => `
+    <div class="cat-grid">${cards.map(([id, name, desc]) => `
       <div class="cat-row type-${type}">
         <span class="cat-icon">${icon(CARD_ICON[id], 24)}</span>
         <span><span class="cat-name">${esc(name)}</span><br><span class="cat-desc">${esc(desc)}</span></span>
@@ -516,12 +487,12 @@ function renderSignature() {
     hostId: snap.hostId, myId: snap.myId, winnerText: snap.winnerText,
     players: snap.players.map(p => [
       p.id, p.name, p.icon, p.photo, p.isCpu, p.team, p.hp, p.alive, p.frozen, p.poison,
-      p.burn, p.shield, p.buff, p.handCount, p.isHost, p.gauge >= 1,
+      p.shield, p.handCount, p.isHost, p.gauge >= 1,
     ]),
     hand: snap.myHand.map(c => (c ? c.uid : null)), // スロット位置込み
     pending: snap.pending.map(a => [
-      a.id, a.attackerId, a.targetId, a.cardName, a.element, a.power,
-      a.impactAt, a.reduction, a.nullified, a.expected, a.defenseCount,
+      a.id, a.attackerId, a.targetId, a.cardName, a.power,
+      a.impactAt, a.reduction, a.expected, a.defenseCount,
     ]),
     selectedCardUid, lockedTargetId,
     labels: [...floatLabels.entries()].map(([pid, arr]) => [pid, arr.map(l => l.kind + ':' + l.text)]),
@@ -608,12 +579,11 @@ async function leaveGame() {
 function incomingBand(a, now) {
   const attacker = snap.players.find(p => p.id === a.attackerId);
   const sec = Math.max(0, (a.impactAt - now) / 1000).toFixed(1);
-  const state = a.nullified || a.expected <= 0 ? 'blocked' : a.defenseCount ? 'defended' : 'undef';
-  const sub = a.nullified ? '属性無効！ダメージ0'
-    : a.defenseCount ? `防具${a.defenseCount}枚・合計軽減${a.reduction}・着弾時ダメージ見込み${a.expected}`
+  const state = a.expected <= 0 ? 'blocked' : a.defenseCount ? 'defended' : 'undef';
+  const sub = a.defenseCount ? `防具${a.defenseCount}枚・合計軽減${a.reduction}・着弾時ダメージ見込み${a.expected}`
     : '未防御';
   return `<div class="incoming ${state}">
-    <div class="inc-top"><span>${icon('bomb', 13)} ${esc(attacker ? attacker.name : '?')}「${esc(a.cardName)}」${ELEMENT_LABEL[a.element]} ${a.power}ダメージ</span><span class="inc-sec" data-incoming-sec="${a.id}">${sec}秒</span></div>
+    <div class="inc-top"><span>${icon('bomb', 13)} ${esc(attacker ? attacker.name : '?')}「${esc(a.cardName)}」${a.power}ダメージ</span><span class="inc-sec" data-incoming-sec="${a.id}">${sec}秒</span></div>
     <div class="inc-sub">${sub}</div>
   </div>`;
 }
@@ -629,9 +599,7 @@ function playerPanel(p, compact) {
   const chips = [
     p.frozen ? chip('凍結', '#7ad4ff') : '',
     p.poison ? chip('毒', '#9be15d') : '',
-    p.burn ? chip('火傷', '#ff9d9d') : '',
     p.shield > 0 ? chip(`結界${p.shield}`, '#ffd84a') : '',
-    p.buff > 0 ? chip(`強化+${p.buff}`, '#ffb84a') : '',
     !p.alive ? chip('脱落', '#bcc2cc') : '',
   ].filter(Boolean).join('');
   const hpClass = p.hp <= p.maxHp * 0.22 ? 'low' : p.hp <= p.maxHp * 0.45 ? 'mid' : '';
@@ -718,7 +686,7 @@ function renderBattle() {
   // 選択状態1行
   const sel = selectedCard();
   const locked = lockedTargetId ? snap.players.find(p => p.id === lockedTargetId) : null;
-  const hasIncoming = snap.pending.some(a => a.targetId === snap.myId && !a.nullified && a.expected > 0);
+  const hasIncoming = snap.pending.some(a => a.targetId === snap.myId && a.expected > 0);
   if (sel) {
     $('selection-status').innerHTML = `<span class="sel-main">「${esc(sel.name)}」 → ${sel.target === 'ally' ? '対象をタップ' : '相手をタップ'}</span>
       <button class="mini-btn" id="btn-cancel-sel" type="button">やめる</button>`;
@@ -743,9 +711,9 @@ function renderBattle() {
       ? `<span class="power">${c.power}</span>`
       : `<span class="power word">${ZERO_WORD[c.id] || c.keyword}</span>`;
     return `
-    <div class="card type-${c.type} el-${c.element} ${isSel ? 'selected' : ''} ${defendReady && !isSel ? 'defend-ready' : ''} ${usable ? '' : 'notready'}" data-card="${c.uid}">
+    <div class="card type-${c.type} ${isSel ? 'selected' : ''} ${defendReady && !isSel ? 'defend-ready' : ''} ${usable ? '' : 'notready'}" data-card="${c.uid}">
       ${isSel ? '<span class="card-badge">選択中</span>' : defendReady ? `<span class="card-badge defend">${snap.pending.filter(a => a.targetId === snap.myId && a.defenseCount).length ? '重ねられる' : '防御できる'}</span>` : ''}
-      <div class="chip">${TYPE_LABEL[c.type]}・${ELEMENT_LABEL[c.element]}</div>
+      <div class="chip">${TYPE_LABEL[c.type]}</div>
       <div class="icon-box">${icon(cardIconName(c), compact ? 21 : 24)}</div>
       <div class="cname">${esc(c.name)}</div>
       <div class="power-row">${powerHtml}</div>
@@ -769,19 +737,18 @@ function pendingRow(a, now) {
   const attacker = snap.players.find(p => p.id === a.attackerId);
   const target = snap.players.find(p => p.id === a.targetId);
   const mine = a.targetId === snap.myId;
-  const state = a.nullified || a.expected <= 0 ? 'blocked'
+  const state = a.expected <= 0 ? 'blocked'
     : a.defenseCount ? 'defended' : mine ? 'undef' : 'other';
   const sec = Math.max(0, (a.impactAt - now) / 1000);
   const pct = Math.max(0, Math.min(100, (1 - sec / 3) * 100));
-  const sub = a.nullified ? '属性無効！ダメージ0'
-    : a.defenseCount ? `防具${a.defenseCount}枚・合計軽減${a.reduction}・着弾時ダメージ見込み${a.expected}`
+  const sub = a.defenseCount ? `防具${a.defenseCount}枚・合計軽減${a.reduction}・着弾時ダメージ見込み${a.expected}`
     : '未防御';
   return `<div class="pending-row ${state}">
     <div class="pending-main">
       <div class="pending-sec"><div class="sec-num" data-pending-sec="${a.id}">${sec.toFixed(1)}</div><div class="sec-label">着弾まで</div></div>
       <div class="pending-body">
         <div class="pending-line1">${esc(attacker ? attacker.name : '?')} → ${esc(target ? (mine ? 'あなた' : target.name) : '?')}</div>
-        <div class="pending-line2">「${esc(a.cardName)}」<span class="el-chip" style="background:${ELEMENT_COLOR[a.element]}">${ELEMENT_LABEL[a.element]}</span> ${a.power}ダメージ</div>
+        <div class="pending-line2">「${esc(a.cardName)}」${a.power}ダメージ</div>
         <div class="pending-line3">${sub}</div>
       </div>
       <span style="color:var(--dim)">${icon(state === 'blocked' || state === 'defended' ? 'shield' : 'bomb', 24)}</span>
@@ -799,7 +766,7 @@ function renderBoard(compact) {
   const now = Date.now() + serverOffset;
   const pend = snap.pending;
   const card = selectedCard();
-  const danger = pend.some(a => a.targetId === snap.myId && !a.nullified && a.expected > 0);
+  const danger = pend.some(a => a.targetId === snap.myId && a.expected > 0);
 
   if (snap.status === 'finished') {
     board.innerHTML = boardHead('終了', false) +
@@ -824,8 +791,8 @@ function renderBoard(compact) {
       : 'もう一度タップで発動';
     const status = card.power > 0 ? `${card.power}` : (ZERO_WORD[card.id] || card.keyword);
     html += `<div class="board-selected">
-      <div class="big-card type-${card.type} el-${card.element}">
-        <div class="chip">${TYPE_LABEL[card.type]}・${ELEMENT_LABEL[card.element]}属性</div>
+      <div class="big-card type-${card.type}">
+        <div class="chip">${TYPE_LABEL[card.type]}</div>
         <div class="icon-box">${icon(cardIconName(card), 44)}</div>
         <div class="cname">${esc(card.name)}</div>
         <div class="big-status">${status}</div>

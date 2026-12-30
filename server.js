@@ -20,63 +20,35 @@ const GAME_TTL_MS = 2 * 60 * 60 * 1000;
 
 // ---------------------------------------------------------------- カード定義
 // type: weapon(攻撃) / armor(防具) / heal(回復) / miracle(奇跡)
-// element: none / fire / water / wind / light / dark
 // target: enemy / ally / self / allEnemies / allAllies
+// weight: 抽選ウェイト（合計200）。種類比は武器35%・防具30%・回復15%・奇跡20%で、
+// 防具は手札10枚に平均3枚。強力なカードほど出にくい。
 const CARDS = [
-  // 武器 12
-  { id: 'w01', name: '鉄の剣',   type: 'weapon', element: 'none',  power: 6,  icon: '🗡️', keyword: '攻撃',       target: 'enemy', desc: '無属性の攻撃。威力6。' },
-  { id: 'w02', name: '炎の剣',   type: 'weapon', element: 'fire',  power: 8,  icon: '🔥', keyword: '火攻撃',     target: 'enemy', desc: '火属性の攻撃。威力8。' },
-  { id: 'w03', name: '氷水の槍', type: 'weapon', element: 'water', power: 8,  icon: '💧', keyword: '水攻撃',     target: 'enemy', desc: '水属性の攻撃。威力8。' },
-  { id: 'w04', name: '疾風の弓', type: 'weapon', element: 'wind',  power: 7,  icon: '🏹', keyword: '風攻撃',     target: 'enemy', desc: '風属性の攻撃。威力7。' },
-  { id: 'w05', name: '聖光の杖', type: 'weapon', element: 'light', power: 9,  icon: '✨', keyword: '光攻撃',     target: 'enemy', desc: '光属性の攻撃。威力9。' },
-  { id: 'w06', name: '闇の短剣', type: 'weapon', element: 'dark',  power: 7,  icon: '🌑', keyword: '闇+毒',      target: 'enemy', desc: '闇属性の攻撃。威力7。着弾時に毒を与える。', onHit: 'poison' },
-  { id: 'w07', name: '大槌',     type: 'weapon', element: 'none',  power: 11, icon: '🔨', keyword: '強攻撃',     target: 'enemy', desc: '無属性の強攻撃。威力11。' },
-  { id: 'w08', name: '爆炎斧',   type: 'weapon', element: 'fire',  power: 12, icon: '🪓', keyword: '火+火傷',    target: 'enemy', desc: '火属性の強攻撃。威力12。着弾時に火傷を与える。', onHit: 'burn' },
-  { id: 'w09', name: '津波棍',   type: 'weapon', element: 'water', power: 11, icon: '🌊', keyword: '水強攻撃',   target: 'enemy', desc: '水属性の強攻撃。威力11。' },
-  { id: 'w10', name: '雷鳴弓',   type: 'weapon', element: 'wind',  power: 10, icon: '⚡', keyword: '風強攻撃',   target: 'enemy', desc: '風属性の強攻撃。威力10。' },
-  { id: 'w11', name: '暁の槍',   type: 'weapon', element: 'light', power: 13, icon: '🌅', keyword: '光最強',     target: 'enemy', desc: '光属性の最強攻撃。威力13。' },
-  { id: 'w12', name: '夜叉爪',   type: 'weapon', element: 'dark',  power: 12, icon: '🦇', keyword: '闇強攻撃',   target: 'enemy', desc: '闇属性の強攻撃。威力12。' },
-  // 防具 8（出現率高め）
-  { id: 'a01', name: '木の盾',   type: 'armor', element: 'none',  power: 4,  icon: '🛡️', keyword: '軽減4',      target: 'self', desc: '迫る攻撃のダメージを4軽減。重ねがけ可。' },
-  { id: 'a02', name: '炎鱗鎧',   type: 'armor', element: 'fire',  power: 6,  icon: '🔥', keyword: '火無効/6',   target: 'self', desc: '軽減6。火属性攻撃を無効化。重ねがけ可。' },
-  { id: 'a03', name: '水鏡盾',   type: 'armor', element: 'water', power: 6,  icon: '🪞', keyword: '水無効/6',   target: 'self', desc: '軽減6。水属性攻撃を無効化。重ねがけ可。' },
-  { id: 'a04', name: '風羽衣',   type: 'armor', element: 'wind',  power: 5,  icon: '🪶', keyword: '風無効/5',   target: 'self', desc: '軽減5。風属性攻撃を無効化。重ねがけ可。' },
-  { id: 'a05', name: '光輝鎧',   type: 'armor', element: 'light', power: 7,  icon: '🌟', keyword: '光無効/7',   target: 'self', desc: '軽減7。光属性攻撃を無効化。重ねがけ可。' },
-  { id: 'a06', name: '闇影衣',   type: 'armor', element: 'dark',  power: 7,  icon: '🌚', keyword: '闇無効/7',   target: 'self', desc: '軽減7。闇属性攻撃を無効化。重ねがけ可。' },
-  { id: 'a07', name: '鋼の盾',   type: 'armor', element: 'none',  power: 8,  icon: '⚙️', keyword: '軽減8',      target: 'self', desc: '迫る攻撃のダメージを8軽減。重ねがけ可。' },
-  { id: 'a08', name: '竜鱗鎧',   type: 'armor', element: 'none',  power: 10, icon: '🐉', keyword: '軽減10',     target: 'self', desc: '迫る攻撃のダメージを10軽減。重ねがけ可。' },
-  // 回復 5
-  { id: 'h01', name: '薬草',     type: 'heal', element: 'none',  power: 6,  icon: '🌿', keyword: '回復6',      target: 'ally', desc: '自分か味方を6回復。' },
-  { id: 'h02', name: '回復薬',   type: 'heal', element: 'none',  power: 10, icon: '🧪', keyword: '回復10',     target: 'ally', desc: '自分か味方を10回復。' },
-  { id: 'h03', name: '聖水',     type: 'heal', element: 'light', power: 8,  icon: '💦', keyword: '回復+浄化',  target: 'ally', desc: '自分か味方を8回復し、状態異常を治す。', cleanse: true },
-  { id: 'h04', name: '大回復',   type: 'heal', element: 'none',  power: 16, icon: '❤️', keyword: '回復16',     target: 'ally', desc: '自分か味方を16回復。' },
-  { id: 'h05', name: '命の雫',   type: 'heal', element: 'light', power: 22, icon: '💎', keyword: '回復22',     target: 'ally', desc: '自分か味方を22回復。' },
-  // 奇跡 11
-  { id: 'm01', name: '火炎嵐',   type: 'miracle', element: 'fire',  power: 6, icon: '🌋', keyword: '全体火6',   target: 'allEnemies', desc: '敵全員に火属性攻撃。威力6。' },
-  { id: 'm02', name: '氷結波',   type: 'miracle', element: 'water', power: 5, icon: '❄️', keyword: '全体水+凍結', target: 'allEnemies', desc: '敵全員に水属性攻撃。威力5。着弾時に凍結。', onHit: 'freeze' },
-  { id: 'm03', name: '毒霧',     type: 'miracle', element: 'dark',  power: 0, icon: '☠️', keyword: '毒',        target: 'enemy', effect: 'poison', desc: '敵1人を毒状態にする（5秒ごとに2ダメージ）。' },
-  { id: 'm04', name: '凍結',     type: 'miracle', element: 'water', power: 0, icon: '🧊', keyword: 'ゲージ停止', target: 'enemy', effect: 'freeze', desc: '敵1人の行動ゲージを6秒止める。' },
-  { id: 'm05', name: '浄化',     type: 'miracle', element: 'light', power: 0, icon: '🕊️', keyword: '状態回復',  target: 'ally', effect: 'cleanse', desc: '自分か味方の状態異常をすべて治す。' },
-  { id: 'm06', name: '手札交換', type: 'miracle', element: 'none',  power: 0, icon: '🔄', keyword: '手札交換',  target: 'enemy', effect: 'swap', desc: '敵1人と手札をまるごと交換する。' },
-  { id: 'm07', name: '結界',     type: 'miracle', element: 'light', power: 10, icon: '🔮', keyword: '障壁10',   target: 'ally', effect: 'shield', desc: '自分か味方に障壁10（ダメージを肩代わり）。' },
-  { id: 'm08', name: '力のルーン', type: 'miracle', element: 'none', power: 5, icon: '💪', keyword: '次の攻撃+5', target: 'self', effect: 'buff', desc: '自分の次の攻撃の威力+5。' },
-  { id: 'm09', name: '奪取',     type: 'miracle', element: 'dark',  power: 0, icon: '🖐️', keyword: 'カード奪取', target: 'enemy', effect: 'steal', desc: '敵1人の手札からランダムに1枚奪う。' },
-  { id: 'm10', name: '恵みの雨', type: 'miracle', element: 'water', power: 6, icon: '🌧️', keyword: '味方全体回復', target: 'allAllies', effect: 'healAll', desc: '自分と味方全員を6回復。' },
-  { id: 'm11', name: '暗黒波',   type: 'miracle', element: 'dark',  power: 7, icon: '🌀', keyword: '全体闇7',   target: 'allEnemies', desc: '敵全員に闇属性攻撃。威力7。' },
+  // 武器 3
+  { id: 'w01', name: '剣',       type: 'weapon', power: 8,  weight: 40, icon: '🗡️', keyword: '攻撃',       target: 'enemy',      desc: '敵1人に攻撃。威力8。' },
+  { id: 'w02', name: '大槌',     type: 'weapon', power: 13, weight: 15, icon: '🔨', keyword: '強攻撃',     target: 'enemy',      desc: '敵1人に強攻撃。威力13。' },
+  { id: 'w03', name: '嵐',       type: 'weapon', power: 6,  weight: 15, icon: '🌪️', keyword: '全体攻撃',   target: 'allEnemies', desc: '敵全員に攻撃。威力6。' },
+  // 防具 2（出現率高め・重ねがけ可）
+  { id: 'a01', name: '盾',       type: 'armor',  power: 6,  weight: 40, icon: '🛡️', keyword: '軽減6',      target: 'self',       desc: '迫る攻撃のダメージを6軽減。重ねがけ可。' },
+  { id: 'a02', name: '大盾',     type: 'armor',  power: 10, weight: 20, icon: '🛡️', keyword: '軽減10',     target: 'self',       desc: '迫る攻撃のダメージを10軽減。重ねがけ可。' },
+  // 回復 3
+  { id: 'h01', name: '回復薬',   type: 'heal',   power: 10, weight: 18, icon: '🧪', keyword: '回復10',     target: 'ally',       desc: '自分か味方を10回復。' },
+  { id: 'h02', name: '大回復',   type: 'heal',   power: 18, weight: 6,  icon: '❤️', keyword: '回復18',     target: 'ally',       desc: '自分か味方を18回復。' },
+  { id: 'h03', name: '恵みの雨', type: 'heal',   power: 7,  weight: 6,  icon: '🌧️', keyword: '全体回復',   target: 'allAllies',  effect: 'healAll', desc: '自分と味方全員を7回復。' },
+  // 奇跡 4
+  { id: 'm01', name: '毒',       type: 'miracle', power: 0, weight: 10, icon: '☠️', keyword: '毒',         target: 'enemy',      effect: 'poison', desc: '敵1人を毒状態にする（5秒ごとに2ダメージ）。' },
+  { id: 'm02', name: '凍結',     type: 'miracle', power: 0, weight: 10, icon: '🧊', keyword: 'ゲージ停止', target: 'enemy',      effect: 'freeze', desc: '敵1人の行動ゲージを6秒止める。' },
+  { id: 'm03', name: '浄化',     type: 'miracle', power: 0, weight: 10, icon: '🕊️', keyword: '状態回復',   target: 'ally',       effect: 'cleanse', desc: '自分か味方の状態異常をすべて治す。' },
+  { id: 'm04', name: '結界',     type: 'miracle', power: 10, weight: 10, icon: '🔮', keyword: '障壁10',    target: 'ally',       effect: 'shield', desc: '自分か味方に障壁10（ダメージを肩代わり）。' },
 ];
 const CARD_BY_ID = new Map(CARDS.map(c => [c.id, c]));
-// 種類ごとの出現率（防具高め：手札10枚で平均3枚）
-const TYPE_WEIGHTS = [['weapon', 0.35], ['armor', 0.30], ['heal', 0.15], ['miracle', 0.20]];
-const BY_TYPE = {};
-for (const c of CARDS) (BY_TYPE[c.type] = BY_TYPE[c.type] || []).push(c);
+const TOTAL_WEIGHT = CARDS.reduce((sum, c) => sum + c.weight, 0);
 
 let uidSeq = 1;
 function drawCard() {
-  let r = Math.random();
-  let type = 'weapon';
-  for (const [t, w] of TYPE_WEIGHTS) { if (r < w) { type = t; break; } r -= w; }
-  const pool = BY_TYPE[type];
-  const def = pool[Math.floor(Math.random() * pool.length)];
+  let r = Math.random() * TOTAL_WEIGHT;
+  let def = CARDS[CARDS.length - 1];
+  for (const c of CARDS) { if (r < c.weight) { def = c; break; } r -= c.weight; }
   return { uid: uidSeq++, defId: def.id };
 }
 function drawHand() { return Array.from({ length: HAND_SIZE }, drawCard); }
@@ -135,8 +107,8 @@ function makePlayer(name, isCpu, team, icon, photo) {
     team: team == null ? null : team,
     hp: MAX_HP, alive: true, hand: Array(HAND_SIZE).fill(null), // 固定10スロット（空きはnull）
     gaugeMs: 0, gaugeUpdatedAt: Date.now(), frozenUntil: 0,
-    poisonUntil: 0, burnUntil: 0, nextDotAt: 0,
-    shield: 0, buff: 0,
+    poisonUntil: 0, nextDotAt: 0,
+    shield: 0,
     cpuReadyAt: 0, cpuPlans: new Map(),
   };
 }
@@ -202,7 +174,7 @@ function startBattle(game) {
     p.hp = MAX_HP; p.alive = true; p.hand = drawHand();
     p.gaugeMs = Math.floor(Math.random() * 6000);
     p.gaugeUpdatedAt = now; p.frozenUntil = 0;
-    p.poisonUntil = 0; p.burnUntil = 0; p.shield = 0; p.buff = 0;
+    p.poisonUntil = 0; p.shield = 0;
     p.cpuReadyAt = 0; p.cpuPlans = new Map();
   }
   pushEvent(game, 'info', null, 0, 'バトル開始！');
@@ -253,14 +225,13 @@ function applyDamage(game, target, amount, label) {
 function applyStatus(game, target, effect, now) {
   if (!target.alive) return;
   if (effect === 'poison') { target.poisonUntil = now + 20000; target.nextDotAt = now + 5000; pushEvent(game, 'status', target.id, 0, '毒！'); }
-  if (effect === 'burn') { target.burnUntil = now + 20000; target.nextDotAt = now + 5000; pushEvent(game, 'status', target.id, 0, '火傷！'); }
   if (effect === 'freeze') {
     settleGauge(target, now);
     target.frozenUntil = Math.max(target.frozenUntil, now + 6000);
     pushEvent(game, 'status', target.id, 0, '凍結！');
   }
 }
-function cleansePlayer(p) { p.poisonUntil = 0; p.burnUntil = 0; p.frozenUntil = 0; p.gaugeUpdatedAt = Date.now(); }
+function cleansePlayer(p) { p.poisonUntil = 0; p.frozenUntil = 0; p.gaugeUpdatedAt = Date.now(); }
 function healPlayer(game, target, amount) {
   if (!target.alive) return;
   const healed = Math.min(MAX_HP - target.hp, amount);
@@ -271,9 +242,9 @@ function healPlayer(game, target, amount) {
 function launchAttack(game, attacker, target, def, power, now) {
   const atk = {
     id: rid(), attackerId: attacker.id, targetId: target.id,
-    cardName: def.name, icon: def.icon, element: def.element,
-    power, impactAt: now + IMPACT_MS, onHit: def.onHit || null,
-    defenses: [], // {playerId, cardName, element, reduction}
+    cardName: def.name, icon: def.icon,
+    power, impactAt: now + IMPACT_MS,
+    defenses: [], // {playerId, cardName, reduction}
   };
   game.pending.push(atk);
   pushEvent(game, 'attack', target.id, power, `${def.icon}${power}`);
@@ -282,9 +253,8 @@ function launchAttack(game, attacker, target, def, power, now) {
 }
 function defenseSummary(atk) {
   const reduction = atk.defenses.reduce((s, d) => s + d.reduction, 0);
-  const nullified = atk.element !== 'none' && atk.defenses.some(d => d.element === atk.element);
-  const expected = nullified ? 0 : Math.max(0, atk.power - reduction);
-  return { reduction, nullified, expected, fullyBlocked: nullified || expected === 0 };
+  const expected = Math.max(0, atk.power - reduction);
+  return { reduction, expected, fullyBlocked: expected === 0 };
 }
 
 // 防具使用：完全に防げていない一番早い着弾の攻撃へ重ねる
@@ -298,7 +268,7 @@ function useArmor(game, player, cardUid) {
     .sort((a, b) => a.impactAt - b.impactAt);
   if (targets.length === 0) return '防ぐべき攻撃がありません（カードは温存）';
   player.hand[idx] = null;
-  targets[0].defenses.push({ playerId: player.id, cardName: def.name, element: def.element, reduction: def.power });
+  targets[0].defenses.push({ playerId: player.id, cardName: def.name, reduction: def.power });
   refillHand(player);
   const s = defenseSummary(targets[0]);
   pushEvent(game, 'defend', player.id, def.power, s.fullyBlocked ? '完全防御！' : `軽減${s.reduction}`);
@@ -313,16 +283,8 @@ function resolveImpacts(game, now) {
     const target = game.players.find(p => p.id === atk.targetId);
     if (!target || !target.alive) continue;
     const s = defenseSummary(atk);
-    if (s.nullified) { pushEvent(game, 'block', target.id, 0, '属性無効！'); continue; }
     if (s.expected === 0) { pushEvent(game, 'block', target.id, 0, '完全防御！'); continue; }
     applyDamage(game, target, s.expected);
-    if (atk.onHit && target.alive) {
-      if (atk.onHit === 'freeze') {
-        settleGauge(target, now);
-        target.frozenUntil = Math.max(target.frozenUntil, now + 4000);
-        pushEvent(game, 'status', target.id, 0, '凍結！');
-      } else applyStatus(game, target, atk.onHit, now);
-    }
   }
 }
 
@@ -348,44 +310,22 @@ function playCard(game, player, cardUid, targetId, now) {
   consumeGauge(player, now);
 
   if (def.type === 'weapon') {
-    const power = def.power + player.buff;
-    player.buff = 0;
-    launchAttack(game, player, target, def, power, now);
+    if (def.target === 'allEnemies') {
+      for (const enemy of aliveEnemies(game, player)) launchAttack(game, player, enemy, def, def.power, now);
+    } else {
+      launchAttack(game, player, target, def, def.power, now);
+    }
   } else if (def.type === 'heal') {
-    healPlayer(game, target, def.power);
-    if (def.cleanse) { cleansePlayer(target); pushEvent(game, 'status', target.id, 0, '浄化'); }
+    if (def.effect === 'healAll') {
+      for (const ally of aliveAllies(game, player)) healPlayer(game, ally, def.power);
+    } else {
+      healPlayer(game, target, def.power);
+    }
   } else if (def.type === 'miracle') {
     switch (def.effect) {
       case 'poison': case 'freeze': applyStatus(game, target, def.effect, now); break;
       case 'cleanse': cleansePlayer(target); pushEvent(game, 'status', target.id, 0, '浄化'); break;
       case 'shield': target.shield += def.power; pushEvent(game, 'shield', target.id, def.power, `障壁+${def.power}`); break;
-      case 'buff': player.buff += def.power; pushEvent(game, 'status', player.id, def.power, `攻撃+${def.power}`); break;
-      case 'swap': {
-        // スロットごと入れ替え（使った交換カードのスロットは相手側で補充される）
-        const mine = player.hand; player.hand = target.hand; target.hand = mine;
-        refillHand(player); refillHand(target);
-        pushEvent(game, 'status', target.id, 0, '手札交換！');
-        break;
-      }
-      case 'steal': {
-        const filled = target.hand.map((c, i) => (c ? i : -1)).filter(i => i >= 0);
-        if (filled.length) {
-          const i = filled[Math.floor(Math.random() * filled.length)];
-          const stolen = target.hand[i];
-          target.hand[i] = null;
-          refillHand(target); // 相手は奪われたスロットだけ補充
-          const empty = player.hand.findIndex(c => !c);
-          if (empty >= 0) player.hand[empty] = stolen; // 使った奪取カードのスロットへ
-        }
-        pushEvent(game, 'status', target.id, 0, '奪われた！');
-        break;
-      }
-      case 'healAll': for (const ally of aliveAllies(game, player)) healPlayer(game, ally, def.power); break;
-      default: { // 全体攻撃
-        const power = def.power + player.buff;
-        player.buff = 0;
-        for (const enemy of aliveEnemies(game, player)) launchAttack(game, player, enemy, def, power, now);
-      }
     }
   }
   refillHand(player);
@@ -413,11 +353,7 @@ function cpuDefend(game, cpu, now) {
       const armors = handCards(cpu)
         .map(c => ({ c, def: CARD_BY_ID.get(c.defId) }))
         .filter(x => x.def.type === 'armor')
-        .sort((a, b) => {
-          const am = a.def.element === atk.element && atk.element !== 'none' ? 1 : 0;
-          const bm = b.def.element === atk.element && atk.element !== 'none' ? 1 : 0;
-          return bm - am || b.def.power - a.def.power;
-        });
+        .sort((a, b) => b.def.power - a.def.power);
       if (!armors.length) break;
       const s = defenseSummary(atk);
       // 予想ダメージが小さければ温存しがち
@@ -446,8 +382,8 @@ function cpuAct(game, cpu, now) {
     const best = heals.sort((a, b) => b.def.power - a.def.power)[0];
     playCard(game, cpu, best.c.uid, hurt.id, now); return;
   }
-  const afflicted = allies.find(p => p.poisonUntil > now || p.burnUntil > now || p.frozenUntil > now);
-  const cleanses = hand.filter(x => x.def.effect === 'cleanse' || x.def.cleanse);
+  const afflicted = allies.find(p => p.poisonUntil > now || p.frozenUntil > now);
+  const cleanses = hand.filter(x => x.def.effect === 'cleanse');
   if (afflicted && cleanses.length && Math.random() < 0.8) {
     playCard(game, cpu, cleanses[0].c.uid, afflicted.id, now); return;
   }
@@ -457,7 +393,7 @@ function cpuAct(game, cpu, now) {
     playCard(game, cpu, pick(aoe).c.uid, null, now); return;
   }
   // 3) 凍結・毒などの妨害
-  const tricks = hand.filter(x => ['freeze', 'poison', 'steal', 'swap'].includes(x.def.effect));
+  const tricks = hand.filter(x => ['freeze', 'poison'].includes(x.def.effect));
   if (tricks.length && Math.random() < 0.35) {
     const t = pick(tricks);
     const target = enemies.sort((a, b) => b.hp - a.hp)[0];
@@ -470,7 +406,7 @@ function cpuAct(game, cpu, now) {
     const target = enemies.sort((a, b) => a.hp - b.hp)[0];
     playCard(game, cpu, best.c.uid, target.id, now); return;
   }
-  // 5) 回復・結界・強化など使えるもの
+  // 5) 回復・結界など使えるもの
   const misc = hand.filter(x => x.def.type !== 'armor');
   if (misc.length) {
     const m = pick(misc);
@@ -495,8 +431,8 @@ function publicPlayer(game, p, now) {
     hp: p.hp, maxHp: MAX_HP, alive: p.alive,
     gauge: Math.min(1, p.gaugeMs / GAUGE_MS),
     frozen: p.frozenUntil > now,
-    poison: p.poisonUntil > now, burn: p.burnUntil > now,
-    shield: p.shield, buff: p.buff, handCount: handCards(p).length,
+    poison: p.poisonUntil > now,
+    shield: p.shield, handCount: handCards(p).length,
     isHost: game.hostId === p.id,
   };
 }
@@ -514,8 +450,8 @@ function snapshot(game, me) {
         const s = defenseSummary(a);
         return {
           id: a.id, attackerId: a.attackerId, targetId: a.targetId,
-          cardName: a.cardName, icon: a.icon, element: a.element, power: a.power,
-          impactAt: a.impactAt, reduction: s.reduction, nullified: s.nullified,
+          cardName: a.cardName, icon: a.icon, power: a.power,
+          impactAt: a.impactAt, reduction: s.reduction,
           expected: s.expected, defenseCount: a.defenses.length,
         };
       }),
@@ -694,8 +630,8 @@ setInterval(() => {
     for (const p of game.players) {
       if (!p.alive) continue;
       settleGauge(p, now);
-      // 毒・火傷の継続ダメージ
-      if ((p.poisonUntil > now || p.burnUntil > now) && now >= p.nextDotAt) {
+      // 毒の継続ダメージ
+      if (p.poisonUntil > now && now >= p.nextDotAt) {
         p.nextDotAt = now + 5000;
         applyDamage(game, p, 2);
       }
