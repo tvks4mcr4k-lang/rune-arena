@@ -265,8 +265,8 @@ input:focus,select:focus{outline:none;border-color:var(--accent)}
 #hand.compact .card{height:92px}
 .card.el-fire{--el:#ff7a4a}.card.el-water{--el:#4ab3ff}.card.el-wind{--el:#3ddc97}
 .card.el-earth{--el:#d9a05b}.card.el-light{--el:#ffd84a}.card.el-dark{--el:#b06bff}.card.el-none{--el:#b3a8dd}
-.card.type-weapon{background:#3d2428}.card.type-armor{background:#1e3040}
-.card.type-heal{background:#1e3629}.card.type-miracle{background:#3d2438}
+.card.type-weapon{background:#3d2428;--cat:#ff5a5a}.card.type-armor{background:#1e3040;--cat:#4ab3ff}
+.card.type-heal{background:#1e3629;--cat:#3ddc97}.card.type-miracle{background:#3d2438;--cat:#ff6bb5}
 .card .chip{
   font-size:10px;font-weight:800;color:var(--ink);background:var(--el);
   border-radius:4px;padding:0 6px;line-height:1.55;white-space:nowrap;max-width:100%;
@@ -281,10 +281,9 @@ input:focus,select:focus{outline:none;border-color:var(--accent)}
   font-size:13px;font-weight:800;color:#fff;line-height:1.2;white-space:nowrap;
   max-width:100%;overflow:hidden;text-overflow:ellipsis;
 }
-.card .power-row{display:flex;align-items:baseline;gap:3px;line-height:1}
-.card .power-label{font-size:11px;font-weight:800;color:var(--cat,#fff)}
-.card .power{font-size:21px;font-weight:800;color:#fff;line-height:1.05}
-.card .power.word{font-size:16px}
+.card .power-row{display:flex;align-items:baseline;line-height:1}
+.card .power{font-size:24px;font-weight:800;color:var(--cat,#fff);line-height:1.05;text-shadow:0 1px 0 rgba(0,0,0,.55)}
+.card .power.word{font-size:17px}
 .card .keyword{
   font-size:11px;font-weight:800;color:var(--yellow);line-height:1.18;height:13px;
   white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;
@@ -353,14 +352,14 @@ input:focus,select:focus{outline:none;border-color:var(--accent)}
 @media (min-width:560px){.big-card{width:150px}}
 .big-card.el-fire{--el:#ff7a4a}.big-card.el-water{--el:#4ab3ff}.big-card.el-wind{--el:#3ddc97}
 .big-card.el-earth{--el:#d9a05b}.big-card.el-light{--el:#ffd84a}.big-card.el-dark{--el:#b06bff}.big-card.el-none{--el:#b3a8dd}
-.big-card.type-weapon{background:#3d2428;--cat-icon-bg:#2a181c}
-.big-card.type-armor{background:#1e3040;--cat-icon-bg:#15222e}
-.big-card.type-heal{background:#1e3629;--cat-icon-bg:#14261c}
-.big-card.type-miracle{background:#3d2438;--cat-icon-bg:#2a1826}
+.big-card.type-weapon{background:#3d2428;--cat:#ff5a5a;--cat-icon-bg:#2a181c}
+.big-card.type-armor{background:#1e3040;--cat:#4ab3ff;--cat-icon-bg:#15222e}
+.big-card.type-heal{background:#1e3629;--cat:#3ddc97;--cat-icon-bg:#14261c}
+.big-card.type-miracle{background:#3d2438;--cat:#ff6bb5;--cat-icon-bg:#2a1826}
 .big-card .chip{font-size:11px;font-weight:800;color:var(--ink);background:var(--el);border-radius:4px;padding:0 7px;line-height:1.6}
 .big-card .icon-box{background:var(--cat-icon-bg);border-radius:8px;padding:4px 12px;color:var(--el);line-height:0}
 .big-card .cname{font-size:19px;font-weight:800;color:#fff;line-height:1.2}
-.big-card .big-status{font-size:18px;font-weight:800;color:var(--yellow);line-height:1.2}
+.big-card .big-status{font-size:26px;font-weight:800;color:var(--cat,#fff);line-height:1.2;text-shadow:0 1px 0 rgba(0,0,0,.55)}
 .board-guide{flex:1;min-width:0}
 .board-guide .guide-main{font-size:20px;font-weight:800;line-height:1.35}
 @media (min-width:560px){.board-guide .guide-main{font-size:24px}}

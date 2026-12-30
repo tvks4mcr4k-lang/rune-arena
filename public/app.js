@@ -305,7 +305,7 @@ function isEnemy(p) {
   if (!m || p.id === m.id) return false;
   return snap.mode === 'team' ? p.team !== m.team : true;
 }
-function selectedCard() { return snap ? snap.myHand.find(c => c.uid === selectedCardUid) || null : null; }
+function selectedCard() { return snap ? snap.myHand.find(c => c && c.uid === selectedCardUid) || null : null; }
 function validTarget(card, p) {
   if (!p.alive) return false;
   if (card.target === 'enemy') return isEnemy(p);
@@ -319,15 +319,6 @@ function esc(s) {
 function avatarColor(p) {
   const i = snap ? snap.players.findIndex(q => q.id === p.id) : 0;
   return AVATAR_COLORS[Math.max(0, i) % AVATAR_COLORS.length];
-}
-function powerLabel(c) {
-  if (c.type === 'weapon') return '攻';
-  if (c.type === 'armor') return '防';
-  if (c.type === 'heal') return '回復';
-  if (c.effect === 'shield') return '障壁';
-  if (c.effect === 'buff') return '強化';
-  if (c.effect === 'healAll') return '回復';
-  return '威力';
 }
 const ZERO_WORD = { m03: '毒', m04: '凍結', m05: '浄化', m06: '交換', m09: '奪取' };
 
@@ -419,7 +410,7 @@ function renderSignature() {
       p.id, p.name, p.isCpu, p.team, p.hp, p.alive, p.frozen, p.poison,
       p.burn, p.shield, p.buff, p.handCount, p.isHost, p.gauge >= 1,
     ]),
-    hand: snap.myHand.map(c => c.uid),
+    hand: snap.myHand.map(c => (c ? c.uid : null)), // スロット位置込み
     pending: snap.pending.map(a => [
       a.id, a.attackerId, a.targetId, a.cardName, a.element, a.power,
       a.impactAt, a.reduction, a.nullified, a.expected, a.defenseCount,
@@ -629,11 +620,12 @@ function renderBattle() {
   const handEl = $('hand');
   handEl.classList.toggle('compact', compact);
   let handHtml = snap.myHand.map(c => {
+    if (!c) return `<div class="card empty">${icon('layers', 22)}補充中</div>`;
     const defendReady = c.type === 'armor' && hasIncoming;
     const usable = c.type === 'armor' ? hasIncoming : full;
     const isSel = selectedCardUid === c.uid;
     const powerHtml = c.power > 0
-      ? `<span class="power-label">${powerLabel(c)}</span><span class="power">${c.power}</span>`
+      ? `<span class="power">${c.power}</span>`
       : `<span class="power word">${ZERO_WORD[c.id] || c.keyword}</span>`;
     return `
     <div class="card type-${c.type} el-${c.element} ${isSel ? 'selected' : ''} ${defendReady && !isSel ? 'defend-ready' : ''} ${usable ? '' : 'notready'}" data-card="${c.uid}">
@@ -645,9 +637,6 @@ function renderBattle() {
       <div class="keyword">${esc(c.keyword)}</div>
     </div>`;
   }).join('');
-  for (let i = snap.myHand.length; i < 10; i++) {
-    handHtml += `<div class="card empty">${icon('layers', 22)}補充中</div>`;
-  }
   handEl.innerHTML = handHtml;
 
   const boardScroll = $('board').scrollTop;
@@ -718,7 +707,7 @@ function renderBoard(compact) {
       : card.target === 'enemy' ? '相手をタップで攻撃'
       : card.target === 'ally' ? '対象をタップで使う'
       : 'もう一度タップで発動';
-    const status = card.power > 0 ? `${powerLabel(card)} ${card.power}` : (ZERO_WORD[card.id] || card.keyword);
+    const status = card.power > 0 ? `${card.power}` : (ZERO_WORD[card.id] || card.keyword);
     html += `<div class="board-selected">
       <div class="big-card type-${card.type} el-${card.element}">
         <div class="chip">${TYPE_LABEL[card.type]}・${ELEMENT_LABEL[card.element]}属性</div>
@@ -805,7 +794,7 @@ for (const containerId of ['hand', 'allies', 'enemies']) {
   });
 }
 async function onCardTap(uid) {
-  const card = snap.myHand.find(c => c.uid === uid);
+  const card = snap.myHand.find(c => c && c.uid === uid);
   if (!card || snap.status !== 'playing') return;
   if (selectedCardUid === uid) { selectedCardUid = null; render(); return; }
   if (card.type === 'armor') {

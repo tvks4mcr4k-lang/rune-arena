@@ -98,7 +98,7 @@ function makePlayer(name, isCpu, team) {
   return {
     id: rid(), token: isCpu ? null : rtoken(), name, isCpu: !!isCpu,
     team: team == null ? null : team,
-    hp: MAX_HP, alive: true, hand: [],
+    hp: MAX_HP, alive: true, hand: Array(HAND_SIZE).fill(null), // 固定10スロット（空きはnull）
     gaugeMs: 0, gaugeUpdatedAt: Date.now(), frozenUntil: 0,
     poisonUntil: 0, burnUntil: 0, nextDotAt: 0,
     shield: 0, buff: 0,
@@ -144,11 +144,18 @@ function settleGauge(p, now) {
 function gaugeReady(p, now) { settleGauge(p, now); return p.gaugeMs >= GAUGE_MS; }
 function consumeGauge(p, now) { p.gaugeMs = 0; p.gaugeUpdatedAt = now; p.cpuReadyAt = 0; }
 
-function refillHand(p) { while (p.hand.length < HAND_SIZE) p.hand.push(drawCard()); }
+// 手札は固定10スロット。使われたスロットだけがその位置で補充され、他のカードは動かない。
+function handCards(p) { return p.hand.filter(Boolean); }
+function refillHand(p) {
+  while (p.hand.length < HAND_SIZE) p.hand.push(null);
+  for (let i = 0; i < HAND_SIZE; i++) if (!p.hand[i]) p.hand[i] = drawCard();
+}
 function removeFromHand(p, uid) {
-  const i = p.hand.findIndex(c => c.uid === uid);
+  const i = p.hand.findIndex(c => c && c.uid === uid);
   if (i < 0) return null;
-  return p.hand.splice(i, 1)[0];
+  const card = p.hand[i];
+  p.hand[i] = null;
+  return card;
 }
 
 function startBattle(game) {
@@ -247,7 +254,7 @@ function defenseSummary(atk) {
 
 // 防具使用：完全に防げていない一番早い着弾の攻撃へ重ねる
 function useArmor(game, player, cardUid) {
-  const idx = player.hand.findIndex(c => c.uid === cardUid);
+  const idx = player.hand.findIndex(c => c && c.uid === cardUid);
   if (idx < 0) return 'そのカードがありません';
   const def = CARD_BY_ID.get(player.hand[idx].defId);
   if (def.type !== 'armor') return '防具ではありません';
@@ -255,7 +262,7 @@ function useArmor(game, player, cardUid) {
     .filter(a => a.targetId === player.id && !defenseSummary(a).fullyBlocked)
     .sort((a, b) => a.impactAt - b.impactAt);
   if (targets.length === 0) return '防ぐべき攻撃がありません（カードは温存）';
-  player.hand.splice(idx, 1);
+  player.hand[idx] = null;
   targets[0].defenses.push({ playerId: player.id, cardName: def.name, element: def.element, reduction: def.power });
   refillHand(player);
   const s = defenseSummary(targets[0]);
@@ -288,7 +295,7 @@ function resolveImpacts(game, now) {
 function playCard(game, player, cardUid, targetId, now) {
   if (game.status !== 'playing') return 'バトル中ではありません';
   if (!player.alive) return '脱落しています';
-  const idx = player.hand.findIndex(c => c.uid === cardUid);
+  const idx = player.hand.findIndex(c => c && c.uid === cardUid);
   if (idx < 0) return 'そのカードがありません';
   const def = CARD_BY_ID.get(player.hand[idx].defId);
   if (def.type === 'armor') return useArmor(game, player, cardUid); // 防具はゲージ不要
@@ -302,7 +309,7 @@ function playCard(game, player, cardUid, targetId, now) {
     if (def.target === 'ally' && isEnemy(game, player, target)) return '敵は対象にできません';
   }
 
-  player.hand.splice(idx, 1);
+  player.hand[idx] = null; // 使ったスロットだけ空にする（補充は同じ位置）
   consumeGauge(player, now);
 
   if (def.type === 'weapon') {
@@ -319,16 +326,21 @@ function playCard(game, player, cardUid, targetId, now) {
       case 'shield': target.shield += def.power; pushEvent(game, 'shield', target.id, def.power, `障壁+${def.power}`); break;
       case 'buff': player.buff += def.power; pushEvent(game, 'status', player.id, def.power, `攻撃+${def.power}`); break;
       case 'swap': {
+        // スロットごと入れ替え（使った交換カードのスロットは相手側で補充される）
         const mine = player.hand; player.hand = target.hand; target.hand = mine;
         refillHand(player); refillHand(target);
         pushEvent(game, 'status', target.id, 0, '手札交換！');
         break;
       }
       case 'steal': {
-        if (target.hand.length) {
-          const i = Math.floor(Math.random() * target.hand.length);
-          player.hand.push(target.hand.splice(i, 1)[0]);
-          refillHand(target);
+        const filled = target.hand.map((c, i) => (c ? i : -1)).filter(i => i >= 0);
+        if (filled.length) {
+          const i = filled[Math.floor(Math.random() * filled.length)];
+          const stolen = target.hand[i];
+          target.hand[i] = null;
+          refillHand(target); // 相手は奪われたスロットだけ補充
+          const empty = player.hand.findIndex(c => !c);
+          if (empty >= 0) player.hand[empty] = stolen; // 使った奪取カードのスロットへ
         }
         pushEvent(game, 'status', target.id, 0, '奪われた！');
         break;
@@ -363,7 +375,7 @@ function cpuDefend(game, cpu, now) {
     // 重ねがけするが、途中で止めることもある（温存・判断ミス）
     let guard = 0;
     while (!defenseSummary(atk).fullyBlocked && guard++ < 4) {
-      const armors = cpu.hand
+      const armors = handCards(cpu)
         .map(c => ({ c, def: CARD_BY_ID.get(c.defId) }))
         .filter(x => x.def.type === 'armor')
         .sort((a, b) => {
@@ -389,7 +401,7 @@ function cpuAct(game, cpu, now) {
   const enemies = aliveEnemies(game, cpu);
   const allies = aliveAllies(game, cpu);
   if (!enemies.length) return;
-  const hand = cpu.hand.map(c => ({ c, def: CARD_BY_ID.get(c.defId) }));
+  const hand = handCards(cpu).map(c => ({ c, def: CARD_BY_ID.get(c.defId) }));
   const pick = (list) => list.length ? list[Math.floor(Math.random() * list.length)] : null;
 
   // 1) 味方・自分の回復／浄化を優先
@@ -447,7 +459,7 @@ function publicPlayer(game, p, now) {
     gauge: Math.min(1, p.gaugeMs / GAUGE_MS),
     frozen: p.frozenUntil > now,
     poison: p.poisonUntil > now, burn: p.burnUntil > now,
-    shield: p.shield, buff: p.buff, handCount: p.hand.length,
+    shield: p.shield, buff: p.buff, handCount: handCards(p).length,
     isHost: game.hostId === p.id,
   };
 }
@@ -458,7 +470,7 @@ function snapshot(game, me) {
     serverTime: now, version: ++game.snapshotSeq, winnerText: game.winnerText,
     hostId: game.hostId, myId: me ? me.id : null,
     players: game.players.map(p => publicPlayer(game, p, now)),
-    myHand: me ? me.hand.map(c => ({ uid: c.uid, ...CARD_BY_ID.get(c.defId) })) : [],
+    myHand: me ? me.hand.map(c => (c ? { uid: c.uid, ...CARD_BY_ID.get(c.defId) } : null)) : [], // スロット順、空きはnull
     pending: game.pending
       .slice().sort((a, b) => a.impactAt - b.impactAt)
       .map(a => {
