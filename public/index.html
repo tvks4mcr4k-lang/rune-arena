@@ -13,7 +13,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ルーンアリーナ">
-<link rel="stylesheet" href="/style.css?v=19">
+<link rel="stylesheet" href="/style.css?v=20">
 </head>
 <body>
 <main id="app">
@@ -45,7 +45,14 @@
     </div>
     <p id="mode-desc" class="mode-desc">最後の1人になるまで戦う個人戦（最大8人）</p>
 
+    <div id="tutorial-banner" class="tutorial-banner hidden">
+      <span class="tutorial-banner-text">初めての人は、操作しながら覚えられるチュートリアルがおすすめです</span>
+      <button id="btn-tutorial-banner" class="tutorial-banner-btn" type="button">やってみる</button>
+      <button id="btn-tutorial-dismiss" class="tutorial-banner-close" type="button" aria-label="閉じる">×</button>
+    </div>
+
     <div class="home-actions">
+      <button id="btn-tutorial" class="big-btn tutorial-btn" type="button">チュートリアル</button>
       <button id="btn-match" class="big-btn" type="button">ランダムマッチ</button>
       <button id="btn-create-room" class="big-btn sub" type="button">ルームを作って友だちと対戦</button>
       <div class="cpu-action">
@@ -97,6 +104,7 @@
   <!-- バトル -->
   <section id="screen-battle" class="screen hidden">
     <div id="battle-header"></div>
+    <div id="tutorial-guide" class="hidden"></div>
     <div id="allies" class="players"></div>
     <div id="my-status"></div>
     <div id="enemies" class="players"></div>
@@ -123,6 +131,6 @@
 <div id="offline-banner" class="float-chip warn hidden">オフラインです。対戦には接続が必要です。</div>
 <div id="update-banner" class="float-chip hidden">新しいバージョンがあります <button id="update-btn" type="button">更新する</button></div>
 
-<script src="/app.js?v=19"></script>
+<script src="/app.js?v=20"></script>
 </body>
 </html>

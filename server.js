@@ -31,6 +31,11 @@ const CHAT_MAX_LEN = 60;
 const CHAT_HISTORY = 30;
 const CHAT_INTERVAL_MS = 2000;  // 連投制限（1人あたり2秒に1件）
 const CHAT_STAMPS = ['よろしく！', 'ありがとう', 'すごい！', 'ごめん', 'がんばろう', 'GG'];
+// チュートリアル: 練習相手1体との台本対戦。手札は固定配布＋武器/防具/回復だけの補充で、
+// 奇跡・隠しカードは出ない。敵HPは低め、プレイヤーは倒れない（HP下限1）。
+const TUTORIAL_ENEMY_HP = 30;
+const TUTORIAL_HAND = ['w01', 'a01', 'h01', 'w05', 'a04', 'h01', 'w04', 'a03', 'w01', 'a01'];
+const TUTORIAL_REFILL = ['w05', 'a04', 'h01', 'w01', 'a01', 'w04', 'h01', 'a03'];
 
 // ---------------------------------------------------------------- カード定義
 // type: weapon(攻撃) / armor(防具) / heal(回復) / miracle(奇跡) / god(隠し)
@@ -84,8 +89,9 @@ function drawCardDef() {
   for (const c of CARDS) { if (r < c.weight) { def = c; break; } r -= c.weight; }
   return def;
 }
+function makeCard(defId) { return { uid: uidSeq++, defId }; }
 function drawCard() {
-  return { uid: uidSeq++, defId: drawCardDef().id };
+  return makeCard(drawCardDef().id);
 }
 function drawHand() { return Array.from({ length: HAND_SIZE }, drawCard); }
 
@@ -201,7 +207,18 @@ function consumeGauge(p, now) {
 function handCards(p) { return p.hand.filter(Boolean); }
 function refillHand(p) {
   while (p.hand.length < HAND_SIZE) p.hand.push(null);
-  for (let i = 0; i < HAND_SIZE; i++) if (!p.hand[i]) p.hand[i] = drawCard();
+  for (let i = 0; i < HAND_SIZE; i++) {
+    if (p.hand[i]) continue;
+    // チュートリアル中は武器・防具・回復だけを決まった順で補充する（詰み防止）
+    p.hand[i] = p.tutorialDeck
+      ? makeCard(p.tutorialDeck[p.tutorialDeckIdx++ % p.tutorialDeck.length])
+      : drawCard();
+  }
+}
+// チュートリアルの各ステップで必要な種類のカードが手札に無ければ、最後のスロットに配る
+function ensureTutorialCard(p, type, defId) {
+  if (p.hand.some(c => c && CARD_BY_ID.get(c.defId).type === type)) return;
+  p.hand[HAND_SIZE - 1] = makeCard(defId);
 }
 function removeFromHand(p, uid) {
   const i = p.hand.findIndex(c => c && c.uid === uid);
@@ -223,6 +240,24 @@ function startBattle(game) {
     p.gaugeUpdatedAt = now; p.frozenUntil = 0; p.gaugeIntervalMs = GAUGE_MS;
     p.poisonUntil = 0; p.ambushUntil = 0; p.godUntil = 0; p.shield = 0;
     p.cpuReadyAt = 0; p.cpuPlans = new Map();
+    p.tutorialDeck = null; p.tutorialDeckIdx = 0;
+  }
+  if (game.kind === 'tutorial') {
+    const human = game.players.find(p => !p.isCpu);
+    const dummy = game.players.find(p => p.isCpu);
+    game.tutorial = { step: 0, nextEnemyAttackAt: 0 };
+    if (human) {
+      human.hand = TUTORIAL_HAND.map(makeCard);
+      human.gaugeMs = 5800; // まず約3秒待ってゲージ満タンを体験する
+      human.tutorialDeck = TUTORIAL_REFILL;
+    }
+    if (dummy) {
+      dummy.hp = TUTORIAL_ENEMY_HP; dummy.maxHp = TUTORIAL_ENEMY_HP;
+      dummy.hand = TUTORIAL_HAND.map(makeCard);
+      dummy.gaugeMs = 0;
+    }
+  } else {
+    game.tutorial = null;
   }
   pushEvent(game, 'info', null, 0, 'バトル開始！');
 }
@@ -233,7 +268,9 @@ function checkWin(game) {
   if (game.mode === 'solo') {
     if (alive.length <= 1) {
       game.status = 'finished';
-      game.winnerText = alive.length === 1 ? `${alive[0].name} の勝利！` : '引き分け';
+      game.winnerText = game.kind === 'tutorial' && alive.length === 1 && !alive[0].isCpu
+        ? 'チュートリアル完了！'
+        : alive.length === 1 ? `${alive[0].name} の勝利！` : '引き分け';
       pushEvent(game, 'info', alive[0] ? alive[0].id : null, 0, game.winnerText);
     }
   } else {
@@ -267,7 +304,7 @@ function applyDamage(game, target, amount, opts) {
     pushEvent(game, 'shield', target.id, absorbed, '結界破壊！');
   }
   if (rest > 0) {
-    target.hp = Math.max(0, target.hp - rest);
+    target.hp = Math.max(game.kind === 'tutorial' && !target.isCpu ? 1 : 0, target.hp - rest); // チュートリアルでは倒れない
     pushEvent(game, 'damage', target.id, rest, label || `-${rest}`);
   } else if (amount > 0) {
     pushEvent(game, 'block', target.id, 0, '防いだ！');
@@ -318,7 +355,7 @@ function launchAttack(game, attacker, target, def, power, now) {
   };
   game.pending.push(atk);
   pushEvent(game, 'attack', target.id, finalPower, `${def.icon}${finalPower}`);
-  if (target.isCpu) planCpuDefense(target, atk, now);
+  if (target.isCpu && game.kind !== 'tutorial') planCpuDefense(target, atk, now); // 練習相手は防御しない
   return atk;
 }
 function defenseSummary(atk) {
@@ -342,6 +379,10 @@ function useArmor(game, player, cardUid) {
   player.hand[idx] = null;
   targets[0].defenses.push({ playerId: player.id, cardName: def.name, reduction: def.power, reflect: def.reflect || 0 });
   refillHand(player);
+  if (game.kind === 'tutorial' && !player.isCpu && game.tutorial && game.tutorial.step === 2) {
+    game.tutorial.step = 3;
+    ensureTutorialCard(player, 'heal', 'h01');
+  }
   const s = defenseSummary(targets[0]);
   pushEvent(game, 'defend', player.id, def.power, s.fullyBlocked ? '完全防御！' : `軽減${s.reduction}`);
   return null;
@@ -376,7 +417,17 @@ function playCard(game, player, cardUid, targetId, now) {
   const idx = player.hand.findIndex(c => c && c.uid === cardUid);
   if (idx < 0) return 'そのカードがありません';
   const def = CARD_BY_ID.get(player.hand[idx].defId);
-  if (def.type === 'armor') return useArmor(game, player, cardUid); // 防具はゲージ不要
+  if (def.type === 'armor') return useArmor(game, player, cardUid); // 防具はゲージ不要（チュートリアル中もいつでも可）
+  if (game.kind === 'tutorial' && !player.isCpu && game.tutorial) {
+    let step = game.tutorial.step;
+    // ゲージ満タン直後の自動発動でも弾かれないよう、ここでもステップを進める
+    if (step === 0 && gaugeReady(player, now)) { game.tutorial.step = 1; step = 1; }
+    if (step === 0) return 'まずは行動ゲージが溜まるのを待とう';
+    if (step === 1 && def.type !== 'weapon') return '武器カードで攻撃してみよう';
+    if (step === 2) return 'まずは防具カードで防御してみよう';
+    if (step === 3 && def.type !== 'heal') return '回復カードを使ってみよう';
+    if (step === 4) return 'カードを選んで「捨てて引き直す」を押してみよう';
+  }
   if (!gaugeReady(player, now)) return '行動ゲージが溜まっていません';
 
   const target = targetId ? game.players.find(p => p.id === targetId) : null;
@@ -432,8 +483,42 @@ function playCard(game, player, cardUid, targetId, now) {
     applyDamage(game, target, godDamage, { now, source: 'omniscient' });
   }
   refillHand(player);
+  if (game.kind === 'tutorial' && !player.isCpu && game.tutorial) {
+    if (game.tutorial.step === 1 && def.type === 'weapon') {
+      game.tutorial.step = 2;
+      game.tutorial.nextEnemyAttackAt = now + 1800; // 少し置いてから敵の攻撃が来る
+      ensureTutorialCard(player, 'armor', 'a01');
+    } else if (game.tutorial.step === 3 && def.type === 'heal') {
+      game.tutorial.step = 4;
+    }
+  }
   game.updatedAt = now;
   return null;
+}
+
+// チュートリアルの台本進行（ゲームループから毎回呼ぶ）
+// step: 0 ゲージ待ち → 1 攻撃 → 2 防御 → 3 回復 → 4 捨てて引き直し → 5 自由戦闘
+function tutorialUpdate(game, now) {
+  const t = game.tutorial;
+  if (!t || game.status !== 'playing') return;
+  const human = game.players.find(p => !p.isCpu);
+  const dummy = game.players.find(p => p.isCpu);
+  if (!human || !dummy || !human.alive || !dummy.alive) return;
+  if (t.step === 0 && gaugeReady(human, now)) {
+    t.step = 1;
+    ensureTutorialCard(human, 'weapon', 'w01');
+  }
+  if (t.step < 5) { dummy.gaugeMs = 0; dummy.gaugeUpdatedAt = now; } // 自由戦闘までは敵のゲージを止める
+  if (t.step === 2 && now >= t.nextEnemyAttackAt &&
+      !game.pending.some(a => a.attackerId === dummy.id && a.targetId === human.id)) {
+    // 防御できずに着弾したら、少し置いてもう一度攻撃してくる（成功するまで繰り返す）
+    launchAttack(game, dummy, human, CARD_BY_ID.get('w01'), 8, now);
+    t.nextEnemyAttackAt = now + 7000;
+  }
+  if (t.step >= 5 && gaugeReady(dummy, now)) {
+    launchAttack(game, dummy, human, CARD_BY_ID.get('w01'), 8, now);
+    consumeGauge(dummy, now);
+  }
 }
 
 // ---------------------------------------------------------------- CPU
@@ -604,7 +689,8 @@ function publicPlayer(game, p, now) {
 function snapshot(game, me, opts) {
   const now = Date.now();
   return {
-    code: game.code, mode: game.mode, status: game.status,
+    code: game.code, mode: game.mode, kind: game.kind, status: game.status,
+    tutorial: game.tutorial ? { step: game.tutorial.step, total: 6 } : null,
     serverTime: now, startedAt: game.startedAt || null, version: ++game.snapshotSeq, winnerText: game.winnerText,
     hostId: game.hostId, myId: me ? me.id : null,
     players: game.players.map(p => publicPlayer(game, p, now)),
@@ -624,9 +710,9 @@ function snapshot(game, me, opts) {
       }),
     events: game.events.slice(-30),
     // チャットは差分送信（chatAfter以降だけ。未指定なら直近30件）
-    chatEnabled: game.kind !== 'cpu',
+    chatEnabled: game.kind === 'room' || game.kind === 'match',
     chatSeq: game.chatSeq,
-    chat: game.kind === 'cpu' ? [] : game.chat.filter(m =>
+    chat: (game.kind !== 'room' && game.kind !== 'match') ? [] : game.chat.filter(m =>
       opts && typeof opts.chatAfter === 'number' ? m.seq > opts.chatAfter : true).slice(-CHAT_HISTORY),
   };
 }
@@ -674,6 +760,15 @@ function handleCreate(body) {
     game.players.push(me); game.hostId = me.id;
     for (let i = 1; i < size; i++) addCpu(game, 0);
     for (let i = 0; i < size; i++) addCpu(game, 1);
+    startBattle(game);
+    return { game, me };
+  }
+  if (kind === 'tutorial') {
+    const game = createGame('solo', 'tutorial');
+    const me = makePlayer(name, false, null, icon, body.photo);
+    game.players.push(me); game.hostId = me.id;
+    const dummy = addCpu(game);
+    if (dummy) dummy.name = '練習相手';
     startBattle(game);
     return { game, me };
   }
@@ -761,14 +856,18 @@ function handleAction(game, me, body) {
     }
     case 'discard': {
       if (game.status !== 'playing' || !me.alive) return '今は捨てられません';
+      if (game.kind === 'tutorial' && game.tutorial && game.tutorial.step < 4) {
+        return '今はガイドの指示どおりに動いてみよう';
+      }
       if (!gaugeReady(me, now)) return '行動ゲージが溜まっていません';
       if (!removeFromHand(me, Number(body.cardUid))) return 'そのカードがありません';
       consumeGauge(me, now);
       refillHand(me);
+      if (game.kind === 'tutorial' && game.tutorial && game.tutorial.step === 4) game.tutorial.step = 5;
       return null;
     }
     case 'chat': {
-      if (game.kind === 'cpu') return 'CPU対戦ではチャットできません';
+      if (game.kind === 'cpu' || game.kind === 'tutorial') return 'この対戦ではチャットできません';
       let text, stamp = false;
       if (body.stamp !== undefined) {
         if (!CHAT_STAMPS.includes(body.stamp)) return 'そのスタンプはありません';
@@ -940,8 +1039,9 @@ const gameLoop = setInterval(() => {
         p.nextDotAt = now + 5000;
         applyDamage(game, p, 2, { now, source: 'poison' }); // 毒は障壁を消費しない・唯一神で無効
       }
-      if (p.isCpu) { cpuDefend(game, p, now); cpuAct(game, p, now); }
+      if (p.isCpu && game.kind !== 'tutorial') { cpuDefend(game, p, now); cpuAct(game, p, now); }
     }
+    if (game.kind === 'tutorial') tutorialUpdate(game, now);
     resolveImpacts(game, now);
     checkWin(game);
   }
@@ -1142,6 +1242,6 @@ module.exports = {
   setMatchWaitMs(ms) { MATCH_WAIT_MS = ms; },
   createGame, makePlayer, startBattle, playCard, applyStatus, cleansePlayer, snapshot,
   drawCardDef, applyDamage, resolveImpacts, gaugeReady, useArmor, launchAttack, cpuAct,
-  handleAction, joinMatchQueue, processMatchQueues, cancelMatch, matchQueues, queueCount,
+  handleAction, handleCreate, tutorialUpdate, joinMatchQueue, processMatchQueues, cancelMatch, matchQueues, queueCount,
   matchStatusPayload, games,
 };

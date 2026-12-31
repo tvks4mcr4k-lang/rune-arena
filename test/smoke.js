@@ -52,7 +52,7 @@ async function main() {
     check('バトル配置は敵→選択行→手札',
       top.text.indexOf('id="enemies"') < top.text.indexOf('id="selection-status"') &&
       top.text.indexOf('id="selection-status"') < top.text.indexOf('id="hand"'));
-    check('アセット参照がv19', top.text.includes('/style.css?v=19') && top.text.includes('/app.js?v=19'));
+    check('アセット参照がv20', top.text.includes('/style.css?v=20') && top.text.includes('/app.js?v=20'));
     check('遊び方の数値が新しい', top.text.includes('約9秒') && top.text.includes('約4.5秒後に着弾') &&
       top.text.includes('初期HP') && top.text.includes('50') && top.text.includes('不意打ち') &&
       top.text.includes('ランダムマッチ') && !top.text.includes('7.5秒') && !top.text.includes('9.5秒'));
@@ -70,7 +70,7 @@ async function main() {
     check('sw.js 200', sw.status === 200);
     check('sw.js Content-Type javascript', /javascript/.test(sw.headers.get('content-type') || ''));
     check('sw.js は /api/ をキャッシュしない', sw.text.includes("startsWith('/api/')"));
-    check('sw.js バージョン付きキャッシュ', sw.text.includes("rune-arena-v19") && sw.text.includes('?v=19'));
+    check('sw.js バージョン付きキャッシュ', sw.text.includes("rune-arena-v20") && sw.text.includes('?v=20'));
 
     // CORS（itch.io等の別オリジン埋め込み対応）
     const pre = await fetch(BASE + '/api/create', { method: 'OPTIONS', headers: { Origin: 'https://html-classic.itch.zone', 'Access-Control-Request-Method': 'POST', 'Access-Control-Request-Headers': 'content-type,x-player-token' } });
@@ -81,13 +81,13 @@ async function main() {
     const corsGet = await fetch(BASE + '/api/state?code=XXXX', { headers: { Origin: 'https://html-classic.itch.zone' } });
     check('API応答にCORSヘッダー', corsGet.headers.get('access-control-allow-origin') === '*');
 
-    const css = await req('GET', '/style.css?v=19');
+    const css = await req('GET', '/style.css?v=20');
     check('#appがスクロール領域（iframe内スクロール対応）',
       /#app\{[^}]*height:100dvh;overflow-y:auto/.test(css.text) &&
       css.text.includes('-webkit-overflow-scrolling:touch'));
     check('バトル時は#appスクロール固定',
       /#app:has\(#screen-battle:not\(\.hidden\)\)\{[^}]*overflow:hidden/.test(css.text));
-    const appJs = await req('GET', '/app.js?v=19');
+    const appJs = await req('GET', '/app.js?v=20');
     check('カード一覧に不意打ちと新数値', appJs.text.includes('不意打ち') && appJs.text.includes('障壁6') &&
       appJs.text.includes('4秒止める') && !appJs.text.includes('障壁10') && !appJs.text.includes('6秒止める'));
     check('遊び方に結界1発破壊の説明', top.text.includes('1発で壊れます'));
@@ -100,6 +100,12 @@ async function main() {
       top.text.includes('全25種'));
     check('ホームにランダムマッチとチャットUI',
       top.text.includes('id="btn-match"') && top.text.includes('id="chat-panel"') && top.text.includes('id="chat-input"'));
+    check('ホームにチュートリアル入口とガイド帯',
+      top.text.includes('id="btn-tutorial"') && top.text.includes('id="tutorial-banner"') &&
+      top.text.includes('id="tutorial-guide"'));
+    check('チュートリアル案内に隠しカードが出ない',
+      appJs.text.includes('TUTORIAL_STEPS') &&
+      !appJs.text.slice(appJs.text.indexOf('const TUTORIAL_STEPS'), appJs.text.indexOf('];', appJs.text.indexOf('const TUTORIAL_STEPS'))).includes('全知全能'));
 
     for (const icon of ['/icons/icon-192.png', '/icons/icon-512.png', '/icons/icon-maskable-512.png', '/icons/apple-touch-icon.png']) {
       const r = await fetch(BASE + icon);
@@ -750,6 +756,59 @@ async function main() {
     eng.processMatchQueues(MT + 93000 + 16000);
     check('ポーリングが途絶えた人はキューから外れる', eng.queueCount('solo') === 0 && !e6.matchedCode);
     eng.setMatchWaitMs(30000);
+
+    console.log('[チュートリアル]');
+    const tutApi = await req('POST', '/api/create', { kind: 'tutorial', name: '新人', icon: '⚔️' });
+    const tutSnap = tutApi.json.snapshot;
+    check('チュートリアルが即開始（1対1）', tutApi.status === 200 && tutSnap.status === 'playing' &&
+      tutSnap.kind === 'tutorial' && tutSnap.players.length === 2 && tutSnap.tutorial.step === 0);
+    check('練習相手はHP30・チャット無効',
+      tutSnap.players.find(pl => pl.isCpu).hp === 30 && tutSnap.players.find(pl => pl.isCpu).name === '練習相手' &&
+      tutSnap.chatEnabled === false);
+    check('固定手札は武器・防具・回復のみ',
+      tutSnap.myHand.every(c => ['weapon', 'armor', 'heal'].includes(c.type)) &&
+      ['weapon', 'armor', 'heal'].every(t => tutSnap.myHand.some(c => c.type === t)));
+    // ユニット: ステップを一通り進める
+    const tut = eng.handleCreate({ kind: 'tutorial', name: '新人2' });
+    const tg = tut.game, th = tut.me;
+    const td = tg.players.find(pl => pl.isCpu);
+    const tNow = Date.now();
+    check('step0ではカード使用が止められる',
+      eng.playCard(tg, th, th.hand[0].uid, td.id, tNow) !== null && tg.tutorial.step === 0);
+    th.gaugeMs = 9000; th.gaugeUpdatedAt = tNow;
+    eng.tutorialUpdate(tg, tNow);
+    check('ゲージ満タンでstep1（攻撃）へ', tg.tutorial.step === 1);
+    const tutHealCard = th.hand.find(c => eng.CARDS.find(d => d.id === c.defId).type === 'heal');
+    check('step1では回復が止められる', eng.playCard(tg, th, tutHealCard.uid, th.id, tNow) !== null);
+    const tutWeaponCard = th.hand.find(c => eng.CARDS.find(d => d.id === c.defId).type === 'weapon');
+    check('武器で攻撃するとstep2（防御）へ',
+      eng.playCard(tg, th, tutWeaponCard.uid, td.id, tNow) === null && tg.tutorial.step === 2 &&
+      tg.pending.some(a => a.targetId === td.id));
+    eng.tutorialUpdate(tg, tg.tutorial.nextEnemyAttackAt);
+    check('敵の攻撃が予告される', tg.pending.some(a => a.attackerId === td.id && a.targetId === th.id && a.power === 8));
+    const tutArmorCard = th.hand.find(c => eng.CARDS.find(d => d.id === c.defId).type === 'armor');
+    check('防具で防御するとstep3（回復）へ',
+      eng.useArmor(tg, th, tutArmorCard.uid) === null && tg.tutorial.step === 3);
+    th.hp = 40; th.gaugeMs = 9000; th.gaugeUpdatedAt = tNow;
+    const tutHeal2 = th.hand.find(c => eng.CARDS.find(d => d.id === c.defId).type === 'heal');
+    check('回復するとstep4（捨てて引き直し）へ',
+      eng.playCard(tg, th, tutHeal2.uid, th.id, tNow) === null && tg.tutorial.step === 4 && th.hp === 50);
+    th.gaugeMs = 9000; th.gaugeUpdatedAt = tNow;
+    check('捨てて引き直すとstep5（自由戦闘）へ',
+      eng.handleAction(tg, th, { action: 'discard', cardUid: th.hand[0].uid }) === null && tg.tutorial.step === 5);
+    check('補充は武器・防具・回復のみ（奇跡・隠しなし）',
+      th.hand.every(c => ['weapon', 'armor', 'heal'].includes(eng.CARDS.find(d => d.id === c.defId).type)));
+    check('プレイヤーは倒れない（HP下限1）', (() => {
+      eng.applyDamage(tg, th, 999, { now: tNow, source: 'attack' });
+      return th.alive && th.hp === 1;
+    })());
+    td.hp = 5; th.gaugeMs = 9000; th.gaugeUpdatedAt = tNow;
+    const tutFinWeapon = th.hand.find(c => eng.CARDS.find(d => d.id === c.defId).type === 'weapon');
+    eng.playCard(tg, th, tutFinWeapon.uid, td.id, tNow);
+    eng.resolveImpacts(tg, tNow + 10000);
+    check('練習相手を倒すと完了', tg.status === 'finished' && tg.winnerText === 'チュートリアル完了！');
+    check('チュートリアルではチャット不可',
+      eng.handleAction(tg, th, { action: 'chat', text: 'hi' }) !== null);
 
     // チャット検証（ユニット）
     const cpuGame = eng.createGame('solo', 'cpu');

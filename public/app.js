@@ -125,6 +125,19 @@ const CATALOG = [
   ]],
 ];
 
+// チュートリアルのステップ案内（進行はサーバー側の状態機械が管理する）
+const TUTORIAL_STEPS = [
+  { title: '行動ゲージが溜まるのを待とう', desc: 'カードはゲージが満タンになると使えます（約9秒）。防具だけはゲージなしでいつでも切れます。', highlight: null },
+  { title: '武器カード → 練習相手の順にタップ', desc: '攻撃は約4.5秒後に着弾します。その間に相手は防具で防御できます。', highlight: 'weapon' },
+  { title: '防具カードをタップして防御', desc: '敵の攻撃が迫っています。カウントダウン中いつでも切れて、重ねがけもできます。ゲージは減りません。', highlight: 'armor' },
+  { title: '回復カード → 自分をタップ', desc: '回復はすぐ効きます。ゲージが溜まってから使えます。', highlight: 'heal' },
+  { title: 'カードを選んで「捨てて引き直す」', desc: 'いらないカードは捨てて引き直せます（ゲージを消費します）。', highlight: null },
+  { title: '自由に戦って練習相手を倒そう', desc: '武器で攻撃し、防具で守り、回復で立て直す。基本はこれだけです。', highlight: null },
+];
+function tutorialStep() {
+  return snap && snap.kind === 'tutorial' && snap.tutorial ? snap.tutorial.step : null;
+}
+
 let session = null;
 let snap = null;
 // 表示用サーバークロック: performance.now()で単調に進め、サーバーとの差は
@@ -361,6 +374,10 @@ function applySnapshot(s, timing) {
         if (ev.kind === 'damage') flashUntil.set(ev.playerId, Date.now() + 500);
       }
     }
+  }
+  if (s.kind === 'tutorial' && s.status === 'finished') {
+    try { localStorage.setItem('ra-tutorial-done', '1'); } catch { /* 保存できなくても続行 */ }
+    updateTutorialBanner();
   }
   mergeChat(s);
   render();
@@ -697,6 +714,19 @@ $('btn-match-cancel').onclick = async () => {
   }
 };
 $('btn-match').innerHTML = icon('users', 20) + 'ランダムマッチ';
+function updateTutorialBanner() {
+  const done = localStorage.getItem('ra-tutorial-done') === '1';
+  const dismissed = localStorage.getItem('ra-tutorial-banner-dismissed') === '1';
+  $('tutorial-banner').classList.toggle('hidden', done || dismissed);
+  $('btn-tutorial').innerHTML = icon('play', 20) + (done ? 'チュートリアル（もう一度）' : 'チュートリアル');
+}
+$('btn-tutorial').onclick = () => createGame({ kind: 'tutorial' });
+$('btn-tutorial-banner').onclick = () => createGame({ kind: 'tutorial' });
+$('btn-tutorial-dismiss').onclick = () => {
+  try { localStorage.setItem('ra-tutorial-banner-dismissed', '1'); } catch { /* ignore */ }
+  updateTutorialBanner();
+};
+updateTutorialBanner();
 
 setHomeMode('solo');
 $('tab-team').onclick = () => setHomeMode('team');
@@ -749,7 +779,8 @@ function gaugeRemainSec(p, est) {
 function renderSignature() {
   if (!snap) return 'home';
   return JSON.stringify({
-    code: snap.code, mode: snap.mode, status: snap.status,
+    code: snap.code, mode: snap.mode, kind: snap.kind, status: snap.status,
+    tutorialStep: snap.tutorial ? snap.tutorial.step : null,
     hostId: snap.hostId, myId: snap.myId, winnerText: snap.winnerText,
     players: snap.players.map(p => [
       p.id, p.name, p.icon, p.photo, p.isCpu, p.team, p.hp, p.alive, p.frozen, p.poison, p.ambushUntil,
@@ -838,7 +869,7 @@ function renderLobby() {
 async function leaveGame() {
   if (session) { try { await doAction('leave'); } catch { /* ignore */ } }
   session = null; snap = null; selectedCardUid = null; lockedTargetId = null; battleError = ''; clearTimeout(battleErrorTimer); resetSnapshotTracking();
-  saveSession(); stopPolling(); showScreen('home'); chatSessionCode = null; chatMessages = []; lastChatSeq = 0; chatUnread = 0; chatOpen = false; updateChatUi();
+  saveSession(); stopPolling(); showScreen('home'); updateTutorialBanner(); chatSessionCode = null; chatMessages = []; lastChatSeq = 0; chatUnread = 0; chatOpen = false; updateChatUi();
 }
 
 // ---------------------------------------------------------------- バトル描画
@@ -917,8 +948,9 @@ function playerPanel(p, compact, narrow) {
   const shownIncoming = sortedIncoming.slice(0, 1);
   const restIncoming = sortedIncoming.slice(1);
   const displayName = compact && p.isCpu ? p.name.replace(/^CPU/, '') : p.name.replace(/（CPU）$/, '');
+  const tutTarget = tutorialStep() === 1 && isEnemy(p) && p.alive;
   return `
-  <div class="player ${compact ? 'compact' : ''} ${p.id === snap.myId ? 'me' : ''} ${snap.mode === 'team' ? 'team-' + p.team : ''} ${!p.alive ? 'dead' : ''} ${targetable ? 'targetable' : ''} ${locked ? 'locked' : ''} ${dim ? 'dim' : ''} ${(flashUntil.get(p.id) || 0) > Date.now() ? 'flash' : ''}" data-player="${p.id}">
+  <div class="player ${tutTarget ? 'tutorial-target' : ''} ${compact ? 'compact' : ''} ${p.id === snap.myId ? 'me' : ''} ${snap.mode === 'team' ? 'team-' + p.team : ''} ${!p.alive ? 'dead' : ''} ${targetable ? 'targetable' : ''} ${locked ? 'locked' : ''} ${dim ? 'dim' : ''} ${(flashUntil.get(p.id) || 0) > Date.now() ? 'flash' : ''}" data-player="${p.id}">
     ${badge}
     <div class="p-line1">
       ${avatarHtml(p, 'p-avatar', compact ? p.handCount : null)}
@@ -966,6 +998,23 @@ function renderBattle() {
     <span class="hchip time">${icon('timer', 16)}<span data-elapsed>${mmss}</span></span>${scoreChip}
     <button class="exit-btn" id="btn-exit" type="button" aria-label="退出">×</button>`;
   $('btn-exit').onclick = leaveGame;
+
+  // チュートリアルのガイド（ステータスを隠さない小さな帯。×でいつでも終了）
+  const guideEl = $('tutorial-guide');
+  const tStep = tutorialStep();
+  if (tStep != null && snap.status === 'playing') {
+    const st = TUTORIAL_STEPS[Math.min(tStep, TUTORIAL_STEPS.length - 1)];
+    guideEl.className = 'tutorial-guide';
+    guideEl.innerHTML = `<span class="tut-main">
+        <span class="tut-title"><span class="tut-progress">ステップ${tStep + 1}/${snap.tutorial.total}</span>${esc(st.title)}</span>
+        <span class="tut-desc">${esc(st.desc)}</span>
+      </span>
+      <button class="tut-skip" id="btn-tutorial-skip" type="button" aria-label="チュートリアルを終了">×</button>`;
+    $('btn-tutorial-skip').onclick = leaveGame;
+  } else {
+    guideEl.className = 'hidden';
+    guideEl.innerHTML = '';
+  }
 
   const alliesEl = $('allies');
   alliesEl.style.gridTemplateColumns = `repeat(${Math.max(1, Math.min(4, allies.length))}, minmax(0, 1fr))`;
@@ -1018,7 +1067,7 @@ function renderBattle() {
       `${icon(cardIconName(sel), 16)}「${esc(sel.name)}」${guide}${wait}`,
       lockedValid && !full ? 'ゲージが溜まったら、そのまま発動します。'
         : `${esc(sel.desc)}（対象: ${targetRangeText(sel)}）`,
-      `<button class="mini-btn" id="btn-discard" type="button" ${full ? '' : 'disabled'}>捨てて引き直す</button>
+      `<button class="mini-btn${tutorialStep() === 4 ? ' tutorial-highlight-btn' : ''}" id="btn-discard" type="button" ${full ? '' : 'disabled'}>捨てて引き直す</button>
        <button class="mini-btn" id="btn-cancel-sel" type="button">やめる</button>`);
     $('btn-cancel-sel').onclick = () => { selectedCardUid = null; render(); };
     $('btn-discard').onclick = async () => {
@@ -1061,8 +1110,10 @@ function renderBattle() {
       : defendReady
         ? `<span class="card-badge defend">${snap.pending.filter(a => a.targetId === snap.myId && a.defenseCount).length ? '重ねられる' : '防御できる'}</span>`
         : '';
+    const tStepNow = tutorialStep();
+    const tutHighlight = tStepNow != null && TUTORIAL_STEPS[tStepNow] && TUTORIAL_STEPS[tStepNow].highlight === c.type;
     return `
-    <div class="card type-${c.type} ${isSel ? 'selected' : ''} ${defendReady && !isSel ? 'defend-ready' : ''} ${usable ? '' : 'notready'}" data-card="${c.uid}">
+    <div class="card type-${c.type} ${tutHighlight ? 'tutorial-highlight' : ''} ${isSel ? 'selected' : ''} ${defendReady && !isSel ? 'defend-ready' : ''} ${usable ? '' : 'notready'}" data-card="${c.uid}">
       <div class="chip">${TYPE_LABEL[c.type]}</div>
       <div class="icon-box">${icon(cardIconName(c), compact ? 25 : 29)}</div>
       <div class="cname">${esc(c.name)}</div>
@@ -1090,6 +1141,22 @@ function showBattleError(msg) {
 function renderFinish() {
   const overlay = $('finish-overlay');
   if (snap.status !== 'finished') { overlay.classList.add('hidden'); overlay.innerHTML = ''; return; }
+  if (snap.kind === 'tutorial') {
+    overlay.innerHTML = `<div class="finish-box">
+      <h2>${icon('trophy', 26)} チュートリアル完了！</h2>
+      <p class="tutorial-done-text">基本は覚えました。あとは実戦です。ランダムマッチで他のプレイヤーと戦うか、CPUと練習しましょう。</p>
+      <div class="finish-btns">
+        <button class="big-btn" id="btn-tut-match" type="button">${icon('users', 20)}ランダムマッチへ</button>
+        <button class="big-btn sub" id="btn-tut-cpu" type="button">${icon('bot', 20)}CPUと対戦</button>
+        <button class="big-btn sub" id="btn-tut-home" type="button">ホームに戻る</button>
+      </div>
+    </div>`;
+    overlay.classList.remove('hidden');
+    $('btn-tut-match').onclick = async () => { await leaveGame(); $('btn-match').click(); };
+    $('btn-tut-cpu').onclick = async () => { await leaveGame(); $('btn-cpu').click(); };
+    $('btn-tut-home').onclick = leaveGame;
+    return;
+  }
   const m = me();
   const isHost = m && snap.hostId === m.id;
   const ranked = snap.players.slice().sort((a, b) => (b.alive - a.alive) || (b.hp - a.hp));
