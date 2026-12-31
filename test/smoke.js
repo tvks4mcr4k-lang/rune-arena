@@ -72,6 +72,15 @@ async function main() {
     check('sw.js は /api/ をキャッシュしない', sw.text.includes("startsWith('/api/')"));
     check('sw.js バージョン付きキャッシュ', sw.text.includes("rune-arena-v18") && sw.text.includes('?v=18'));
 
+    // CORS（itch.io等の別オリジン埋め込み対応）
+    const pre = await fetch(BASE + '/api/create', { method: 'OPTIONS', headers: { Origin: 'https://html-classic.itch.zone', 'Access-Control-Request-Method': 'POST', 'Access-Control-Request-Headers': 'content-type,x-player-token' } });
+    check('CORSプリフライト 204', pre.status === 204);
+    check('CORS Allow-Origin *', pre.headers.get('access-control-allow-origin') === '*');
+    check('CORS Allow-Methods', /POST/.test(pre.headers.get('access-control-allow-methods') || ''));
+    check('CORS Allow-Headersにx-player-token', /x-player-token/i.test(pre.headers.get('access-control-allow-headers') || ''));
+    const corsGet = await fetch(BASE + '/api/state?code=XXXX', { headers: { Origin: 'https://html-classic.itch.zone' } });
+    check('API応答にCORSヘッダー', corsGet.headers.get('access-control-allow-origin') === '*');
+
     const appJs = await req('GET', '/app.js?v=18');
     check('カード一覧に不意打ちと新数値', appJs.text.includes('不意打ち') && appJs.text.includes('障壁6') &&
       appJs.text.includes('4秒止める') && !appJs.text.includes('障壁10') && !appJs.text.includes('6秒止める'));

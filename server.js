@@ -1002,6 +1002,17 @@ function findPlayer(game, req) {
 }
 
 async function handleApi(req, res, url) {
+  // CORS: itch.io等の別オリジン埋め込みからも対戦できるようにする。
+  // 認証は x-player-token ヘッダーのトークン方式でCookieを使わないため * でよい。
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  if (req.method === 'OPTIONS') {
+    res.writeHead(204, {
+      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type, x-player-token',
+      'Access-Control-Max-Age': '86400',
+    });
+    return res.end();
+  }
   const ip = req.socket.remoteAddress || 'unknown';
   if (rateLimited(ip)) return sendJson(res, 429, { error: 'リクエストが多すぎます' });
 
