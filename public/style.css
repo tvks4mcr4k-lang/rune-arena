@@ -12,16 +12,17 @@
   :root{--bg:#1a1e25;--surface:#262b34;--surface-2:#30363f;--dim:#aeb6c2;--border:#4c545f}
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;padding:0;touch-action:manipulation}
+html,body{margin:0;padding:0;height:100%;touch-action:manipulation}
 body{
   font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;
-  background:var(--bg);color:var(--text);min-height:100dvh;font-weight:700;
+  background:var(--bg);color:var(--text);height:100dvh;overflow:hidden;font-weight:700;
   font-variant-numeric:tabular-nums;color-scheme:dark;
 }
 .hidden{display:none!important}
 button{font:inherit;cursor:pointer;min-height:40px}
 svg.ic{flex:none;vertical-align:-3px}
-#app{max-width:672px;margin:0 auto;padding:var(--sat) calc(16px + var(--sar)) calc(40px + var(--sab)) calc(16px + var(--sal))}
+/* スクロールはbody任せにせず#app自身が担う（itch.io等のiframe内でも効くように） */
+#app{max-width:672px;margin:0 auto;height:100vh;height:100dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;padding:var(--sat) calc(16px + var(--sar)) calc(40px + var(--sab)) calc(16px + var(--sal))}
 
 /* インストール案内（小さな箱） */
 .install-box{
@@ -458,7 +459,7 @@ body:has(#screen-battle:not(.hidden)){overflow:hidden}
   *{animation:none!important;transition:none!important}
 }
 /* バトル時は1画面固定（ホーム用の余白を消す） */
-#app:has(#screen-battle:not(.hidden)){padding:var(--sat) calc(8px + var(--sar)) 0 calc(8px + var(--sal));max-width:792px}
+#app:has(#screen-battle:not(.hidden)){padding:var(--sat) calc(8px + var(--sar)) 0 calc(8px + var(--sal));max-width:792px;overflow:hidden}
 #app:has(#screen-lobby:not(.hidden)){padding-bottom:calc(40px + var(--sab))}
 
 /* 人数が多い時の密度段階（6人=density-2、7〜8人=density-3）。少ない時は無効 */

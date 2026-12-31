@@ -496,8 +496,10 @@ function doAction(action, extra) {
   actionQueue = result.catch(() => {});
   return result;
 }
+let currentScreen = null;
 function showScreen(name) {
   for (const s of ['home', 'lobby', 'battle']) $('screen-' + s).classList.toggle('hidden', s !== name);
+  if (name !== currentScreen) { currentScreen = name; $('app').scrollTop = 0; }
   if (name !== 'battle') $('finish-overlay').classList.add('hidden');
 }
 function me() { return snap ? snap.players.find(p => p.id === snap.myId) : null; }

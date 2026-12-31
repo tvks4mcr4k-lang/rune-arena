@@ -52,7 +52,7 @@ async function main() {
     check('バトル配置は敵→選択行→手札',
       top.text.indexOf('id="enemies"') < top.text.indexOf('id="selection-status"') &&
       top.text.indexOf('id="selection-status"') < top.text.indexOf('id="hand"'));
-    check('アセット参照がv18', top.text.includes('/style.css?v=18') && top.text.includes('/app.js?v=18'));
+    check('アセット参照がv19', top.text.includes('/style.css?v=19') && top.text.includes('/app.js?v=19'));
     check('遊び方の数値が新しい', top.text.includes('約9秒') && top.text.includes('約4.5秒後に着弾') &&
       top.text.includes('初期HP') && top.text.includes('50') && top.text.includes('不意打ち') &&
       top.text.includes('ランダムマッチ') && !top.text.includes('7.5秒') && !top.text.includes('9.5秒'));
@@ -70,7 +70,7 @@ async function main() {
     check('sw.js 200', sw.status === 200);
     check('sw.js Content-Type javascript', /javascript/.test(sw.headers.get('content-type') || ''));
     check('sw.js は /api/ をキャッシュしない', sw.text.includes("startsWith('/api/')"));
-    check('sw.js バージョン付きキャッシュ', sw.text.includes("rune-arena-v18") && sw.text.includes('?v=18'));
+    check('sw.js バージョン付きキャッシュ', sw.text.includes("rune-arena-v19") && sw.text.includes('?v=19'));
 
     // CORS（itch.io等の別オリジン埋め込み対応）
     const pre = await fetch(BASE + '/api/create', { method: 'OPTIONS', headers: { Origin: 'https://html-classic.itch.zone', 'Access-Control-Request-Method': 'POST', 'Access-Control-Request-Headers': 'content-type,x-player-token' } });
@@ -81,7 +81,13 @@ async function main() {
     const corsGet = await fetch(BASE + '/api/state?code=XXXX', { headers: { Origin: 'https://html-classic.itch.zone' } });
     check('API応答にCORSヘッダー', corsGet.headers.get('access-control-allow-origin') === '*');
 
-    const appJs = await req('GET', '/app.js?v=18');
+    const css = await req('GET', '/style.css?v=19');
+    check('#appがスクロール領域（iframe内スクロール対応）',
+      /#app\{[^}]*height:100dvh;overflow-y:auto/.test(css.text) &&
+      css.text.includes('-webkit-overflow-scrolling:touch'));
+    check('バトル時は#appスクロール固定',
+      /#app:has\(#screen-battle:not\(\.hidden\)\)\{[^}]*overflow:hidden/.test(css.text));
+    const appJs = await req('GET', '/app.js?v=19');
     check('カード一覧に不意打ちと新数値', appJs.text.includes('不意打ち') && appJs.text.includes('障壁6') &&
       appJs.text.includes('4秒止める') && !appJs.text.includes('障壁10') && !appJs.text.includes('6秒止める'));
     check('遊び方に結界1発破壊の説明', top.text.includes('1発で壊れます'));
