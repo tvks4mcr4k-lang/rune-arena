@@ -728,6 +728,9 @@ body:has(#screen-battle:not(.hidden)){overflow:hidden}
 .skill-row.cat-buff .skill-cat{color:#3ddc97}
 .skill-row.cat-debuff .skill-cat{color:#b06bff}
 .skill-row.cat-attack .skill-cat{color:#ff5a5a}
+.skill-row.cat-buff .cat-icon{color:#3ddc97}
+.skill-row.cat-debuff .cat-icon{color:#b06bff}
+.skill-row.cat-attack .cat-icon{color:#ff5a5a}
 .skill-owned{font-size:12px;font-weight:900;color:var(--dim);white-space:nowrap}
 .skill-owned.has{color:var(--accent)}
 .skill-equip-btn{white-space:nowrap}
