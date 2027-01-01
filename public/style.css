@@ -138,11 +138,12 @@ input:focus,select:focus{outline:none;border-color:var(--accent)}
 .cat-grid{display:grid;grid-template-columns:1fr;gap:6px}
 @media (min-width:420px){.cat-grid{grid-template-columns:1fr 1fr}}
 .cat-row{
-  display:flex;gap:9px;align-items:center;border:2px solid var(--cat);background:var(--cat-bg);
+  display:flex;gap:9px;align-items:center;border:2px solid #d9a92f;border-left:6px solid var(--cat);
+  background:linear-gradient(160deg,#16265c,#0a1230 70%);
   border-radius:var(--radius);padding:6px 8px;min-width:0;
 }
 .cat-row>span:last-child{min-width:0}
-.cat-row .cat-icon{flex:none;background:var(--cat-icon-bg);border-radius:var(--radius);padding:5px 7px;color:var(--cat);line-height:0}
+.cat-row .cat-icon{flex:none;background:rgba(6,10,32,.75);border:1px solid rgba(217,169,47,.65);border-radius:var(--radius);padding:5px 7px;color:var(--cat);line-height:0}
 .cat-row .cat-name{font-size:15px;font-weight:800;color:#fff;line-height:1.25}
 .cat-row .cat-desc{font-size:13px;color:#d5dae2;font-weight:400;line-height:1.35}
 .type-weapon{--cat:#ff5a5a;--cat-bg:#3d2428;--cat-icon-bg:#2a181c}
@@ -362,21 +363,31 @@ body:has(#screen-battle:not(.hidden)){overflow:hidden}
 /* 手札 */
 #hand{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;width:100%;max-width:560px;margin:0 auto}
 .card{
-  position:relative;border:3px solid var(--cat);border-radius:8px;
+  position:relative;border:3px solid #d9a92f;border-radius:9px;
+  background:
+    radial-gradient(circle at 1px 50%,#e8384f 0 3.5px,rgba(232,56,79,0) 4.5px),
+    radial-gradient(circle at calc(100% - 1px) 50%,#3a7bff 0 3.5px,rgba(58,123,255,0) 4.5px),
+    linear-gradient(165deg,#1a2c66 0%,#0d183f 55%,#08102c 100%);
+  box-shadow:inset 0 0 0 1px rgba(255,216,106,.35),0 1px 3px rgba(0,0,0,.45);
   height:132px;padding:6px 3px;text-align:center;cursor:pointer;color:#fff;overflow:hidden;
   display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:1px;
   user-select:none;
 }
 #hand.compact .card{height:124px}
+.card::before{content:"";position:absolute;inset:3px;border:1.5px solid var(--cat);border-radius:6px;opacity:.75;pointer-events:none}
+.card::after{content:"";position:absolute;left:50%;top:40%;width:40px;height:40px;
+  transform:translate(-50%,-50%) rotate(45deg);border:2px solid rgba(255,200,64,.20);
+  box-shadow:inset 0 0 0 5px rgba(8,16,44,.0),0 0 12px rgba(255,200,64,.10);pointer-events:none}
+.card>*{position:relative;z-index:1}
 
-.card.type-weapon{background:#3d2428;--cat:#ff5a5a}.card.type-armor{background:#1e3040;--cat:#4ab3ff}
-.card.type-heal{background:#1e3629;--cat:#3ddc97}.card.type-miracle{background:#3d2438;--cat:#ff6bb5}
+.card.type-weapon{--cat:#ff5a5a}.card.type-armor{--cat:#4ab3ff}
+.card.type-heal{--cat:#3ddc97}.card.type-miracle{--cat:#ff6bb5}
 .card .chip{
   font-size:11px;font-weight:800;color:var(--ink);background:var(--cat);
   border-radius:4px;padding:0 6px;line-height:1.4;white-space:nowrap;max-width:100%;
 }
 .card .icon-box{
-  background:var(--cat-icon-bg,#222);border-radius:8px;padding:3px 9px;
+  background:rgba(6,10,32,.55);border:1px solid rgba(217,169,47,.5);border-radius:8px;padding:3px 9px;
   color:var(--cat);line-height:0;margin-top:1px;
 }
 .card.type-weapon{--cat-icon-bg:#2a181c}.card.type-armor{--cat-icon-bg:#15222e}
@@ -418,8 +429,8 @@ body:has(#screen-battle:not(.hidden)){overflow:hidden}
   font-size:12px;font-weight:800;color:var(--yellow);line-height:1.18;height:14px;
   white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;
 }
-.card.selected{border-color:var(--accent);transform:translateY(-3px)}
-.card.defend-ready{border-color:var(--green)}
+.card.selected{border-color:var(--accent);transform:translateY(-3px);box-shadow:0 0 0 2px var(--accent),0 4px 10px rgba(0,0,0,.5)}
+.card.defend-ready{border-color:var(--green);box-shadow:0 0 0 2px var(--green),0 0 10px rgba(61,220,151,.45)}
 .card.notready{opacity:.75}
 /* 選択中/防御できるは最下段の専用行（高さ常時確保）に出し、カテゴリ・名前を隠さない */
 .card>*{flex:none}
@@ -435,8 +446,9 @@ body:has(#screen-battle:not(.hidden)){overflow:hidden}
 #screen-battle.density-3 .card-badge{font-size:10px;padding:0 5px}
 #screen-battle.crowded .card .keyword{display:none}
 #hand.dead-hand{opacity:.45;filter:grayscale(.6);pointer-events:none}
+.card.empty::before,.card.empty::after{display:none}
 .card.empty{
-  border:2px dashed var(--border);background:var(--surface);color:var(--dim);
+  border:2px dashed rgba(217,169,47,.45);background:linear-gradient(165deg,#111c42,#0a1230);color:var(--dim);box-shadow:none;
   align-items:center;justify-content:center;font-size:11px;font-weight:800;gap:4px;
 }
 
