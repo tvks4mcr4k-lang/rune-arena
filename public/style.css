@@ -1,15 +1,15 @@
-/* ルーンアリーナ：元UI（単色・太枠・角丸6px、影/グラデーションなし） */
+/* ルーンアリーナ：濃紺＋金＋白のフラットなデザインロゴ風（単色・細い線・影/グラデーションなし） */
 :root{
-  --bg:#20242c; --surface:#2c313b; --surface-2:#363c47;
-  --text:#f4f4f4; --dim:#bcc2cc; --border:#565e6c;
-  --accent:#f0b429; --on-accent:#241a00; --radius:6px;
+  --bg:#010f35; --surface:#0a1e4a; --surface-2:#12265a;
+  --text:#f4f6fb; --dim:#a8b6d8; --border:#2c4480;
+  --accent:#d9a92f; --on-accent:#1a1200; --radius:6px;
   --green:#3ddc97; --orange:#ffb84a; --red:#ff5a5a; --blue:#4ab3ff;
-  --gauge:#8a7bd8; --groove:#14161a; --ink:#14102e; --yellow:#ffd84a;
+  --gauge:#8a7bd8; --groove:#010a24; --ink:#14102e; --yellow:#ffd84a;
   --sat:env(safe-area-inset-top,0px); --sab:env(safe-area-inset-bottom,0px);
   --sal:env(safe-area-inset-left,0px); --sar:env(safe-area-inset-right,0px);
 }
 @media (prefers-color-scheme:dark){
-  :root{--bg:#1a1e25;--surface:#262b34;--surface-2:#30363f;--dim:#aeb6c2;--border:#4c545f}
+  :root{--bg:#010c2b;--surface:#081a42;--surface-2:#0f2150;--dim:#9fb0d4;--border:#263c74}
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0;height:100%;touch-action:manipulation}
@@ -45,9 +45,12 @@ svg.ic{flex:none;vertical-align:-3px}
 .float-chip button{background:var(--accent);color:var(--on-accent);border:0;border-radius:var(--radius);padding:2px 12px;margin-left:6px;min-height:30px}
 
 /* ホーム */
-.title-box{background:var(--surface);border:2px solid var(--border);border-radius:0;padding:20px 16px;margin:24px 0 14px;text-align:center}
-.title{font-size:36px;font-weight:800;margin:0;line-height:1.15;letter-spacing:.04em}
+.title-box{background:transparent;border:0;padding:22px 16px 14px;margin:24px 0 14px;text-align:center}
+.title-logo{width:210px;max-width:62vw;height:auto;display:block;margin:0 auto 2px}
+.title{font-size:34px;font-weight:800;margin:0;line-height:1.15;letter-spacing:.14em;color:var(--accent)}
 .subtitle{color:var(--dim);margin:6px 0 0;font-size:16px;line-height:1.45}
+.title-box .subtitle{color:var(--text);margin-top:10px;font-size:14px;letter-spacing:.14em;display:flex;align-items:center;justify-content:center;gap:10px}
+.title-box .subtitle::before,.title-box .subtitle::after{content:"";height:1px;width:34px;background:var(--accent);flex:none}
 .field{display:block;margin:10px 0}
 .field>span{display:block;margin-bottom:5px;color:var(--dim);font-size:14px}
 .icon-picker{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}
@@ -105,7 +108,7 @@ input:focus,select:focus{outline:none;border-color:var(--accent)}
 .share-btn{margin-top:10px}
 .share-room-btn{margin-top:10px;min-height:38px;padding:6px 16px;font-size:14px;display:inline-flex;align-items:center;gap:6px}
 .share-manual{
-  position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:70;
+  position:fixed;inset:0;background:rgba(1,8,30,.78);z-index:70;
   display:flex;align-items:center;justify-content:center;
   padding:calc(16px + var(--sat)) calc(16px + var(--sar)) calc(16px + var(--sab)) calc(16px + var(--sal));
 }
@@ -138,14 +141,14 @@ input:focus,select:focus{outline:none;border-color:var(--accent)}
 .cat-grid{display:grid;grid-template-columns:1fr;gap:6px}
 @media (min-width:420px){.cat-grid{grid-template-columns:1fr 1fr}}
 .cat-row{
-  display:flex;gap:9px;align-items:center;border:2px solid #d9a92f;border-left:6px solid var(--cat);
-  background:linear-gradient(160deg,#16265c,#0a1230 70%);
+  display:flex;gap:9px;align-items:center;border:1.5px solid #d9a92f;border-left:6px solid var(--cat);
+  background:var(--surface);
   border-radius:var(--radius);padding:6px 8px;min-width:0;
 }
 .cat-row>span:last-child{min-width:0}
-.cat-row .cat-icon{flex:none;background:rgba(6,10,32,.75);border:1px solid rgba(217,169,47,.65);border-radius:var(--radius);padding:5px 7px;color:var(--cat);line-height:0}
+.cat-row .cat-icon{flex:none;background:var(--bg);border:1px solid rgba(217,169,47,.65);border-radius:var(--radius);padding:5px 7px;color:var(--cat);line-height:0}
 .cat-row .cat-name{font-size:15px;font-weight:800;color:#fff;line-height:1.25}
-.cat-row .cat-desc{font-size:13px;color:#d5dae2;font-weight:400;line-height:1.35}
+.cat-row .cat-desc{font-size:13px;color:var(--dim);font-weight:400;line-height:1.35}
 .type-weapon{--cat:#ff5a5a;--cat-bg:#3d2428;--cat-icon-bg:#2a181c}
 .type-armor{--cat:#4ab3ff;--cat-bg:#1e3040;--cat-icon-bg:#15222e}
 .type-heal{--cat:#3ddc97;--cat-bg:#1e3629;--cat-icon-bg:#14261c}
@@ -212,7 +215,7 @@ body:has(#screen-battle:not(.hidden)){overflow:hidden}
 
 /* プレイヤーパネル */
 .player{
-  position:relative;background:var(--surface);border:4px solid var(--border);
+  position:relative;background:var(--surface);border:3px solid var(--border);
   border-radius:8px;padding:8px 10px;cursor:pointer;min-width:0;text-align:left;
   display:flex;flex-direction:column;
 }
@@ -290,7 +293,7 @@ body:has(#screen-battle:not(.hidden)){overflow:hidden}
 .incoming.mine .inc-sub{font-size:13px}
 .incoming.compact-band .inc-sub{font-size:11px}
 .incoming.undef{border-color:var(--red);background:rgba(255,90,90,.15);color:#ffb3b3}
-.incoming.defended{border-color:var(--accent);background:rgba(240,180,41,.15);color:#f5d98a}
+.incoming.defended{border-color:var(--accent);background:rgba(217,169,47,.15);color:#f5d98a}
 .incoming.blocked{border-color:var(--green);background:rgba(61,220,151,.2);color:#c9f5e0}
 /* 唯一神で無効化される攻撃の帯（虹色） */
 .incoming.god-band{
@@ -309,11 +312,11 @@ body:has(#screen-battle:not(.hidden)){overflow:hidden}
 }
 .tap-hint{background:var(--accent);color:var(--on-accent)}
 .lock-badge{background:var(--red);color:#fff}
-.dim-badge{background:#3a3f47;color:#fff}
+.dim-badge{background:#24365e;color:#fff}
 /* 浮かぶラベルはタイル下部中央（ゲージバー上）に出し、アイコン・名前・手札数を隠さない */
 .float-label{
   position:absolute;left:50%;bottom:2px;transform:translateX(-50%);z-index:5;white-space:nowrap;
-  background:rgba(0,0,0,.78);border-radius:var(--radius);padding:0 6px;max-width:94%;overflow:hidden;text-overflow:ellipsis;
+  background:rgba(1,10,36,.85);border-radius:var(--radius);padding:0 6px;max-width:94%;overflow:hidden;text-overflow:ellipsis;
   font-size:12.5px;line-height:1.45;font-weight:800;pointer-events:none;animation:floatFade 1.6s ease-out forwards;
 }
 .player.me .float-label{font-size:14px}
@@ -329,7 +332,7 @@ body:has(#screen-battle:not(.hidden)){overflow:hidden}
 .player.me .float-label.god{font-size:15px}
 @keyframes floatFade{0%{opacity:0}15%{opacity:1}100%{opacity:0}}
 .player.flash{animation:flash .5s}
-@keyframes flash{0%{background:#5a2b30}100%{}}
+@keyframes flash{0%{background:#4a1a2e}100%{}}
 
 /* 自分のHP/ゲージ行 */
 #my-status{width:100%;max-width:560px;margin:0 auto}
@@ -363,12 +366,8 @@ body:has(#screen-battle:not(.hidden)){overflow:hidden}
 /* 手札 */
 #hand{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;width:100%;max-width:560px;margin:0 auto}
 .card{
-  position:relative;border:3px solid #d9a92f;border-radius:9px;
-  background:
-    radial-gradient(circle at 1px 50%,#e8384f 0 3.5px,rgba(232,56,79,0) 4.5px),
-    radial-gradient(circle at calc(100% - 1px) 50%,#3a7bff 0 3.5px,rgba(58,123,255,0) 4.5px),
-    linear-gradient(165deg,#1a2c66 0%,#0d183f 55%,#08102c 100%);
-  box-shadow:inset 0 0 0 1px rgba(255,216,106,.35),0 1px 3px rgba(0,0,0,.45);
+  position:relative;border:2px solid #d9a92f;border-radius:9px;
+  background:var(--surface);
   height:132px;padding:6px 3px;text-align:center;cursor:pointer;color:#fff;overflow:hidden;
   display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:1px;
   user-select:none;
@@ -376,8 +375,8 @@ body:has(#screen-battle:not(.hidden)){overflow:hidden}
 #hand.compact .card{height:124px}
 .card::before{content:"";position:absolute;inset:3px;border:1.5px solid var(--cat);border-radius:6px;opacity:.75;pointer-events:none}
 .card::after{content:"";position:absolute;left:50%;top:40%;width:40px;height:40px;
-  transform:translate(-50%,-50%) rotate(45deg);border:2px solid rgba(255,200,64,.20);
-  box-shadow:inset 0 0 0 5px rgba(8,16,44,.0),0 0 12px rgba(255,200,64,.10);pointer-events:none}
+  transform:translate(-50%,-50%) rotate(45deg);border:1.5px solid rgba(217,169,47,.16);
+  pointer-events:none}
 .card>*{position:relative;z-index:1}
 
 .card.type-weapon{--cat:#ff5a5a}.card.type-armor{--cat:#4ab3ff}
@@ -387,7 +386,7 @@ body:has(#screen-battle:not(.hidden)){overflow:hidden}
   border-radius:4px;padding:0 6px;line-height:1.4;white-space:nowrap;max-width:100%;
 }
 .card .icon-box{
-  background:rgba(6,10,32,.55);border:1px solid rgba(217,169,47,.5);border-radius:8px;padding:3px 9px;
+  background:var(--bg);border:1px solid rgba(217,169,47,.5);border-radius:8px;padding:3px 9px;
   color:var(--cat);line-height:0;margin-top:1px;
 }
 .card.type-weapon{--cat-icon-bg:#2a181c}.card.type-armor{--cat-icon-bg:#15222e}
@@ -423,14 +422,14 @@ body:has(#screen-battle:not(.hidden)){overflow:hidden}
   max-width:100%;overflow:hidden;text-overflow:ellipsis;
 }
 .card .power-row{display:flex;align-items:baseline;line-height:1}
-.card .power{font-size:29px;font-weight:800;color:var(--cat,#fff);line-height:1.05;text-shadow:0 1px 0 rgba(0,0,0,.55)}
+.card .power{font-size:29px;font-weight:800;color:var(--cat,#fff);line-height:1.05}
 .card .power.word{font-size:19px}
 .card .keyword{
   font-size:12px;font-weight:800;color:var(--yellow);line-height:1.18;height:14px;
   white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;
 }
-.card.selected{border-color:var(--accent);transform:translateY(-3px);box-shadow:0 0 0 2px var(--accent),0 4px 10px rgba(0,0,0,.5)}
-.card.defend-ready{border-color:var(--green);box-shadow:0 0 0 2px var(--green),0 0 10px rgba(61,220,151,.45)}
+.card.selected{border-color:var(--accent);transform:translateY(-3px);outline:2px solid var(--accent);outline-offset:1px}
+.card.defend-ready{border-color:var(--green);outline:2px solid var(--green);outline-offset:1px}
 .card.notready{opacity:.75}
 /* 選択中/防御できるは最下段の専用行（高さ常時確保）に出し、カテゴリ・名前を隠さない */
 .card>*{flex:none}
@@ -448,13 +447,13 @@ body:has(#screen-battle:not(.hidden)){overflow:hidden}
 #hand.dead-hand{opacity:.45;filter:grayscale(.6);pointer-events:none}
 .card.empty::before,.card.empty::after{display:none}
 .card.empty{
-  border:2px dashed rgba(217,169,47,.45);background:linear-gradient(165deg,#111c42,#0a1230);color:var(--dim);box-shadow:none;
+  border:2px dashed rgba(217,169,47,.45);background:var(--bg);color:var(--dim);
   align-items:center;justify-content:center;font-size:11px;font-weight:800;gap:4px;
 }
 
 /* 終了オーバーレイ */
 .finish-overlay{
-  position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:50;
+  position:fixed;inset:0;background:rgba(1,8,30,.78);z-index:50;
   display:flex;align-items:center;justify-content:center;padding:calc(16px + var(--sat)) calc(16px + var(--sar)) calc(16px + var(--sab)) calc(16px + var(--sal));
 }
 .finish-box{
@@ -650,10 +649,10 @@ body:has(#screen-battle:not(.hidden)){overflow:hidden}
 
 /* チャット（オンライン対戦のみ。バトル画面を圧迫しない固定ボタン＋下パネル） */
 #chat-root{position:fixed;right:calc(10px + var(--sar));bottom:calc(10px + var(--sab));z-index:55}
-#btn-chat{position:relative;width:52px;height:52px;border-radius:50%;border:2px solid var(--accent);background:var(--surface);font-size:24px;line-height:1;box-shadow:0 2px 8px rgba(0,0,0,.45)}
+#btn-chat{position:relative;width:52px;height:52px;border-radius:50%;border:2px solid var(--accent);background:var(--surface);font-size:24px;line-height:1}
 .chat-badge{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:var(--red);color:#fff;font-size:12px;font-weight:800;line-height:20px;text-align:center}
 .chat-bubble{position:absolute;right:0;bottom:60px;max-width:min(72vw,300px);background:var(--surface-2);border:2px solid var(--border);border-radius:var(--radius);padding:7px 10px;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
-.chat-panel{position:absolute;right:0;bottom:60px;width:min(92vw,360px);background:var(--surface);border:2px solid var(--border);border-radius:var(--radius);padding:10px;box-shadow:0 4px 16px rgba(0,0,0,.5)}
+.chat-panel{position:absolute;right:0;bottom:60px;width:min(92vw,360px);background:var(--surface);border:2px solid var(--border);border-radius:var(--radius);padding:10px}
 .chat-head{display:flex;align-items:center;justify-content:space-between;font-weight:800;margin-bottom:8px}
 .chat-head button{background:transparent;border:0;color:var(--dim);font-size:20px;min-height:32px;padding:0 6px}
 .chat-messages{max-height:38dvh;overflow-y:auto;display:flex;flex-direction:column;gap:7px;padding-right:2px}
@@ -664,7 +663,7 @@ body:has(#screen-battle:not(.hidden)){overflow:hidden}
 .chat-body{display:flex;flex-direction:column;min-width:0}
 .chat-name{font-size:11px;color:var(--dim);font-weight:800}
 .chat-text{font-size:14px;font-weight:700;word-break:break-word;background:var(--surface-2);border-radius:6px;padding:4px 8px}
-.chat-msg.mine .chat-text{background:rgba(240,180,41,.22)}
+.chat-msg.mine .chat-text{background:rgba(217,169,47,.22)}
 .chat-text.stamp{font-size:16px;font-weight:800;color:var(--accent)}
 .chat-stamps{display:flex;flex-wrap:wrap;gap:5px;margin:9px 0}
 .chat-stamp{background:var(--surface-2);color:var(--text);border:2px solid var(--border);border-radius:999px;padding:3px 10px;font-size:13px;font-weight:800;min-height:32px}
