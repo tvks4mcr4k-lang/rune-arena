@@ -89,6 +89,22 @@ const CARDS = [
   { id: 's13', name: '貫通撃', type: 'skill', cat: 'attack', rarity: 2, power: 14, weight: 0, icon: '🔱', keyword: '軽減半分',  target: 'enemy',      effect: 'pierce',     desc: 'スキル。敵1人に14ダメージ。防具の軽減は半分だけ効く。' },
   { id: 's14', name: '隕石',   type: 'skill', cat: 'attack', rarity: 3, power: 20, powerLabel: '20%', weight: 0, icon: '☄️', keyword: '防御不能', target: 'allEnemies', effect: 'meteor', impactMs: 8000, desc: 'スキル。敵全員に現在HPの20%ダメージ（着弾8秒・防具で軽減不可。結界は通常どおり吸収して壊れる）。' },
   { id: 's15', name: '追い討ち', type: 'skill', cat: 'attack', rarity: 3, power: 0, weight: 0, icon: '🗡️', keyword: '即脱落',   target: 'enemy',      effect: 'execute',    desc: 'スキル。対象のHPがカードに表示された値以下なら即脱落（値は自分にだけ見える。超えていれば不発）。' },
+  // スキル第2弾 15（★4含む。ドロップ率 ★1 3%/★2 2%/★3 1%/★4 0.5%）
+  { id: 's16', name: '再生',   type: 'skill', cat: 'buff',   rarity: 1, power: 10, weight: 0, icon: '🌱', keyword: '継続回復',   target: 'self',       effect: 'regen',      desc: 'スキル。10秒間、2秒ごとにHP2回復（合計10）。' },
+  { id: 's17', name: '反射壁', type: 'skill', cat: 'buff',   rarity: 2, power: 0, weight: 0, icon: '🪞', keyword: '半分反射',   target: 'self',       effect: 'reflectWall', desc: 'スキル。次に受ける攻撃の最終ダメージを半分にし、半分を攻撃者へ返す（防具・結界適用後）。' },
+  { id: 's18', name: '覚醒',   type: 'skill', cat: 'buff',   rarity: 2, power: 15, weight: 0, icon: '🌅', keyword: '最大HP+15', target: 'self',       effect: 'awaken',     desc: 'スキル。最大HP+15、HP15回復。' },
+  { id: 's19', name: '不死鳥', type: 'skill', cat: 'buff',   rarity: 3, power: 15, weight: 0, icon: '🐦‍🔥', keyword: '50%復活',   target: 'self',       effect: 'phoenix',    desc: 'スキル。HP0になったとき1回だけ50%の確率でHP15で復活する。' },
+  { id: 's20', name: '封印',   type: 'skill', cat: 'debuff', rarity: 1, power: 0, weight: 0, icon: '🔒', keyword: '奇跡封じ',   target: 'enemy',      effect: 'seal',       desc: 'スキル。敵1人は10秒間、奇跡カードを使えない（浄化で解除）。' },
+  { id: 's21', name: '衰弱',   type: 'skill', cat: 'debuff', rarity: 2, power: 0, weight: 0, icon: '🥀', keyword: '回復半分',   target: 'enemy',      effect: 'decay',      desc: 'スキル。敵1人は15秒間、回復効果が半分になる（浄化で解除）。' },
+  { id: 's22', name: '混乱',   type: 'skill', cat: 'debuff', rarity: 2, power: 0, weight: 0, icon: '🌀', keyword: '手札入替',   target: 'enemy',      effect: 'confuse',    desc: 'スキル。敵1人の手札2枚がランダムに変わる。' },
+  { id: 's23', name: '呪詛',   type: 'skill', cat: 'debuff', rarity: 3, power: 6, weight: 0, icon: '📿', keyword: '行動で-6',   target: 'enemy',      effect: 'curse',      desc: 'スキル。敵1人は20秒間、カードを使うたびHP6を失う（浄化で解除）。' },
+  { id: 's24', name: '連撃',   type: 'skill', cat: 'attack', rarity: 1, power: 4, powerLabel: '4×3', weight: 0, icon: '👊', keyword: '3回攻撃',    target: 'enemy',      effect: 'chainHit',   desc: 'スキル。敵1人に4ダメージを3回（着弾4.5秒・1回ごとに防具と結界を判定）。' },
+  { id: 's25', name: '吸血撃', type: 'skill', cat: 'attack', rarity: 2, power: 10, weight: 0, icon: '🧛', keyword: '与ダメ回復', target: 'enemy',      effect: 'vampire',    desc: 'スキル。敵1人に10ダメージ、与えたダメージ分だけ回復。' },
+  { id: 's26', name: '天罰',   type: 'skill', cat: 'attack', rarity: 2, power: 18, weight: 0, icon: '⚖️', keyword: '最高HP狙い', target: 'auto',       effect: 'heaven', impactMs: 6000, desc: 'スキル。HPが最も高い敵1人に18ダメージ（着弾6秒・防具軽減可。対象は自動）。' },
+  { id: 's27', name: '終焉',   type: 'skill', cat: 'attack', rarity: 3, power: 12, weight: 0, icon: '☠️', keyword: '全体+毒',    target: 'allEnemies', effect: 'doom', impactMs: 8000, desc: 'スキル。敵全員に12ダメージ＋毒（5秒ごと2・15秒）。着弾8秒。' },
+  { id: 's28', name: '破竹',   type: 'skill', cat: 'buff',   rarity: 4, power: 15, weight: 0, icon: '🎋', keyword: '攻撃3倍',    target: 'self',       effect: 'bash',       desc: 'スキル。HPが15になり、30秒間「破竹」状態（攻撃力3倍・行動間隔1/2）。' },
+  { id: 's29', name: '重篤',   type: 'skill', cat: 'debuff', rarity: 4, power: 0, weight: 0, icon: '🏥', keyword: '三重苦20秒', target: 'enemy',      effect: 'severe',     desc: 'スキル。敵1人に毒・凍結・不意打ちを20秒間与える。' },
+  { id: 's30', name: '破壊の限り', type: 'skill', cat: 'attack', rarity: 4, power: 15, weight: 0, icon: '💥', keyword: '全体+手札破壊', target: 'allEnemies', effect: 'destruction', desc: 'スキル。敵全員の手札2枚を失わせ、敵全員に15ダメージ（着弾4.5秒・防具軽減可）。' },
   // 隠しカード（カード一覧・遊び方には載せない。抽選はウェイトではなく0.05%の独立判定）
   { id: 'x01', name: '全知全能', type: 'god', power: 90, powerLabel: '90%', weight: 0, icon: '👁️', keyword: '防御不能', target: 'enemy', effect: 'omniscient', hidden: true,
     desc: '敵1人の現在HPの90%を削る（即時・防御不能・防具も結界も無視。残りHPは現在HPの10%・切り上げで、単独では倒せない）。自分は20秒間「唯一神」となり全ての攻撃を無効化するが、代償として次の1ターンだけ行動間隔が12秒になる。' },
@@ -97,7 +113,7 @@ const CARD_BY_ID = new Map(CARDS.map(c => [c.id, c]));
 const TOTAL_WEIGHT = CARDS.reduce((sum, c) => sum + c.weight, 0);
 const SKILLS = CARDS.filter(c => c.type === 'skill');
 const SKILL_BY_ID = new Map(SKILLS.map(c => [c.id, c]));
-const SKILL_DROP_RATE = { 1: 0.03, 2: 0.02, 3: 0.01 }; // カードを引くたび、編成スキルごとのドロップ率
+const SKILL_DROP_RATE = { 1: 0.03, 2: 0.02, 3: 0.01, 4: 0.005 }; // カードを引くたび、編成スキルごとのドロップ率
 // 編成スキルの検証（不正ID・重複を除き最大3つ）
 function cleanSkills(skills) {
   if (!Array.isArray(skills)) return [];
@@ -202,6 +218,8 @@ function makePlayer(name, isCpu, team, icon, photo, skills) {
     skills: isCpu ? [] : cleanSkills(skills), // CPUにはスキルなし（公平性）
     attackBuff: 0, weaken: 0, ironWall: false, undying: false,
     frenzyUntil: 0, frenzyScaled: false, woundUntil: 0,
+    regenUntil: 0, nextRegenAt: 0, reflectWall: false, phoenix: false,
+    sealUntil: 0, decayUntil: 0, curseUntil: 0, bashUntil: 0,
     cpuReadyAt: 0, cpuPlans: new Map(), lastChatAt: 0,
   };
 }
@@ -236,8 +254,10 @@ function aliveAllies(game, p) { return game.players.filter(q => q.alive && !isEn
 const FRENZY_MS = 10000;        // 狂乱の持続時間
 const FRENZY_GAUGE_MS = 1000;   // 狂乱中の行動間隔
 function gaugeInterval(p, now) {
-  if (p.frenzyUntil > (now == null ? Date.now() : now)) return FRENZY_GAUGE_MS;
-  return p.gaugeIntervalMs || GAUGE_MS;
+  const t = now == null ? Date.now() : now;
+  if (p.frenzyUntil > t) return FRENZY_GAUGE_MS;
+  const base = p.gaugeIntervalMs || GAUGE_MS;
+  return p.bashUntil > t ? Math.floor(base / 2) : base; // 破竹中は行動間隔1/2
 }
 function settleGauge(p, now) {
   // 狂乱が切れたら、溜まっていた分を通常間隔の尺度へ換算し直す（満タンなら満タンのまま）
@@ -304,6 +324,8 @@ function startBattle(game) {
     p.poisonUntil = 0; p.ambushUntil = 0; p.godUntil = 0; p.shield = 0;
     p.attackBuff = 0; p.weaken = 0; p.ironWall = false; p.undying = false;
     p.frenzyUntil = 0; p.frenzyScaled = false; p.woundUntil = 0;
+    p.regenUntil = 0; p.nextRegenAt = 0; p.reflectWall = false; p.phoenix = false;
+    p.sealUntil = 0; p.decayUntil = 0; p.curseUntil = 0; p.bashUntil = 0;
     p.cpuReadyAt = 0; p.cpuPlans = new Map();
     p.tutorialDeck = null; p.tutorialDeckIdx = 0;
   }
@@ -365,16 +387,16 @@ function killPlayer(game, target, label) {
 // 古傷の2倍は攻撃と毒に適用（反射・全知全能には効かない）。鉄壁は攻撃1回を完全無効化
 // （結界より先に消費され、結界は残る。毒・反射では消費されない）。
 function applyDamage(game, target, amount, opts) {
-  if (!target.alive || amount <= 0) return;
-  const { now = Date.now(), source = 'attack', label = null, pierceShield = false } = opts || {};
-  if (target.godUntil > now) {
+  if (!target.alive || amount <= 0) return 0;
+  const { now = Date.now(), source = 'attack', label = null, pierceShield = false, attackerId = null } = opts || {};
+  if (source !== 'curse' && target.godUntil > now) {
     pushEvent(game, 'god', target.id, 0, '無効化！');
     return;
   }
   if (source === 'attack' && target.ironWall) {
     target.ironWall = false;
     pushEvent(game, 'block', target.id, 0, '鉄壁！');
-    return;
+    return 0;
   }
   let rest = amount;
   if (source === 'attack' && !pierceShield && target.shield > 0) {
@@ -384,21 +406,45 @@ function applyDamage(game, target, amount, opts) {
     pushEvent(game, 'shield', target.id, absorbed, '結界破壊！');
   }
   if ((source === 'attack' || source === 'poison') && target.woundUntil > now) rest *= 2; // 古傷
+  // 反射壁: 防具・結界適用後の最終ダメージを半分にし、半分を攻撃者へ返す（最終ダメージ1以上で発動）
+  let reflected = 0;
+  if (source === 'attack' && target.reflectWall && rest > 0 && attackerId) {
+    target.reflectWall = false;
+    reflected = Math.floor(rest / 2);
+    rest -= reflected;
+    pushEvent(game, 'status', target.id, reflected, '反射壁！');
+  }
+  let dealt = 0;
   if (rest > 0) {
     const tutorialFloor = game.kind === 'tutorial' && !target.isCpu;
     if (!tutorialFloor && target.undying && rest >= target.hp) {
       target.undying = false;
       target.hp = 1;
       pushEvent(game, 'status', target.id, 0, '不屈！');
+    } else if (!tutorialFloor && target.phoenix && rest >= target.hp) {
+      target.phoenix = false; // 判定は1回だけ
+      if (Math.random() < 0.5) {
+        target.hp = 15;
+        pushEvent(game, 'status', target.id, 0, '不死鳥！復活');
+      } else {
+        target.hp = 0;
+        pushEvent(game, 'status', target.id, 0, '不死鳥…不発');
+      }
     } else {
       target.hp = Math.max(tutorialFloor ? 1 : 0, target.hp - rest); // チュートリアルでは倒れない
     }
+    dealt = rest;
     pushEvent(game, 'damage', target.id, rest, label || `-${rest}`);
   } else if (amount > 0) {
     pushEvent(game, 'block', target.id, 0, '防いだ！');
   }
   if (target.hp <= 0 && target.alive) killPlayer(game, target);
+  if (reflected > 0) {
+    const attacker = game.players.find(q => q.id === attackerId);
+    if (attacker && attacker.alive) applyDamage(game, attacker, reflected, { now, source: 'reflect', label: `反射-${reflected}` });
+  }
   checkWin(game);
+  return dealt;
 }
 
 function applyStatus(game, target, effect, now, durationMs) {
@@ -411,7 +457,7 @@ function applyStatus(game, target, effect, now, durationMs) {
   }
   if (effect === 'ambush') {
     // 重ねがけは残り時間を15秒に更新するだけ（着弾はさらに短くならない）
-    target.ambushUntil = now + AMBUSH_MS;
+    target.ambushUntil = now + (durationMs || AMBUSH_MS);
     pushEvent(game, 'status', target.id, 0, '不意打ち！');
   }
 }
@@ -419,10 +465,13 @@ function applyStatus(game, target, effect, now, durationMs) {
 // 浄化はデバフ（毒・凍結・不意打ち・弱体・古傷）を消す。バフ（鉄壁・不屈・闘志・狂乱・唯一神）は消えない
 function cleansePlayer(p) {
   p.poisonUntil = 0; p.frozenUntil = 0; p.ambushUntil = 0;
-  p.weaken = 0; p.woundUntil = 0; p.gaugeUpdatedAt = Date.now();
+  p.weaken = 0; p.woundUntil = 0;
+  p.sealUntil = 0; p.decayUntil = 0; p.curseUntil = 0; // 封印・衰弱・呪詛も浄化で解除
+  p.gaugeUpdatedAt = Date.now();
 }
 function healPlayer(game, target, amount) {
   if (!target.alive) return;
+  if (target.decayUntil > Date.now()) amount = Math.floor(amount / 2); // 衰弱: 回復半分
   const healed = Math.min((target.maxHp || MAX_HP) - target.hp, amount);
   target.hp += healed;
   pushEvent(game, 'heal', target.id, healed, healed > 0 ? `+${healed}` : '全快');
@@ -446,6 +495,8 @@ function launchAttack(game, attacker, target, def, power, now, opts) {
     armorFactor: (opts && opts.armorFactor) || 1,
     percent: (opts && opts.percent) || 0,
     powerLabel: (opts && opts.powerLabel) || def.powerLabel || null,
+    lifeSteal: !!(opts && opts.lifeSteal), // 吸血撃: 与えたダメージ分回復
+    poisonOnHit: (opts && opts.poisonOnHit) || 0, // 終焉: 着弾時に毒付与（持続ms）
     defenses: [], // {playerId, cardName, reduction, reflect}
   };
   game.pending.push(atk);
@@ -504,10 +555,12 @@ function resolveImpacts(game, now) {
     if (!target || !target.alive) continue;
     const s = defenseSummary(game, atk, now);
     if (target.godUntil > now) { pushEvent(game, 'god', target.id, 0, '無効化！'); continue; } // 鎌の吸収・鏡の反射も起きない
+    let dealt = 0;
     if (s.expected === 0) pushEvent(game, 'block', target.id, 0, '完全防御！');
     // s.expected は古傷2倍込みの見込み。applyDamage でも2倍されるため、ここでは割って渡す
-    else if (target.woundUntil > now) s.expected = Math.ceil(s.expected / 2);
-    else applyDamage(game, target, s.expected, { now, source: 'attack', pierceShield: atk.pierceShield });
+    else dealt = applyDamage(game, target, target.woundUntil > now ? Math.ceil(s.expected / 2) : s.expected,
+      { now, source: 'attack', pierceShield: atk.pierceShield, attackerId: atk.attackerId });
+    if (atk.poisonOnHit && target.alive) applyStatus(game, target, 'poison', now, atk.poisonOnHit);
     const attacker = game.players.find(p => p.id === atk.attackerId);
     // 鏡の盾の反射（重ねた分だけ重なる。防具・結界では軽減不可、攻撃者が唯一神中なら無効）
     const reflectTotal = atk.defenses.reduce((sum, d) => sum + (d.reflect || 0), 0);
@@ -516,7 +569,25 @@ function resolveImpacts(game, now) {
     }
     // 鎌の吸収（完全に防がれても着弾すれば回復。反射で倒れたら回復なし）
     if (atk.drain > 0 && attacker && attacker.alive) healPlayer(game, attacker, atk.drain);
+    // 吸血撃: 実際に与えたダメージ分だけ回復
+    if (atk.lifeSteal && dealt > 0 && attacker && attacker.alive) healPlayer(game, attacker, dealt);
   }
+}
+
+// スキル攻撃の威力: 弱体を引いてから、破竹中は3倍（割合・即脱落系には適用しない）
+function skillPower(player, base, now) {
+  const p = Math.max(0, base - player.weaken);
+  player.weaken = 0;
+  return player.bashUntil > now ? p * 3 : p;
+}
+// 手札のランダムなn枚を失わせて補充する（混乱・破壊の限り）
+function loseRandomCards(game, target, n) {
+  const filled = target.hand.map((c, i) => (c ? i : -1)).filter(i => i >= 0);
+  for (let k = 0; k < Math.min(n, filled.length); k++) {
+    const j = Math.floor(Math.random() * filled.length);
+    target.hand[filled.splice(j, 1)[0]] = null;
+  }
+  refillHand(target);
 }
 
 // スキル使用（ゲージ消費は playCard 側で済んでいる）
@@ -569,21 +640,97 @@ function playSkill(game, player, def, target, now, card) {
       pushEvent(game, 'status', target.id, 0, '古傷！');
       break;
     case 'thunder': {
-      const power = Math.max(0, def.power - player.weaken);
-      player.weaken = 0;
-      applyDamage(game, target, power, { now, source: 'attack', pierceShield: true, label: `雷撃-${power}` });
+      const power = skillPower(player, def.power, now);
+      applyDamage(game, target, power, { now, source: 'attack', pierceShield: true, attackerId: player.id, label: `雷撃-${power}` });
       break;
     }
     case 'volley': {
-      const power = Math.max(0, def.power - player.weaken);
-      player.weaken = 0;
+      const power = skillPower(player, def.power, now);
       for (const e of enemies) launchAttack(game, player, e, def, power, now, { pierceShield: true });
       break;
     }
     case 'pierce': {
-      const power = Math.max(0, def.power - player.weaken);
-      player.weaken = 0;
+      const power = skillPower(player, def.power, now);
       launchAttack(game, player, target, def, power, now, { armorFactor: 0.5 });
+      break;
+    }
+    case 'regen':
+      player.regenUntil = now + 10000;
+      player.nextRegenAt = now + 2000;
+      pushEvent(game, 'status', player.id, 0, '再生！');
+      break;
+    case 'reflectWall':
+      player.reflectWall = true;
+      pushEvent(game, 'status', player.id, 0, '反射壁！');
+      break;
+    case 'awaken':
+      player.maxHp = (player.maxHp || MAX_HP) + def.power;
+      player.hp = Math.min(player.maxHp, player.hp + def.power);
+      pushEvent(game, 'heal', player.id, def.power, `覚醒！最大HP${player.maxHp}`);
+      break;
+    case 'phoenix':
+      player.phoenix = true;
+      pushEvent(game, 'status', player.id, 0, '不死鳥！');
+      break;
+    case 'seal':
+      target.sealUntil = now + 10000;
+      pushEvent(game, 'status', target.id, 0, '封印！');
+      break;
+    case 'decay':
+      target.decayUntil = now + 15000;
+      pushEvent(game, 'status', target.id, 0, '衰弱！');
+      break;
+    case 'confuse':
+      loseRandomCards(game, target, 2);
+      pushEvent(game, 'status', target.id, 0, '混乱！');
+      break;
+    case 'curse':
+      target.curseUntil = now + 20000;
+      pushEvent(game, 'status', target.id, 0, '呪詛！');
+      break;
+    case 'chainHit': {
+      // 弱体は1発目にだけ適用。破竹の3倍は各発に適用
+      const first = skillPower(player, def.power, now);
+      const rest = player.bashUntil > now ? def.power * 3 : def.power;
+      launchAttack(game, player, target, def, first, now);
+      launchAttack(game, player, target, def, rest, now);
+      launchAttack(game, player, target, def, rest, now);
+      break;
+    }
+    case 'vampire': {
+      const power = skillPower(player, def.power, now);
+      launchAttack(game, player, target, def, power, now, { lifeSteal: true });
+      break;
+    }
+    case 'heaven': {
+      const power = skillPower(player, def.power, now);
+      const top = enemies.slice().sort((a, b) => b.hp - a.hp)[0];
+      if (top) launchAttack(game, player, top, def, power, now);
+      break;
+    }
+    case 'doom': {
+      const power = skillPower(player, def.power, now);
+      for (const e of enemies) launchAttack(game, player, e, def, power, now, { poisonOnHit: 15000 });
+      break;
+    }
+    case 'bash':
+      player.hp = Math.min(player.maxHp || MAX_HP, 15); // HPは15になる（超えていたら下がる）
+      player.bashUntil = now + 30000;
+      pushEvent(game, 'status', player.id, 0, '破竹！');
+      break;
+    case 'severe':
+      applyStatus(game, target, 'poison', now, 20000);
+      applyStatus(game, target, 'freeze', now, 20000);
+      applyStatus(game, target, 'ambush', now, 20000);
+      pushEvent(game, 'status', target.id, 0, '重篤！');
+      break;
+    case 'destruction': {
+      const power = skillPower(player, def.power, now);
+      for (const e of enemies) {
+        loseRandomCards(game, e, 2);
+        launchAttack(game, player, e, def, power, now);
+      }
+      pushEvent(game, 'status', player.id, 0, '破壊の限り！');
       break;
     }
     case 'meteor': {
@@ -607,7 +754,12 @@ function playSkill(game, player, def, target, now, card) {
           target.undying = false;
           target.hp = 1;
           pushEvent(game, 'status', target.id, 0, '不屈！');
+        } else if (target.phoenix && Math.random() < 0.5) {
+          target.phoenix = false;
+          target.hp = 15;
+          pushEvent(game, 'status', target.id, 0, '不死鳥！復活');
         } else {
+          target.phoenix = false;
           pushEvent(game, 'damage', target.id, target.hp, '追い討ち！');
           killPlayer(game, target, '追い討ち！脱落');
         }
@@ -638,6 +790,7 @@ function playCard(game, player, cardUid, targetId, now) {
     if (step === 4) return 'カードを選んで「捨てて引き直す」を押してみよう';
   }
   if (!gaugeReady(player, now)) return '行動ゲージが溜まっていません';
+  if (def.type === 'miracle' && player.sealUntil > now) return '封印中は奇跡カードを使えません';
 
   const target = targetId ? game.players.find(p => p.id === targetId) : null;
   const needTarget = ['enemy', 'ally'].includes(def.target);
@@ -655,7 +808,7 @@ function playCard(game, player, cardUid, targetId, now) {
 
   if (def.type === 'weapon') {
     // 闘志（次の武器+6）と弱体（次の攻撃-6）はここで消費される
-    const power = Math.max(0, def.power + player.attackBuff - player.weaken);
+    const power = Math.max(0, def.power + player.attackBuff - player.weaken) * (player.bashUntil > now ? 3 : 1); // 破竹中は攻撃力3倍
     player.attackBuff = 0; player.weaken = 0;
     if (def.target === 'allEnemies') {
       for (const enemy of aliveEnemies(game, player)) launchAttack(game, player, enemy, def, power, now);
@@ -696,6 +849,9 @@ function playCard(game, player, cardUid, targetId, now) {
     pushEvent(game, 'god', player.id, 0, '唯一神！');
     const godDamage = target.hp - Math.ceil(target.hp * 0.1);
     applyDamage(game, target, godDamage, { now, source: 'omniscient' });
+  }
+  if (player.curseUntil > now && player.alive) {
+    applyDamage(game, player, 6, { now, source: 'curse', label: '呪詛-6' });
   }
   refillHand(player);
   if (game.kind === 'tutorial' && !player.isCpu && game.tutorial) {
@@ -902,6 +1058,12 @@ function publicPlayer(game, p, now) {
     ironWall: !!p.ironWall, undying: !!p.undying,
     frenzyUntil: p.frenzyUntil > now ? p.frenzyUntil : 0,
     woundUntil: p.woundUntil > now ? p.woundUntil : 0,
+    regenUntil: p.regenUntil > now ? p.regenUntil : 0,
+    reflectWall: !!p.reflectWall, phoenix: !!p.phoenix,
+    sealUntil: p.sealUntil > now ? p.sealUntil : 0,
+    decayUntil: p.decayUntil > now ? p.decayUntil : 0,
+    curseUntil: p.curseUntil > now ? p.curseUntil : 0,
+    bashUntil: p.bashUntil > now ? p.bashUntil : 0,
     isHost: game.hostId === p.id,
   };
 }
@@ -1265,6 +1427,11 @@ const gameLoop = setInterval(() => {
       if (p.poisonUntil > now && now >= p.nextDotAt) {
         p.nextDotAt = now + 5000;
         applyDamage(game, p, 2, { now, source: 'poison' }); // 毒は障壁を消費しない・唯一神で無効
+      }
+      // 再生の継続回復（2秒ごとに2、10秒で合計10）
+      if (p.regenUntil > now && now >= p.nextRegenAt) {
+        p.nextRegenAt = now + 2000;
+        healPlayer(game, p, 2);
       }
       if (p.isCpu && game.kind !== 'tutorial') { cpuDefend(game, p, now); cpuAct(game, p, now); }
     }

@@ -52,7 +52,7 @@ async function main() {
     check('バトル配置は敵→選択行→手札',
       top.text.indexOf('id="enemies"') < top.text.indexOf('id="selection-status"') &&
       top.text.indexOf('id="selection-status"') < top.text.indexOf('id="hand"'));
-    check('アセット参照がv28', top.text.includes('/style.css?v=28') && top.text.includes('/app.js?v=28'));
+    check('アセット参照がv29', top.text.includes('/style.css?v=29') && top.text.includes('/app.js?v=29'));
     check('バージョン表記要素あり', top.text.includes('id="game-version"'));
     check('遊び方の数値が新しい', top.text.includes('約9秒') && top.text.includes('約4.5秒後に着弾') &&
       top.text.includes('初期HP') && top.text.includes('50') && top.text.includes('不意打ち') &&
@@ -72,7 +72,7 @@ async function main() {
     check('sw.js 200', sw.status === 200);
     check('sw.js Content-Type javascript', /javascript/.test(sw.headers.get('content-type') || ''));
     check('sw.js は /api/ をキャッシュしない', sw.text.includes("startsWith('/api/')"));
-    check('sw.js バージョン付きキャッシュ', sw.text.includes("rune-arena-v28") && sw.text.includes('?v=28'));
+    check('sw.js バージョン付きキャッシュ', sw.text.includes("rune-arena-v29") && sw.text.includes('?v=29'));
 
     // CORS（itch.io等の別オリジン埋め込み対応）
     const pre = await fetch(BASE + '/api/create', { method: 'OPTIONS', headers: { Origin: 'https://html-classic.itch.zone', 'Access-Control-Request-Method': 'POST', 'Access-Control-Request-Headers': 'content-type,x-player-token' } });
@@ -83,7 +83,7 @@ async function main() {
     const corsGet = await fetch(BASE + '/api/state?code=XXXX', { headers: { Origin: 'https://html-classic.itch.zone' } });
     check('API応答にCORSヘッダー', corsGet.headers.get('access-control-allow-origin') === '*');
 
-    const css = await req('GET', '/style.css?v=28');
+    const css = await req('GET', '/style.css?v=29');
     check('#appがスクロール領域（iframe内スクロール対応）',
       /#app\{[^}]*height:100dvh;overflow-y:auto/.test(css.text) &&
       css.text.includes('-webkit-overflow-scrolling:touch'));
@@ -94,7 +94,7 @@ async function main() {
       css.text.includes('.card.type-god'));
     check('バトル時は#appスクロール固定',
       /#app:has\(#screen-battle:not\(\.hidden\)\)\{[^}]*overflow:hidden/.test(css.text));
-    const appJs = await req('GET', '/app.js?v=28');
+    const appJs = await req('GET', '/app.js?v=29');
     check('カード一覧に不意打ちと新数値', appJs.text.includes('不意打ち') && appJs.text.includes('障壁6') &&
       appJs.text.includes('4秒止める') && !appJs.text.includes('障壁10') && !appJs.text.includes('6秒止める'));
     check('遊び方に結界1発破壊の説明', top.text.includes('1発で壊れます'));
@@ -891,11 +891,11 @@ async function main() {
     }
 
     console.log('[ルーン・スキル（ユニット）]');
-    check('スキル15種（★1:5/★2:4/★3:6）',
-      eng.SKILLS.length === 15 &&
-      [1, 2, 3].map(r => eng.SKILLS.filter(x => x.rarity === r).length).join(',') === '5,4,6');
-    check('ドロップ率 ★1 3%/★2 2%/★3 1%',
-      eng.SKILL_DROP_RATE[1] === 0.03 && eng.SKILL_DROP_RATE[2] === 0.02 && eng.SKILL_DROP_RATE[3] === 0.01);
+    check('スキル30種（★1:8/★2:10/★3:9/★4:3）',
+      eng.SKILLS.length === 30 &&
+      [1, 2, 3, 4].map(r => eng.SKILLS.filter(x => x.rarity === r).length).join(',') === '8,10,9,3');
+    check('ドロップ率 ★1 3%/★2 2%/★3 1%/★4 0.5%',
+      eng.SKILL_DROP_RATE[1] === 0.03 && eng.SKILL_DROP_RATE[2] === 0.02 && eng.SKILL_DROP_RATE[3] === 0.01 && eng.SKILL_DROP_RATE[4] === 0.005);
     check('編成検証（不正・重複・4つ目を除外）',
       JSON.stringify(eng.cleanSkills(['s01', 'xxx', 's01', 's02', 's03', 's04'])) === '["s01","s02","s03"]' &&
       eng.cleanSkills('s01').length === 0);
@@ -1028,6 +1028,112 @@ async function main() {
     check('閾値は本人の手札にだけ見える',
       eng.snapshot(sg, sA).myHand[0].threshold === 17 &&
       !JSON.stringify(eng.snapshot(sg, sB).players).includes('threshold'));
+    // スキル第2弾（s16〜s30、★4含む）
+    check('スキルは30種・★4ドロップ0.5%',
+      eng.SKILLS.length === 30 && eng.SKILL_DROP_RATE[4] === 0.005 &&
+      eng.SKILLS.filter(x => x.rarity === 4).length === 3);
+    const ng = eng.createGame('solo');
+    const nA = eng.makePlayer('NA', false, null);
+    const nB = eng.makePlayer('NB', false, null);
+    const nC = eng.makePlayer('NC', false, null);
+    ng.players.push(nA, nB, nC); ng.hostId = nA.id;
+    eng.startBattle(ng);
+    let nUid = 960000;
+    const nGive = (pl, defId) => { const c = { uid: nUid++, defId }; pl.hand[0] = c; return c; };
+    const nReady = (pl, now) => { pl.gaugeMs = 90000; pl.gaugeUpdatedAt = now; pl.frozenUntil = 0; };
+    const nt = Date.now();
+    // 再生・覚醒
+    nA.hp = 30;
+    nReady(nA, nt); eng.playCard(ng, nA, nGive(nA, 's16').uid, null, nt);
+    check('再生は10秒間', nA.regenUntil === nt + 10000);
+    nReady(nA, nt); eng.playCard(ng, nA, nGive(nA, 's18').uid, null, nt);
+    check('覚醒で最大HP+15・HP15回復', nA.maxHp === 65 && nA.hp === 45);
+    // 反射壁（最終ダメージ半分を返す）
+    nReady(nB, nt); eng.playCard(ng, nB, nGive(nB, 's17').uid, null, nt);
+    nB.hp = 50; nA.hp = 50;
+    eng.applyDamage(ng, nB, 20, { now: nt, source: 'attack', attackerId: nA.id });
+    check('反射壁は半分受けて半分返す', nB.hp === 40 && nA.hp === 40 && nB.reflectWall === false);
+    // 不死鳥（乱数を固定して復活／不発）
+    const origRand = Math.random;
+    nReady(nC, nt); eng.playCard(ng, nC, nGive(nC, 's19').uid, null, nt);
+    nC.hp = 5; Math.random = () => 0.1;
+    eng.applyDamage(ng, nC, 30, { now: nt, source: 'attack' });
+    check('不死鳥は50%でHP15復活', nC.alive && nC.hp === 15 && nC.phoenix === false);
+    nC.phoenix = true; nC.hp = 5; Math.random = () => 0.9;
+    eng.applyDamage(ng, nC, 30, { now: nt, source: 'attack' });
+    Math.random = origRand;
+    check('不死鳥不発なら脱落', !nC.alive);
+    nC.alive = true; nC.hp = 50;
+    // 封印・衰弱・呪詛と浄化
+    nReady(nA, nt); eng.playCard(ng, nA, nGive(nA, 's20').uid, nB.id, nt);
+    nReady(nB, nt);
+    check('封印中は奇跡が使えない（消費なし）',
+      eng.playCard(ng, nB, nGive(nB, 'm04').uid, nB.id, nt) !== null && nB.hand[0].defId === 'm04');
+    nReady(nA, nt); eng.playCard(ng, nA, nGive(nA, 's21').uid, nB.id, nt);
+    nB.hp = 30;
+    nReady(nB, nt); eng.playCard(ng, nB, nGive(nB, 'h01').uid, nB.id, nt);
+    check('衰弱で回復半分（10→5）', nB.hp === 35);
+    nReady(nA, nt); eng.playCard(ng, nA, nGive(nA, 's23').uid, nB.id, nt);
+    nReady(nB, nt); eng.playCard(ng, nB, nGive(nB, 'w01').uid, nA.id, nt);
+    check('呪詛でカード使用時にHP6減る', nB.hp === 29);
+    ng.pending = [];
+    eng.cleansePlayer(nB);
+    check('浄化で封印・衰弱・呪詛が消える',
+      nB.sealUntil === 0 && nB.decayUntil === 0 && nB.curseUntil === 0);
+    // 混乱（手札2枚入替・枚数は維持）
+    nB.hand = nB.hand.map(() => ({ uid: nUid++, defId: 'w01' }));
+    nReady(nA, nt); eng.playCard(ng, nA, nGive(nA, 's22').uid, nB.id, nt);
+    check('混乱で手札2枚が変わる', nB.hand.filter(c => c && c.defId !== 'w01').length >= 1 &&
+      nB.hand.filter(Boolean).length === 10);
+    // 連撃と結界（1発目で結界破壊）
+    nB.hp = 50; nB.shield = 6;
+    nReady(nA, nt); eng.playCard(ng, nA, nGive(nA, 's24').uid, nB.id, nt);
+    check('連撃は4ダメージ3回', ng.pending.filter(a => a.cardName === '連撃').length === 3);
+    eng.resolveImpacts(ng, nt + 10000);
+    check('連撃は結界を1発目で壊して残りが通る', nB.shield === 0 && nB.hp === 42);
+    // 吸血撃
+    nA.hp = 30; nB.hp = 50;
+    nReady(nA, nt); eng.playCard(ng, nA, nGive(nA, 's25').uid, nB.id, nt);
+    eng.resolveImpacts(ng, nt + 10000);
+    check('吸血撃は与えた分だけ回復', nB.hp === 40 && nA.hp === 40);
+    // 天罰（HP最高の敵を自動で狙う）
+    nB.hp = 20; nC.hp = 45;
+    nReady(nA, nt); eng.playCard(ng, nA, nGive(nA, 's26').uid, null, nt);
+    check('天罰はHP最高の敵へ18・着弾6秒',
+      ng.pending.length === 1 && ng.pending[0].targetId === nC.id &&
+      ng.pending[0].power === 18 && ng.pending[0].impactAt - nt === 6000);
+    ng.pending = [];
+    // 終焉（全体12＋毒）
+    nB.hp = 50; nC.hp = 50; nB.poisonUntil = 0; nC.poisonUntil = 0;
+    nReady(nA, nt); eng.playCard(ng, nA, nGive(nA, 's27').uid, null, nt);
+    eng.resolveImpacts(ng, nt + 9000);
+    check('終焉は全体12＋毒15秒',
+      nB.hp === 38 && nC.hp === 38 && nB.poisonUntil === nt + 9000 + 15000);
+    nB.poisonUntil = 0; nC.poisonUntil = 0;
+    // 破竹（HP15・攻撃3倍・間隔1/2）
+    nA.hp = 40;
+    nReady(nA, nt); eng.playCard(ng, nA, nGive(nA, 's28').uid, null, nt);
+    check('破竹でHP15・間隔4500',
+      nA.hp === 15 && eng.snapshot(ng, nA).players.find(pl => pl.id === nA.id).gaugeIntervalMs === 4500);
+    nReady(nA, nt); eng.playCard(ng, nA, nGive(nA, 'w01').uid, nB.id, nt);
+    check('破竹中は武器威力3倍（剣8→24）', ng.pending.some(a => a.targetId === nB.id && a.power === 24));
+    ng.pending = []; nA.bashUntil = 0;
+    // 重篤（毒・凍結・不意打ち20秒）
+    nReady(nA, nt); eng.playCard(ng, nA, nGive(nA, 's29').uid, nB.id, nt);
+    check('重篤は三重苦20秒',
+      nB.poisonUntil === nt + 20000 && nB.frozenUntil === nt + 20000 && nB.ambushUntil === nt + 20000);
+    nB.frozenUntil = 0; nB.poisonUntil = 0; nB.ambushUntil = 0;
+    // 破壊の限り（手札2枚＋全体15）
+    nB.hand = nB.hand.map(() => ({ uid: nUid++, defId: 'w01' }));
+    nC.hand = nC.hand.map(() => ({ uid: nUid++, defId: 'w01' }));
+    nB.hp = 50; nC.hp = 50;
+    nReady(nA, nt); eng.playCard(ng, nA, nGive(nA, 's30').uid, null, nt);
+    check('破壊の限りは全体15の予告＋手札入替',
+      ng.pending.filter(a => a.cardName === '破壊の限り' && a.power === 15).length === 2 &&
+      nB.hand.filter(Boolean).length === 10);
+    eng.resolveImpacts(ng, nt + 10000);
+    check('破壊の限りで全体15ダメージ', nB.hp === 35 && nC.hp === 35);
+
     // チュートリアルにはスキルを出さない
     const tutSkill = eng.handleCreate({ kind: 'tutorial', name: '新人3', skills: ['s01'] });
     const tutGame = tutSkill.game;

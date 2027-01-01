@@ -90,6 +90,21 @@ const ICON_PATHS = {
   skPierce: '<circle cx="15" cy="12" r="6"/><path d="M2.5 12h13"/><path d="M12 8.5L15.5 12 12 15.5"/><path d="M4 9l-1.5-2.5M4 15l-1.5 2.5"/>',
   skMeteor: '<circle cx="15.5" cy="15.5" r="5"/><path d="M12.5 12.5L4 4M15 10L8 3M10 15L3 8"/><circle cx="14" cy="14" r="1" fill="currentColor" stroke="none"/><circle cx="17.5" cy="17" r=".9" fill="currentColor" stroke="none"/>',
   skFinish: '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.6"/><path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4"/>',
+  skRegen: '<path d="M3 12h4l2.5-6 4 12L16 12h5"/>',
+  skReflectWall: '<path d="M15 3v18"/><path d="M4 7l7 5-7 5"/><path d="M18.5 6.5L21 9l-2.5 2.5M18.5 13.5L21 16l-2.5 2.5"/>',
+  skAwaken: '<path d="M5 19a7 7 0 0 1 14 0"/><path d="M12 4V2M4.5 8L3 6.5M19.5 8L21 6.5M2.5 19h19"/>',
+  skPhoenix: '<path d="M12 21c-4-1-7-4.5-7-9 2 1 3.5 1 5 0-1-2.5 0-5.5 2-8 1 3 2.5 4.5 4.5 5.5C18 8 19.5 6 20 3.5c1.5 4 .5 8.5-2.5 11.5-1.7 1.7-3.5 2.5-5.5 2.5z"/><path d="M9 21c1-2 2-3 3-3s2 1 3 3"/>',
+  skSeal: '<path d="M8 3h8v18l-4-2.5L8 21z"/><path d="M12 7v6M9.5 10h5"/>',
+  skDecay: '<rect x="3" y="8" width="15" height="8" rx="1.5"/><path d="M21 11v2"/><path d="M6.5 11v2"/>',
+  skConfuse: '<path d="M20 12a8 8 0 0 1-14.5 4.5M4 12a8 8 0 0 1 14.5-4.5"/><path d="M18.5 3.5v4h-4M5.5 20.5v-4h4"/>',
+  skCurse: '<circle cx="12" cy="12" r="8.5"/><path d="M12 5.5l4 12.5L5.5 10.5h13L8 18z"/>',
+  skChainHit: '<path d="M4 5l2 3-3 1 3 2-2 3M11 5l2 3-3 1 3 2-2 3M18 5l2 3-3 1 3 2-2 3"/><path d="M3.5 19.5h17"/>',
+  skVampire: '<path d="M5 4h14"/><path d="M7 4l1.5 8L12 6l3.5 6L17 4"/><path d="M12 15.5c1.2 1.6 2 2.6 2 3.7a2 2 0 1 1-4 0c0-1.1.8-2.1 2-3.7z"/>',
+  skHeaven: '<path d="M12 4v13M6 21h12M12 17v4"/><path d="M4 7h16"/><path d="M4 7l-2 5a3.5 3.5 0 0 0 4 0zM20 7l-2 5a3.5 3.5 0 0 0 4 0z"/><circle cx="12" cy="4" r="1.2"/>',
+  skDoom: '<path d="M6 3h12M6 21h12"/><path d="M7.5 3c0 5 4.5 5 4.5 9S7.5 16 7.5 21M16.5 3c0 5-4.5 5-4.5 9s4.5 4 4.5 9"/>',
+  skBash: '<path d="M9 21V4M9 9h0M9 14h0"/><path d="M8 9h2M8 14h2M8 19h2"/><path d="M15 21V7M14 12h2M14 17h2"/><path d="M9 5c2.5-2 5.5-2 8 0-2.5 1.5-5.5 1.5-8 0zM15 8c2-1.8 4.5-2 6.5-.5-2 1.8-4.5 2-6.5.5z"/>',
+  skSevere: '<path d="M10 3.5a2.5 2.5 0 0 1 5 0v9.2a4.5 4.5 0 1 1-5 0z"/><path d="M12.5 8v7"/><circle cx="12.5" cy="17.5" r="1.6"/>',
+  skDestruction: '<path d="M6 3h7l-2 7 3 3-2 8H6z"/><path d="M17 5l3 3M20 5l-3 3M16.5 15l4 1M18 18.5l2.5 2"/>',
 };
 function icon(name, size) {
   const s = size || 24;
@@ -106,6 +121,9 @@ const CARD_ICON = {
   s01: 'skGuard', s02: 'skSpirit', s03: 'skIronWall', s04: 'skEndure', s05: 'skFrenzy',
   s06: 'skWeaken', s07: 'skPoisonMist', s08: 'skBind', s09: 'skDespair', s10: 'skOldWound',
   s11: 'skThunder', s12: 'skVolley', s13: 'skPierce', s14: 'skMeteor', s15: 'skFinish',
+  s16: 'skRegen', s17: 'skReflectWall', s18: 'skAwaken', s19: 'skPhoenix', s20: 'skSeal',
+  s21: 'skDecay', s22: 'skConfuse', s23: 'skCurse', s24: 'skChainHit', s25: 'skVampire',
+  s26: 'skHeaven', s27: 'skDoom', s28: 'skBash', s29: 'skSevere', s30: 'skDestruction',
 };
 function cardIconName(c) { return CARD_ICON[c.id] || 'sparkles'; }
 
@@ -164,10 +182,25 @@ const SKILL_CATALOG = [
   { id: 's13', name: '貫通撃', cat: 'attack', rarity: 2, desc: '敵1人に14ダメージ。防具の軽減は半分だけ効く' },
   { id: 's14', name: '隕石', cat: 'attack', rarity: 3, desc: '敵全員に現在HPの20%ダメージ（着弾8秒・防具で軽減不可）' },
   { id: 's15', name: '追い討ち', cat: 'attack', rarity: 3, desc: '対象のHPがカードの表示値以下なら即脱落（値は自分にだけ見える）' },
+  { id: 's16', name: '再生', cat: 'buff', rarity: 1, desc: '10秒間、2秒ごとにHP2回復（合計10）' },
+  { id: 's17', name: '反射壁', cat: 'buff', rarity: 2, desc: '次に受ける攻撃の最終ダメージを半分にし、半分を攻撃者へ返す' },
+  { id: 's18', name: '覚醒', cat: 'buff', rarity: 2, desc: '最大HP+15、HP15回復' },
+  { id: 's19', name: '不死鳥', cat: 'buff', rarity: 3, desc: 'HP0になったとき1回だけ50%の確率でHP15で復活' },
+  { id: 's20', name: '封印', cat: 'debuff', rarity: 1, desc: '敵1人は10秒間、奇跡カードを使えない（浄化で解除）' },
+  { id: 's21', name: '衰弱', cat: 'debuff', rarity: 2, desc: '敵1人は15秒間、回復効果が半分になる（浄化で解除）' },
+  { id: 's22', name: '混乱', cat: 'debuff', rarity: 2, desc: '敵1人の手札2枚がランダムに変わる' },
+  { id: 's23', name: '呪詛', cat: 'debuff', rarity: 3, desc: '敵1人は20秒間、カードを使うたびHP6を失う（浄化で解除）' },
+  { id: 's24', name: '連撃', cat: 'attack', rarity: 1, desc: '敵1人に4ダメージを3回（着弾4.5秒・1回ごとに防具判定）' },
+  { id: 's25', name: '吸血撃', cat: 'attack', rarity: 2, desc: '敵1人に10ダメージ、与えたダメージ分だけ回復' },
+  { id: 's26', name: '天罰', cat: 'attack', rarity: 2, desc: 'HPが最も高い敵1人に18ダメージ（着弾6秒・対象は自動）' },
+  { id: 's27', name: '終焉', cat: 'attack', rarity: 3, desc: '敵全員に12ダメージ＋毒（5秒ごと2・15秒）。着弾8秒' },
+  { id: 's28', name: '破竹', cat: 'buff', rarity: 4, desc: 'HPが15になり、30秒間攻撃力3倍・行動間隔1/2' },
+  { id: 's29', name: '重篤', cat: 'debuff', rarity: 4, desc: '敵1人に毒・凍結・不意打ちを20秒間与える' },
+  { id: 's30', name: '破壊の限り', cat: 'attack', rarity: 4, desc: '敵全員の手札2枚を失わせ、敵全員に15ダメージ（着弾4.5秒）' },
 ];
 const SKILL_CAT_LABEL = { buff: 'バフ', debuff: 'デバフ', attack: '攻撃' };
 const GACHA_COST = 50;
-const GACHA_RATES = [[1, 60], [2, 30], [3, 10]]; // レアリティ排出率（%）
+const GACHA_RATES = [[1, 55], [2, 30], [3, 12], [4, 3]]; // レアリティ排出率（%）
 function lsGet(key, fallback) {
   try { const v = JSON.parse(localStorage.getItem(key)); return v == null ? fallback : v; }
   catch { return fallback; }
@@ -252,7 +285,7 @@ function drawGacha() {
   if (myRunes < GACHA_COST) return;
   myRunes -= GACHA_COST;
   const roll = Math.random() * 100;
-  let rarity = 3, acc = 0;
+  let rarity = 4, acc = 0;
   for (const [r, rate] of GACHA_RATES) { acc += rate; if (roll < acc) { rarity = r; break; } }
   const pool = SKILL_CATALOG.filter(sk => sk.rarity === rarity);
   const sk = pool[Math.floor(Math.random() * pool.length)];
@@ -1056,6 +1089,7 @@ function renderSignature() {
       p.id, p.name, p.icon, p.photo, p.isCpu, p.team, p.hp, p.alive, p.frozen, p.poison, p.ambushUntil,
       p.godUntil, p.gaugeIntervalMs, p.shield, p.handCount, p.isHost, p.gauge >= 1,
       p.attackBuff, p.weaken, p.ironWall, p.undying, p.frenzyUntil, p.woundUntil,
+      p.regenUntil, p.reflectWall, p.phoenix, p.sealUntil, p.decayUntil, p.curseUntil, p.bashUntil,
     ]),
     hand: snap.myHand.map(c => (c ? c.uid : null)), // スロット位置込み
     pending: snap.pending.map(a => [
@@ -1201,12 +1235,20 @@ function playerPanel(p, compact, narrow) {
   const godSec = p.godUntil ? Math.max(0, Math.ceil((p.godUntil - now) / 1000)) : 0;
   const frenzySec = p.frenzyUntil ? Math.max(0, Math.ceil((p.frenzyUntil - now) / 1000)) : 0;
   const woundSec = p.woundUntil ? Math.max(0, Math.ceil((p.woundUntil - now) / 1000)) : 0;
+  const sec = (until) => until ? Math.max(0, Math.ceil((until - now) / 1000)) : 0;
   const chips = [
     godSec > 0 ? `<span class="status-chip god-chip" data-god-chip="${p.id}">唯一神${godSec}秒</span>` : '',
     frenzySec > 0 ? `<span class="status-chip" style="border-color:#ffb84a;color:#ffb84a" data-frenzy-chip="${p.id}">狂乱${frenzySec}秒</span>` : '',
     woundSec > 0 ? `<span class="status-chip" style="border-color:#ff5a5a;color:#ff5a5a" data-wound-chip="${p.id}">古傷${woundSec}秒</span>` : '',
     p.ironWall ? chip('鉄壁', '#4ab3ff') : '',
     p.undying ? chip('不屈', '#3ddc97') : '',
+    sec(p.regenUntil) > 0 ? chip(`再生${sec(p.regenUntil)}秒`, '#3ddc97') : '',
+    p.reflectWall ? chip('反射壁', '#4ae3e0') : '',
+    p.phoenix ? chip('不死鳥', '#ff8a4a') : '',
+    sec(p.sealUntil) > 0 ? chip(`封印${sec(p.sealUntil)}秒`, '#b06bff') : '',
+    sec(p.decayUntil) > 0 ? chip(`衰弱${sec(p.decayUntil)}秒`, '#a8b6d8') : '',
+    sec(p.curseUntil) > 0 ? chip(`呪詛${sec(p.curseUntil)}秒`, '#ff6bb5') : '',
+    sec(p.bashUntil) > 0 ? chip(`破竹${sec(p.bashUntil)}秒`, '#ffd84a') : '',
     p.attackBuff ? chip(`闘志+${p.attackBuff}`, '#ffb84a') : '',
     p.weaken ? chip(`弱体-${p.weaken}`, '#a8b6d8') : '',
     p.frozen ? chip('凍結', '#7ad4ff') : '',
@@ -1414,7 +1456,7 @@ function renderBattle() {
 }
 
 function targetRangeText(c) {
-  return { enemy: '敵1人', ally: '自分か味方1人', self: '自分', allEnemies: '敵全員', allAllies: '味方全員' }[c.target] || '';
+  return { enemy: '敵1人', ally: '自分か味方1人', self: '自分', allEnemies: '敵全員', allAllies: '味方全員', auto: 'HP最高の敵' }[c.target] || '';
 }
 function showBattleError(msg) {
   battleError = msg;
@@ -1533,7 +1575,7 @@ function maybeFireQueuedIntent() {
   const card = selectedCard();
   const target = lockedTargetId ? snap.players.find(p => p.id === lockedTargetId) : null;
   if (card && target && validTarget(card, target)) { fireAtLockedTarget(card, target); return; }
-  if (card && ['self', 'allEnemies', 'allAllies'].includes(card.target)) {
+  if (card && ['self', 'allEnemies', 'allAllies', 'auto'].includes(card.target)) {
     const cardUid = card.uid;
     selectedCardUid = null;
     render();
@@ -1549,7 +1591,7 @@ async function onCardTap(uid) {
   if (selectedCardUid === uid) {
     // 選択済みカードをもう一度タップ: 狙いが有効でゲージ満タンなら発動、それ以外は選択解除（狙いは残す）
     if (lockedValid && gaugeFull()) { fireAtLockedTarget(card, locked); return; }
-    if (['self', 'allEnemies', 'allAllies'].includes(card.target) && gaugeFull()) {
+    if (['self', 'allEnemies', 'allAllies', 'auto'].includes(card.target) && gaugeFull()) {
       selectedCardUid = null;
       render();
       const e = await doAction('play', { cardUid: uid });
@@ -1575,7 +1617,7 @@ async function onCardTap(uid) {
     if (!lockedValid) showBattleError('行動ゲージが溜まっていません');
     return;
   }
-  if (['self', 'allEnemies', 'allAllies'].includes(card.target)) {
+  if (['self', 'allEnemies', 'allAllies', 'auto'].includes(card.target)) {
     selectedCardUid = null;
     render();
     const e = await doAction('play', { cardUid: uid });
