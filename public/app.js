@@ -74,6 +74,22 @@ const ICON_PATHS = {
   share: '<path d="M12 15V4M8 7l4-4 4 4"/><path d="M5 13v7h14v-7"/>',
   cpu: '<rect x="7" y="7" width="10" height="10" rx="1.5"/><rect x="10.2" y="10.2" width="3.6" height="3.6"/><path d="M9.5 7V4M14.5 7V4M9.5 20v-3M14.5 20v-3M7 9.5H4M7 14.5H4M20 9.5h-3M20 14.5h-3"/>',
   play: '<path d="M7 4.5l12 7.5-12 7.5z"/>',
+  // スキル専用アイコン（通常カードと形が被らないよう個別に描画）
+  skGuard: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="5"/><path d="M12 9.2l2 2.8-2 2.8-2-2.8z"/>',
+  skSpirit: '<path d="M5 15l7-6 7 6"/><path d="M5 20l7-6 7 6"/><path d="M12 3v4"/>',
+  skIronWall: '<path d="M4 5h16v14H4z"/><path d="M4 9.7h16M4 14.3h16M9.3 5v4.7M14.7 5v4.7M12 9.7v4.6M9.3 14.3V19M14.7 14.3V19"/>',
+  skEndure: '<path d="M8 21L9.5 5l5-1.5L17 21z"/><path d="M11 8l2.5 3-2 2.5 2.5 3"/>',
+  skFrenzy: '<path d="M12 2.5l2 5.5 5.8-2-3.4 5 5.6 2.5-6 1.2 2.2 5.8-5-3.8-1.2 6-2.4-5.6-5.4 2.9 2.8-5.5-6-.6 5.2-3.2-4.2-4.4 6 1z"/>',
+  skWeaken: '<path d="M5 5l7 6 7-6"/><path d="M5 10.5l7 6 7-6"/><path d="M12 20.5v-3"/>',
+  skPoisonMist: '<path d="M3 9c3-2 6 2 9 0s6 2 9 0"/><path d="M3 15c3-2 6 2 9 0s6 2 9 0"/><circle cx="8" cy="5" r="1.4"/><circle cx="15" cy="4" r="1"/><circle cx="18" cy="19" r="1.2"/><circle cx="7" cy="19.5" r="1"/>',
+  skBind: '<rect x="6" y="11" width="12" height="9" rx="1.5"/><path d="M9 11V8a3 3 0 0 1 6 0v3"/><circle cx="12" cy="15.5" r="1.6"/>',
+  skDespair: '<circle cx="12" cy="12" r="6"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/>',
+  skOldWound: '<circle cx="12" cy="12" r="8.5"/><path d="M7 6l3 4-2.5 2L11 16M13 5l2.5 4L13 11l3 4.5"/>',
+  skThunder: '<path d="M13.5 2.5L7 12h4l-2 6.5L16.5 9H12z"/><path d="M4 21.5l3-2M20 21.5l-3-2M12 21.5V19"/>',
+  skVolley: '<path d="M4 3l6.5 10M10.5 3L17 13M7.2 3l6.5 10"/><path d="M7.2 12.8l3.3.2-.2-3.3M13.7 12.8l3.3.2-.2-3.3M10.4 12.8l3.3.2-.2-3.3"/><path d="M3.5 20.5h17"/>',
+  skPierce: '<circle cx="15" cy="12" r="6"/><path d="M2.5 12h13"/><path d="M12 8.5L15.5 12 12 15.5"/><path d="M4 9l-1.5-2.5M4 15l-1.5 2.5"/>',
+  skMeteor: '<circle cx="15.5" cy="15.5" r="5"/><path d="M12.5 12.5L4 4M15 10L8 3M10 15L3 8"/><circle cx="14" cy="14" r="1" fill="currentColor" stroke="none"/><circle cx="17.5" cy="17" r=".9" fill="currentColor" stroke="none"/>',
+  skFinish: '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.6"/><path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4"/>',
 };
 function icon(name, size) {
   const s = size || 24;
@@ -87,9 +103,9 @@ const CARD_ICON = {
   h01: 'flask', h02: 'heart', h03: 'rain',
   m01: 'poison', m02: 'snow', m03: 'cleanse', m04: 'barrier', m05: 'ambush', m06: 'evolve', m07: 'devolve',
   x01: 'omniscient',
-  s01: 'barrier', s02: 'flame', s03: 'bigShield', s04: 'heart', s05: 'zap',
-  s06: 'droplet', s07: 'poison', s08: 'snow', s09: 'moon', s10: 'claw',
-  s11: 'zap', s12: 'bow', s13: 'spear', s14: 'volcano', s15: 'dagger',
+  s01: 'skGuard', s02: 'skSpirit', s03: 'skIronWall', s04: 'skEndure', s05: 'skFrenzy',
+  s06: 'skWeaken', s07: 'skPoisonMist', s08: 'skBind', s09: 'skDespair', s10: 'skOldWound',
+  s11: 'skThunder', s12: 'skVolley', s13: 'skPierce', s14: 'skMeteor', s15: 'skFinish',
 };
 function cardIconName(c) { return CARD_ICON[c.id] || 'sparkles'; }
 
