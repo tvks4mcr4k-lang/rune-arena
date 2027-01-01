@@ -158,6 +158,25 @@ function lsSet(key, value) { try { localStorage.setItem(key, JSON.stringify(valu
 // 初回はスターター100ルーン（最初からガチャが引ける）
 let myRunes = lsGet('ra-runes', null);
 if (typeof myRunes !== 'number') { myRunes = 100; lsSet('ra-runes', myRunes); }
+// EXP・レベル（端末内保存。既存プレイヤーはLv1・EXP0から）
+let myLevel = lsGet('ra-level', 1);
+if (!Number.isInteger(myLevel) || myLevel < 1) myLevel = 1;
+let myExp = lsGet('ra-exp', 0);
+if (!Number.isInteger(myExp) || myExp < 0) myExp = 0;
+function expToNextLevel(level) { return 1000 + 100 * level; }
+// EXPを加算し、レベルアップ回数と獲得ルーンを返す（超過分は繰り越し）
+function gainExp(amount) {
+  let levels = 0;
+  myExp += amount;
+  while (myExp >= expToNextLevel(myLevel)) {
+    myExp -= expToNextLevel(myLevel);
+    myLevel += 1;
+    levels += 1;
+  }
+  lsSet('ra-level', myLevel);
+  lsSet('ra-exp', myExp);
+  return { levels, runes: levels * 10 };
+}
 let ownedSkills = lsGet('ra-skills-owned', []);
 if (!Array.isArray(ownedSkills)) ownedSkills = [];
 ownedSkills = ownedSkills.filter(id => SKILL_CATALOG.some(sk => sk.id === id));
@@ -182,6 +201,10 @@ function skillRowHtml(sk, opts) {
   </div>`;
 }
 function renderRuneUi() {
+  const need = expToNextLevel(myLevel);
+  $('level-label').textContent = `Lv.${myLevel}`;
+  $('exp-label').textContent = `EXP ${myExp} / ${need}`;
+  $('exp-bar-fill').style.width = `${Math.min(100, Math.floor(myExp / need * 100))}%`;
   $('rune-balance').innerHTML = `${runeMark(18)}<span class="rune-num">${myRunes}</span>`;
   $('gacha-balance').innerHTML = `${runeMark(16)} ${myRunes}`;
   $('btn-gacha-draw').disabled = myRunes < GACHA_COST;
@@ -494,14 +517,17 @@ function applySnapshot(s, timing) {
 // 対戦終了時のルーン付与（同じ対戦では1回だけ。再戦は startedAt が変わるので別扱い）
 let lastRewardKey = null;
 let lastRewardAmount = 0;
+let lastExpAmount = 0;
+let lastLevelUps = 0;
 function grantBattleReward(s) {
   if (s.status !== 'finished') return;
   const key = `${s.code}:${s.startedAt || ''}`;
   if (key === lastRewardKey) return;
   lastRewardKey = key;
   const m = s.players.find(p => p.id === s.myId);
-  if (!m) { lastRewardAmount = 0; return; }
+  if (!m) { lastRewardAmount = 0; lastExpAmount = 0; lastLevelUps = 0; return; }
   let amount;
+  let expAmount = 0;
   if (s.kind === 'tutorial') {
     if (localStorage.getItem('ra-tutorial-rune-claimed') === '1') amount = 0;
     else { amount = 100; try { localStorage.setItem('ra-tutorial-rune-claimed', '1'); } catch { /* ignore */ } }
@@ -516,10 +542,19 @@ function grantBattleReward(s) {
       result = alive.length === 1 && alive[0].id === m.id ? 'win' : alive.length === 0 ? 'draw' : 'lose';
     }
     amount = result === 'win' ? 30 : result === 'draw' ? 15 : 10;
-    if (s.kind === 'cpu') amount = Math.floor(amount / 2); // CPU戦は半分
+    expAmount = result === 'win' ? 60 : result === 'draw' ? 50 : 30;
+    if (s.kind === 'cpu') { amount = Math.floor(amount / 2); expAmount = Math.floor(expAmount / 2); } // CPU戦は半分
+  }
+  lastExpAmount = expAmount;
+  lastLevelUps = 0;
+  if (expAmount > 0) {
+    const gained = gainExp(expAmount);
+    lastLevelUps = gained.levels;
+    amount += gained.runes; // レベルアップごとに10ルーン
   }
   lastRewardAmount = amount;
-  if (amount > 0) { myRunes += amount; lsSet('ra-runes', myRunes); renderRuneUi(); }
+  if (amount > 0) { myRunes += amount; lsSet('ra-runes', myRunes); }
+  renderRuneUi();
 }
 function mergeChat(s) {
   const initial = chatSessionCode !== s.code;
@@ -1412,6 +1447,8 @@ function renderFinish() {
   overlay.innerHTML = `<div class="finish-box">
     <h2>${icon('trophy', 26)} ${esc(snap.winnerText || '終了')}</h2>
     ${lastRewardAmount > 0 ? `<p class="reward-line">${runeMark(18)} ルーン +${lastRewardAmount}（残高 ${myRunes}）</p>` : ''}
+    ${lastExpAmount > 0 ? `<p class="reward-line exp-line">EXP +${lastExpAmount}（Lv.${myLevel} ${myExp}/${expToNextLevel(myLevel)}）</p>` : ''}
+    ${lastLevelUps > 0 ? `<p class="reward-line levelup-line">レベルアップ！ Lv.${myLevel}（ルーン +${lastLevelUps * 10}）</p>` : ''}
     ${ranked.map((p, i) => `<div class="rank-row">
       <span class="rank-num">${i === 0 ? `<span style="color:var(--accent)">${icon('crown', 18)}</span>` : i + 1}</span>
       <span class="color-dot" style="background:${avatarColor(p)}"></span>

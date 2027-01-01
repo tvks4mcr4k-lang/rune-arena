@@ -744,3 +744,12 @@ body:has(#screen-battle:not(.hidden)){overflow:hidden}
 .card.skill-card.cat-buff .icon-box svg{color:#3ddc97}
 .card.skill-card.cat-debuff .icon-box svg{color:#b06bff}
 .card.skill-card.cat-attack .icon-box svg{color:#ff5a5a}
+
+/* EXP・レベル */
+.level-bar{display:flex;align-items:center;gap:10px;margin:14px 0 0}
+.level-label{font-weight:900;font-size:18px;color:var(--accent);white-space:nowrap}
+.exp-track{flex:1;height:12px;border:2px solid var(--accent);border-radius:999px;overflow:hidden;background:transparent}
+.exp-bar-fill{display:block;height:100%;width:0;background:var(--accent)}
+.exp-label{font-weight:900;font-size:13px;color:var(--dim);white-space:nowrap}
+.exp-line{color:var(--text)}
+.levelup-line{font-size:18px}

@@ -52,7 +52,7 @@ async function main() {
     check('バトル配置は敵→選択行→手札',
       top.text.indexOf('id="enemies"') < top.text.indexOf('id="selection-status"') &&
       top.text.indexOf('id="selection-status"') < top.text.indexOf('id="hand"'));
-    check('アセット参照がv25', top.text.includes('/style.css?v=25') && top.text.includes('/app.js?v=25'));
+    check('アセット参照がv26', top.text.includes('/style.css?v=26') && top.text.includes('/app.js?v=26'));
     check('遊び方の数値が新しい', top.text.includes('約9秒') && top.text.includes('約4.5秒後に着弾') &&
       top.text.includes('初期HP') && top.text.includes('50') && top.text.includes('不意打ち') &&
       top.text.includes('ランダムマッチ') && !top.text.includes('7.5秒') && !top.text.includes('9.5秒'));
@@ -71,7 +71,7 @@ async function main() {
     check('sw.js 200', sw.status === 200);
     check('sw.js Content-Type javascript', /javascript/.test(sw.headers.get('content-type') || ''));
     check('sw.js は /api/ をキャッシュしない', sw.text.includes("startsWith('/api/')"));
-    check('sw.js バージョン付きキャッシュ', sw.text.includes("rune-arena-v25") && sw.text.includes('?v=25'));
+    check('sw.js バージョン付きキャッシュ', sw.text.includes("rune-arena-v26") && sw.text.includes('?v=26'));
 
     // CORS（itch.io等の別オリジン埋め込み対応）
     const pre = await fetch(BASE + '/api/create', { method: 'OPTIONS', headers: { Origin: 'https://html-classic.itch.zone', 'Access-Control-Request-Method': 'POST', 'Access-Control-Request-Headers': 'content-type,x-player-token' } });
@@ -82,7 +82,7 @@ async function main() {
     const corsGet = await fetch(BASE + '/api/state?code=XXXX', { headers: { Origin: 'https://html-classic.itch.zone' } });
     check('API応答にCORSヘッダー', corsGet.headers.get('access-control-allow-origin') === '*');
 
-    const css = await req('GET', '/style.css?v=25');
+    const css = await req('GET', '/style.css?v=26');
     check('#appがスクロール領域（iframe内スクロール対応）',
       /#app\{[^}]*height:100dvh;overflow-y:auto/.test(css.text) &&
       css.text.includes('-webkit-overflow-scrolling:touch'));
@@ -93,7 +93,7 @@ async function main() {
       css.text.includes('.card.type-god'));
     check('バトル時は#appスクロール固定',
       /#app:has\(#screen-battle:not\(\.hidden\)\)\{[^}]*overflow:hidden/.test(css.text));
-    const appJs = await req('GET', '/app.js?v=25');
+    const appJs = await req('GET', '/app.js?v=26');
     check('カード一覧に不意打ちと新数値', appJs.text.includes('不意打ち') && appJs.text.includes('障壁6') &&
       appJs.text.includes('4秒止める') && !appJs.text.includes('障壁10') && !appJs.text.includes('6秒止める'));
     check('遊び方に結界1発破壊の説明', top.text.includes('1発で壊れます'));
@@ -867,6 +867,27 @@ async function main() {
     eng.startBattle(roomGame);
     check('再戦してもチャット履歴保持', roomGame.chat.length === 30);
 
+
+    console.log('[EXP・レベル（ユニット）]');
+    check('ホームにレベルとEXPバー', top.text.includes('id="level-label"') && top.text.includes('id="exp-bar-fill"') && top.text.includes('id="exp-label"'));
+    check('EXP獲得量（勝利60/敗北30/引き分け50・CPU半分）',
+      appJs.text.includes("expAmount = result === 'win' ? 60 : result === 'draw' ? 50 : 30") &&
+      appJs.text.includes('expAmount = Math.floor(expAmount / 2)'));
+    {
+      // app.js の expToNextLevel / gainExp を切り出して実行する
+      const src = appJs.text.slice(appJs.text.indexOf('function expToNextLevel'), appJs.text.indexOf('let ownedSkills'));
+      const store = {};
+      const run = new Function('lsSet', 'myLevel', 'myExp', src + '; return { expToNextLevel, gainExp, state: () => ({ myLevel, myExp }) };');
+      const api = run((k, v) => { store[k] = v; }, 1, 0);
+      check('必要EXPは1000+100×レベル', api.expToNextLevel(1) === 1100 && api.expToNextLevel(2) === 1200 && api.expToNextLevel(10) === 2000);
+      let r = api.gainExp(1099);
+      check('1100未満ではレベルアップしない', r.levels === 0 && api.state().myLevel === 1 && api.state().myExp === 1099);
+      r = api.gainExp(61);
+      check('1100到達でLv2・超過分繰り越し・10ルーン', r.levels === 1 && r.runes === 10 && api.state().myLevel === 2 && api.state().myExp === 60);
+      r = api.gainExp(1200 + 1300);
+      check('複数レベルアップとルーン加算', r.levels === 2 && r.runes === 20 && api.state().myLevel === 4 && api.state().myExp === 60);
+      check('レベル/EXPをlocalStorageに保存', store['ra-level'] === 4 && store['ra-exp'] === 60);
+    }
 
     console.log('[ルーン・スキル（ユニット）]');
     check('スキル15種（★1:5/★2:4/★3:6）',
