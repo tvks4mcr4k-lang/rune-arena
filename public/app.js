@@ -1,6 +1,8 @@
 'use strict';
 /* ルーンアリーナ クライアント（元UI再現版） */
 const $ = (id) => document.getElementById(id);
+// 表示用バージョン表記（更新時はここだけ変える）
+const GAME_VERSION = 'v1.26.1';
 const TYPE_LABEL = { weapon: '武器', armor: '防御', heal: '回復', miracle: '奇跡', god: '神話', skill: 'スキル' };
 const AVATAR_COLORS = ['#ff5a5a', '#4ab3ff', '#ffb84a', '#b06bff', '#3ddc97', '#ff6bb5', '#4ae3e0', '#ff8a4a'];
 // プレイヤーアイコン（サーバー側と同じ許可リスト。ここに無い値は描画しない）
@@ -203,6 +205,7 @@ function skillRowHtml(sk, opts) {
 function renderRuneUi() {
   const need = expToNextLevel(myLevel);
   $('level-label').textContent = `Lv.${myLevel}`;
+  $('game-version').textContent = GAME_VERSION;
   $('exp-label').textContent = `EXP ${myExp} / ${need}`;
   $('exp-bar-fill').style.width = `${Math.min(100, Math.floor(myExp / need * 100))}%`;
   $('rune-balance').innerHTML = `${runeMark(18)}<span class="rune-num">${myRunes}</span>`;

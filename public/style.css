@@ -753,3 +753,5 @@ body:has(#screen-battle:not(.hidden)){overflow:hidden}
 .exp-label{font-weight:900;font-size:13px;color:var(--dim);white-space:nowrap}
 .exp-line{color:var(--text)}
 .levelup-line{font-size:18px}
+
+.game-version{text-align:right;color:rgba(255,255,255,.45);font-size:12px;margin:10px 2px 0}
