@@ -52,7 +52,7 @@ async function main() {
     check('バトル配置は敵→選択行→手札',
       top.text.indexOf('id="enemies"') < top.text.indexOf('id="selection-status"') &&
       top.text.indexOf('id="selection-status"') < top.text.indexOf('id="hand"'));
-    check('アセット参照がv23', top.text.includes('/style.css?v=23') && top.text.includes('/app.js?v=23'));
+    check('アセット参照がv24', top.text.includes('/style.css?v=24') && top.text.includes('/app.js?v=24'));
     check('遊び方の数値が新しい', top.text.includes('約9秒') && top.text.includes('約4.5秒後に着弾') &&
       top.text.includes('初期HP') && top.text.includes('50') && top.text.includes('不意打ち') &&
       top.text.includes('ランダムマッチ') && !top.text.includes('7.5秒') && !top.text.includes('9.5秒'));
@@ -71,7 +71,7 @@ async function main() {
     check('sw.js 200', sw.status === 200);
     check('sw.js Content-Type javascript', /javascript/.test(sw.headers.get('content-type') || ''));
     check('sw.js は /api/ をキャッシュしない', sw.text.includes("startsWith('/api/')"));
-    check('sw.js バージョン付きキャッシュ', sw.text.includes("rune-arena-v23") && sw.text.includes('?v=23'));
+    check('sw.js バージョン付きキャッシュ', sw.text.includes("rune-arena-v24") && sw.text.includes('?v=24'));
 
     // CORS（itch.io等の別オリジン埋め込み対応）
     const pre = await fetch(BASE + '/api/create', { method: 'OPTIONS', headers: { Origin: 'https://html-classic.itch.zone', 'Access-Control-Request-Method': 'POST', 'Access-Control-Request-Headers': 'content-type,x-player-token' } });
@@ -82,7 +82,7 @@ async function main() {
     const corsGet = await fetch(BASE + '/api/state?code=XXXX', { headers: { Origin: 'https://html-classic.itch.zone' } });
     check('API応答にCORSヘッダー', corsGet.headers.get('access-control-allow-origin') === '*');
 
-    const css = await req('GET', '/style.css?v=23');
+    const css = await req('GET', '/style.css?v=24');
     check('#appがスクロール領域（iframe内スクロール対応）',
       /#app\{[^}]*height:100dvh;overflow-y:auto/.test(css.text) &&
       css.text.includes('-webkit-overflow-scrolling:touch'));
@@ -93,7 +93,7 @@ async function main() {
       css.text.includes('.card.type-god'));
     check('バトル時は#appスクロール固定',
       /#app:has\(#screen-battle:not\(\.hidden\)\)\{[^}]*overflow:hidden/.test(css.text));
-    const appJs = await req('GET', '/app.js?v=23');
+    const appJs = await req('GET', '/app.js?v=24');
     check('カード一覧に不意打ちと新数値', appJs.text.includes('不意打ち') && appJs.text.includes('障壁6') &&
       appJs.text.includes('4秒止める') && !appJs.text.includes('障壁10') && !appJs.text.includes('6秒止める'));
     check('遊び方に結界1発破壊の説明', top.text.includes('1発で壊れます'));
@@ -367,8 +367,8 @@ async function main() {
     check('奇跡7種がほぼ等しい出現率',
       eng.CARDS.filter(c => c.type === 'miracle').length === 7 &&
       eng.CARDS.filter(c => c.type === 'miracle').every(c => c.weight === 28 || c.weight === 29));
-    check('カード総数は25種＋隠し1種',
-      eng.CARDS.filter(c => !c.hidden).length === 25 && eng.CARDS.filter(c => c.hidden).length === 1 &&
+    check('カード総数は25種＋隠し1種＋スキル15種',
+      eng.CARDS.filter(c => !c.hidden && c.type !== 'skill').length === 25 && eng.CARDS.filter(c => c.hidden).length === 1 &&
       eng.CARDS.filter(c => c.type === 'weapon').length === 8 &&
       eng.CARDS.filter(c => c.type === 'armor').length === 7);
 
@@ -866,6 +866,150 @@ async function main() {
     check('差分スナップショットは新規分だけ', snapChat.chat.length === 2 && snapChat.chatSeq === roomGame.chatSeq);
     eng.startBattle(roomGame);
     check('再戦してもチャット履歴保持', roomGame.chat.length === 30);
+
+
+    console.log('[ルーン・スキル（ユニット）]');
+    check('スキル15種（★1:5/★2:4/★3:6）',
+      eng.SKILLS.length === 15 &&
+      [1, 2, 3].map(r => eng.SKILLS.filter(x => x.rarity === r).length).join(',') === '5,4,6');
+    check('ドロップ率 ★1 3%/★2 2%/★3 1%',
+      eng.SKILL_DROP_RATE[1] === 0.03 && eng.SKILL_DROP_RATE[2] === 0.02 && eng.SKILL_DROP_RATE[3] === 0.01);
+    check('編成検証（不正・重複・4つ目を除外）',
+      JSON.stringify(eng.cleanSkills(['s01', 'xxx', 's01', 's02', 's03', 's04'])) === '["s01","s02","s03"]' &&
+      eng.cleanSkills('s01').length === 0);
+    check('CPUにはスキルなし', eng.makePlayer('CPU', true, null, null, null, ['s01']).skills.length === 0);
+    {
+      const p = eng.makePlayer('P', false, null, null, null, ['s01']);
+      const orig = Math.random;
+      Math.random = () => 0.01;
+      const dropped = eng.drawForPlayer(p);
+      Math.random = () => 0.99;
+      const normal = eng.drawForPlayer(p);
+      Math.random = orig;
+      check('ドロップ判定でスキル／通常カード', dropped.defId === 's01' && normal.defId !== 's01');
+    }
+    const sg = eng.createGame('solo');
+    const sA = eng.makePlayer('SA', false, null, null, null, ['s01', 's05', 's15']);
+    const sB = eng.makePlayer('SB', false, null);
+    const sC = eng.makePlayer('SC', false, null);
+    sg.players.push(sA, sB, sC); sg.hostId = sA.id;
+    eng.startBattle(sg);
+    let sUid = 950000;
+    const sGive = (p, defId, extra) => { const c = { uid: sUid++, defId, ...(extra || {}) }; p.hand[0] = c; return c; };
+    const sReady = (p, now) => { p.gaugeMs = 90000; p.gaugeUpdatedAt = now; p.frozenUntil = 0; };
+    const st = Date.now();
+    // 守護・闘志・弱体
+    sReady(sA, st);
+    check('守護で障壁12', eng.playCard(sg, sA, sGive(sA, 's01').uid, null, st) === null && sA.shield === 12);
+    sReady(sA, st); eng.playCard(sg, sA, sGive(sA, 's02').uid, null, st);
+    sReady(sA, st); eng.playCard(sg, sA, sGive(sA, 'w01').uid, sB.id, st); // 剣8+6
+    check('闘志で次の武器+6', sg.pending.some(a => a.targetId === sB.id && a.power === 14) && sA.attackBuff === 0);
+    sg.pending = [];
+    sReady(sA, st); eng.playCard(sg, sA, sGive(sA, 's06').uid, sB.id, st);
+    sReady(sB, st); eng.playCard(sg, sB, sGive(sB, 'w01').uid, sA.id, st); // 剣8-6
+    check('弱体で次の攻撃-6', sg.pending.some(a => a.targetId === sA.id && a.power === 2) && sB.weaken === 0);
+    sg.pending = [];
+    // 鉄壁（結界より先・毒では消費されない）
+    sReady(sB, st); eng.playCard(sg, sB, sGive(sB, 's03').uid, null, st);
+    sB.shield = 6;
+    eng.applyDamage(sg, sB, 4, { now: st, source: 'poison' });
+    check('鉄壁は毒で消費されない', sB.ironWall === true && sB.hp === 46);
+    eng.applyDamage(sg, sB, 20, { now: st, source: 'attack' });
+    check('鉄壁が攻撃を完全無効化し結界は残る', sB.ironWall === false && sB.hp === 46 && sB.shield === 6);
+    // 不屈
+    sReady(sC, st); eng.playCard(sg, sC, sGive(sC, 's04').uid, null, st);
+    sC.hp = 10;
+    eng.applyDamage(sg, sC, 30, { now: st, source: 'attack' });
+    check('不屈でHP1で耐える', sC.alive && sC.hp === 1 && sC.undying === false);
+    sC.hp = 50;
+    // 狂乱＋凍結優先＋12秒ペナルティ保持
+    sA.gaugeIntervalMs = 12000; sA.gaugeMs = 6000; sA.gaugeUpdatedAt = st;
+    eng.playSkill(sg, sA, eng.SKILLS.find(x => x.id === 's05'), null, st, null);
+    check('狂乱中は間隔1秒・割合維持', eng.snapshot(sg, sA).players.find(p => p.id === sA.id).gaugeIntervalMs === 1000);
+    sA.frozenUntil = st + 4000;
+    check('狂乱中でも凍結が優先', eng.gaugeReady(sA, st + 2000) === false);
+    sA.frozenUntil = 0;
+    sReady(sA, st + 3000);
+    eng.playCard(sg, sA, sGive(sA, 'h01').uid, sA.id, st + 3000);
+    check('狂乱中の消費では12秒ペナルティが残る', sA.gaugeIntervalMs === 12000);
+    sA.frenzyUntil = st - 1; // 狂乱終了を模擬
+    check('狂乱終了後は12秒間隔に戻る',
+      eng.snapshot(sg, sA).players.find(p => p.id === sA.id).gaugeIntervalMs === 12000);
+    sA.gaugeIntervalMs = 9000;
+    // デバフ系
+    sReady(sA, st); eng.playCard(sg, sA, sGive(sA, 's07').uid, null, st);
+    check('毒霧は敵全員に毒15秒', sB.poisonUntil === st + 15000 && sC.poisonUntil === st + 15000);
+    sReady(sA, st); eng.playCard(sg, sA, sGive(sA, 's08').uid, sB.id, st);
+    check('呪縛は凍結6秒＋毒', sB.frozenUntil >= st + 6000 && sB.poisonUntil === st + 20000);
+    sB.frozenUntil = 0; sC.frozenUntil = 0;
+    sReady(sA, st); eng.playCard(sg, sA, sGive(sA, 's09').uid, null, st);
+    check('絶望は敵全員凍結8秒', sB.frozenUntil === st + 8000 && sC.frozenUntil === st + 8000);
+    sB.frozenUntil = 0; sC.frozenUntil = 0;
+    sReady(sA, st); eng.playCard(sg, sA, sGive(sA, 's10').uid, sB.id, st);
+    const hpBeforeWound = sB.hp;
+    eng.applyDamage(sg, sB, 5, { now: st, source: 'poison' });
+    check('古傷は毒ダメージも2倍', hpBeforeWound - sB.hp === 10);
+    const hpBeforeReflect = sB.hp;
+    eng.applyDamage(sg, sB, 3, { now: st, source: 'reflect' });
+    check('古傷は反射には効かない', hpBeforeReflect - sB.hp === 3);
+    eng.cleansePlayer(sB);
+    check('浄化で古傷・弱体が消える', sB.woundUntil === 0 && sB.poisonUntil === 0);
+    // 攻撃系
+    sB.shield = 6;
+    const hpBeforeThunder = sB.hp;
+    sReady(sA, st); eng.playCard(sg, sA, sGive(sA, 's11').uid, sB.id, st);
+    check('雷撃は即時8・結界貫通（壊れない）', hpBeforeThunder - sB.hp === 8 && sB.shield === 6 && sg.pending.length === 0);
+    sReady(sA, st); eng.playCard(sg, sA, sGive(sA, 's12').uid, null, st);
+    const volley = sg.pending.find(a => a.targetId === sB.id);
+    check('斉射は全体9・結界貫通フラグ', !!volley && volley.power === 9 && volley.pierceShield === true &&
+      sg.pending.filter(a => a.cardName === '斉射').length === 2);
+    sB.hand[1] = { uid: sUid++, defId: 'a01' }; // 盾6
+    check('斉射には防具が切れる', eng.useArmor(sg, sB, sB.hand[1].uid, st) === null);
+    const hpBeforeVolley = sB.hp;
+    eng.resolveImpacts(sg, st + 10000);
+    check('斉射は防具軽減後に結界を素通り', hpBeforeVolley - sB.hp === 3 && sB.shield === 6);
+    sReady(sA, st); eng.playCard(sg, sA, sGive(sA, 's13').uid, sB.id, st);
+    sB.hand[1] = { uid: sUid++, defId: 'a07' }; // 鉄鎧12
+    eng.useArmor(sg, sB, sB.hand[1].uid, st);
+    const pierceSnap = eng.snapshot(sg, sB).pending.find(a => a.cardName === '貫通撃');
+    check('貫通撃は防具軽減半分（12→6、見込み8）', pierceSnap.reduction === 6 && pierceSnap.expected === 8);
+    sg.pending = [];
+    sB.hp = 40; sB.shield = 6;
+    sReady(sA, st); eng.playCard(sg, sA, sGive(sA, 's14').uid, null, st);
+    const meteor = sg.pending.find(a => a.targetId === sB.id);
+    sB.hand[1] = { uid: sUid++, defId: 'a07' };
+    check('隕石は着弾8秒・防御不能で防具が切れない',
+      !!meteor && meteor.undefendable === true && meteor.impactAt - st === 8000 &&
+      eng.useArmor(sg, sB, sB.hand[1].uid, st) !== null);
+    eng.resolveImpacts(sg, st + 9000);
+    check('隕石は現在HP20%を結界が吸収して破壊', sB.hp === 38 && sB.shield === 0);
+    // 追い討ち
+    sC.hp = 23;
+    sReady(sA, st);
+    eng.playCard(sg, sA, sGive(sA, 's15', { threshold: 22 }).uid, sC.id, st);
+    check('追い討ちは閾値超で不発', sC.alive && sC.hp === 23);
+    sC.hp = 22;
+    sReady(sA, st);
+    eng.playCard(sg, sA, sGive(sA, 's15', { threshold: 22 }).uid, sC.id, st);
+    check('追い討ちは閾値以下で即脱落', !sC.alive && sC.hp === 0);
+    const sD = eng.makePlayer('SD', false, null);
+    sg.players.push(sD); sD.hp = 5; sD.undying = true;
+    sReady(sA, st);
+    eng.playCard(sg, sA, sGive(sA, 's15', { threshold: 10 }).uid, sD.id, st);
+    check('追い討ちは不屈でHP1で耐える', sD.alive && sD.hp === 1);
+    sD.hp = 5; sD.godUntil = st + 20000;
+    sReady(sA, st);
+    eng.playCard(sg, sA, sGive(sA, 's15', { threshold: 10 }).uid, sD.id, st);
+    check('追い討ちは唯一神中は無効', sD.alive && sD.hp === 5);
+    sD.godUntil = 0;
+    sGive(sA, 's15', { threshold: 17 });
+    check('閾値は本人の手札にだけ見える',
+      eng.snapshot(sg, sA).myHand[0].threshold === 17 &&
+      !JSON.stringify(eng.snapshot(sg, sB).players).includes('threshold'));
+    // チュートリアルにはスキルを出さない
+    const tutSkill = eng.handleCreate({ kind: 'tutorial', name: '新人3', skills: ['s01'] });
+    const tutGame = tutSkill.game;
+    check('チュートリアルは編成を無視', tutGame.players[0].skills.length === 0);
 
     console.log(`\n結果: ${passed} passed, ${failed} failed`);
     if (failed > 0) { console.log(serverLog); process.exitCode = 1; }

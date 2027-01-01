@@ -72,12 +72,42 @@ const CARDS = [
   { id: 'm05', name: '不意打ち', type: 'miracle', power: 0, weight: 28, icon: '⚡', keyword: '着弾0.8秒',  target: 'enemy',      effect: 'ambush', desc: '敵1人を不意打ち状態にする（15秒間、その相手への攻撃が0.8秒で着弾）。' },
   { id: 'm06', name: '進化',     type: 'miracle', power: 10, weight: 28, icon: '🧬', keyword: '最大HP+10', target: 'self',       effect: 'evolve', desc: '自分の最大HP+10、現在HPも10回復。重ねがけ可。' },
   { id: 'm07', name: '退化',     type: 'miracle', power: 10, powerLabel: '-10', weight: 28, icon: '🥀', keyword: '最大HP低下', target: 'enemy',    effect: 'devolve', desc: '敵1人の最大HP-10（現在HPが新しい最大HPを超えていたらそこまで下がる。下限10・重ねがけ可・浄化では戻らない）。' },
+  // スキル 15（ガチャで入手・3つまで編成・対戦中に低確率で手札にドロップ。通常抽選には入らない）
+  // cat: buff/debuff/attack、rarity: 1〜3（ドロップ率 3%/2%/1%）
+  { id: 's01', name: '守護',   type: 'skill', cat: 'buff',   rarity: 1, power: 12, weight: 0, icon: '🛡️', keyword: '障壁12',     target: 'self',       effect: 'skillShield', desc: 'スキル。自分に障壁12（攻撃1発を最大12まで肩代わりして壊れる）。' },
+  { id: 's02', name: '闘志',   type: 'skill', cat: 'buff',   rarity: 1, power: 6, powerLabel: '+6', weight: 0, icon: '🔥', keyword: '武器+6', target: 'self', effect: 'attackBuff', desc: 'スキル。次に使う武器カードの威力+6。' },
+  { id: 's03', name: '鉄壁',   type: 'skill', cat: 'buff',   rarity: 2, power: 0, weight: 0, icon: '🧱', keyword: '完全無効',   target: 'self',       effect: 'ironWall',   desc: 'スキル。次に受ける攻撃を1回だけ完全無効化する。' },
+  { id: 's04', name: '不屈',   type: 'skill', cat: 'buff',   rarity: 3, power: 0, weight: 0, icon: '❤️', keyword: 'HP1で耐える', target: 'self',      effect: 'undying',    desc: 'スキル。HPが0になる攻撃を受けても、1回だけHP1で耐える。' },
+  { id: 's05', name: '狂乱',   type: 'skill', cat: 'buff',   rarity: 3, power: 0, weight: 0, icon: '⚡', keyword: 'ゲージ1秒',  target: 'self',       effect: 'frenzy',     desc: 'スキル。10秒間、行動ゲージが1秒で溜まる（凍結中は止まる）。' },
+  { id: 's06', name: '弱体',   type: 'skill', cat: 'debuff', rarity: 1, power: 6, powerLabel: '-6', weight: 0, icon: '💧', keyword: '攻撃-6', target: 'enemy', effect: 'weaken', desc: 'スキル。敵1人の次の攻撃の威力-6。' },
+  { id: 's07', name: '毒霧',   type: 'skill', cat: 'debuff', rarity: 1, power: 0, weight: 0, icon: '☠️', keyword: '全体毒',     target: 'allEnemies', effect: 'poisonAll',  desc: 'スキル。敵全員を毒状態にする（5秒ごとに2ダメージ・15秒）。' },
+  { id: 's08', name: '呪縛',   type: 'skill', cat: 'debuff', rarity: 2, power: 0, weight: 0, icon: '🧊', keyword: '凍結6秒+毒', target: 'enemy',      effect: 'bind',       desc: 'スキル。敵1人の行動ゲージを6秒止め、毒状態にする。' },
+  { id: 's09', name: '絶望',   type: 'skill', cat: 'debuff', rarity: 3, power: 0, weight: 0, icon: '🌑', keyword: '全体凍結8秒', target: 'allEnemies', effect: 'freezeAll', desc: 'スキル。敵全員の行動ゲージを8秒止める。' },
+  { id: 's10', name: '古傷',   type: 'skill', cat: 'debuff', rarity: 3, power: 0, weight: 0, icon: '🩸', keyword: '被ダメ2倍',  target: 'enemy',      effect: 'wound',      desc: 'スキル。敵1人が10秒間、受けるダメージが2倍になる（攻撃と毒。反射・全知全能には効かない）。' },
+  { id: 's11', name: '雷撃',   type: 'skill', cat: 'attack', rarity: 1, power: 8, weight: 0, icon: '⚡', keyword: '防御不能',   target: 'enemy',      effect: 'thunder',    desc: 'スキル。敵1人に防御不能の8ダメージ（即時・結界も貫通）。' },
+  { id: 's12', name: '斉射',   type: 'skill', cat: 'attack', rarity: 2, power: 9, weight: 0, icon: '🏹', keyword: '全体・結界貫通', target: 'allEnemies', effect: 'volley', desc: 'スキル。敵全員に9ダメージ（着弾4.5秒・防具で軽減可・結界は壊さず貫通）。' },
+  { id: 's13', name: '貫通撃', type: 'skill', cat: 'attack', rarity: 2, power: 14, weight: 0, icon: '🔱', keyword: '軽減半分',  target: 'enemy',      effect: 'pierce',     desc: 'スキル。敵1人に14ダメージ。防具の軽減は半分だけ効く。' },
+  { id: 's14', name: '隕石',   type: 'skill', cat: 'attack', rarity: 3, power: 20, powerLabel: '20%', weight: 0, icon: '☄️', keyword: '防御不能', target: 'allEnemies', effect: 'meteor', impactMs: 8000, desc: 'スキル。敵全員に現在HPの20%ダメージ（着弾8秒・防具で軽減不可。結界は通常どおり吸収して壊れる）。' },
+  { id: 's15', name: '追い討ち', type: 'skill', cat: 'attack', rarity: 3, power: 0, weight: 0, icon: '🗡️', keyword: '即脱落',   target: 'enemy',      effect: 'execute',    desc: 'スキル。対象のHPがカードに表示された値以下なら即脱落（値は自分にだけ見える。超えていれば不発）。' },
   // 隠しカード（カード一覧・遊び方には載せない。抽選はウェイトではなく0.05%の独立判定）
   { id: 'x01', name: '全知全能', type: 'god', power: 90, powerLabel: '90%', weight: 0, icon: '👁️', keyword: '防御不能', target: 'enemy', effect: 'omniscient', hidden: true,
     desc: '敵1人の現在HPの90%を削る（即時・防御不能・防具も結界も無視。残りHPは現在HPの10%・切り上げで、単独では倒せない）。自分は20秒間「唯一神」となり全ての攻撃を無効化するが、代償として次の1ターンだけ行動間隔が12秒になる。' },
 ];
 const CARD_BY_ID = new Map(CARDS.map(c => [c.id, c]));
 const TOTAL_WEIGHT = CARDS.reduce((sum, c) => sum + c.weight, 0);
+const SKILLS = CARDS.filter(c => c.type === 'skill');
+const SKILL_BY_ID = new Map(SKILLS.map(c => [c.id, c]));
+const SKILL_DROP_RATE = { 1: 0.03, 2: 0.02, 3: 0.01 }; // カードを引くたび、編成スキルごとのドロップ率
+// 編成スキルの検証（不正ID・重複を除き最大3つ）
+function cleanSkills(skills) {
+  if (!Array.isArray(skills)) return [];
+  const out = [];
+  for (const id of skills) {
+    if (SKILL_BY_ID.has(id) && !out.includes(id)) out.push(id);
+    if (out.length >= 3) break;
+  }
+  return out;
+}
 
 let uidSeq = 1;
 function drawCardDef() {
@@ -85,15 +115,33 @@ function drawCardDef() {
   // （25種の出現比は全体の99.95%に収まる形でほぼ維持される）
   if (Math.random() < OMNISCIENT_CHANCE) return CARD_BY_ID.get('x01');
   let r = Math.random() * TOTAL_WEIGHT;
-  let def = CARDS[CARDS.length - 2]; // ウェイト0の隠しカードには落ちない
+  let def = CARD_BY_ID.get('m07'); // ウェイト0のスキル・隠しカードには落ちない
   for (const c of CARDS) { if (r < c.weight) { def = c; break; } r -= c.weight; }
   return def;
 }
-function makeCard(defId) { return { uid: uidSeq++, defId }; }
+function makeCard(defId, threshold) {
+  const card = { uid: uidSeq++, defId };
+  if (threshold != null) card.threshold = threshold; // 追い討ちの閾値（持っている本人にだけ見える）
+  return card;
+}
 function drawCard() {
   return makeCard(drawCardDef().id);
 }
-function drawHand() { return Array.from({ length: HAND_SIZE }, drawCard); }
+// カードを引くたび、編成スキルごとに低確率でスキルカードが通常カードの代わりに入る
+function drawForPlayer(p) {
+  if (p && p.skills && p.skills.length) {
+    for (const id of p.skills) {
+      const def = SKILL_BY_ID.get(id);
+      if (def && Math.random() < SKILL_DROP_RATE[def.rarity]) {
+        return def.effect === 'execute'
+          ? makeCard(id, 1 + Math.floor(Math.random() * 22)) // 閾値1〜22
+          : makeCard(id);
+      }
+    }
+  }
+  return drawCard();
+}
+function drawHand(p) { return Array.from({ length: HAND_SIZE }, () => drawForPlayer(p)); }
 
 // ---------------------------------------------------------------- ゲーム状態
 const games = new Map(); // code -> game
@@ -141,7 +189,7 @@ function storePhoto(photo) {
   return id;
 }
 
-function makePlayer(name, isCpu, team, icon, photo) {
+function makePlayer(name, isCpu, team, icon, photo, skills) {
   return {
     id: rid(), token: isCpu ? null : rtoken(), name, isCpu: !!isCpu,
     icon: isCpu ? null : cleanIcon(icon),
@@ -151,6 +199,9 @@ function makePlayer(name, isCpu, team, icon, photo) {
     gaugeMs: 0, gaugeUpdatedAt: Date.now(), frozenUntil: 0, gaugeIntervalMs: GAUGE_MS,
     poisonUntil: 0, nextDotAt: 0, ambushUntil: 0, godUntil: 0,
     shield: 0,
+    skills: isCpu ? [] : cleanSkills(skills), // CPUにはスキルなし（公平性）
+    attackBuff: 0, weaken: 0, ironWall: false, undying: false,
+    frenzyUntil: 0, frenzyScaled: false, woundUntil: 0,
     cpuReadyAt: 0, cpuPlans: new Map(), lastChatAt: 0,
   };
 }
@@ -182,9 +233,20 @@ function aliveAllies(game, p) { return game.players.filter(q => q.alive && !isEn
 
 // ゲージ精算：凍結中は溜まらない。それ以外は経過分を加算。
 // 満タンまでの時間はプレイヤーごと（通常9秒、全知全能使用後の次の1ターンだけ12秒）
-function gaugeInterval(p) { return p.gaugeIntervalMs || GAUGE_MS; }
+const FRENZY_MS = 10000;        // 狂乱の持続時間
+const FRENZY_GAUGE_MS = 1000;   // 狂乱中の行動間隔
+function gaugeInterval(p, now) {
+  if (p.frenzyUntil > (now == null ? Date.now() : now)) return FRENZY_GAUGE_MS;
+  return p.gaugeIntervalMs || GAUGE_MS;
+}
 function settleGauge(p, now) {
-  const cap = gaugeInterval(p);
+  // 狂乱が切れたら、溜まっていた分を通常間隔の尺度へ換算し直す（満タンなら満タンのまま）
+  if (p.frenzyScaled && p.frenzyUntil <= now) {
+    const normalCap = p.gaugeIntervalMs || GAUGE_MS;
+    p.gaugeMs = Math.min(normalCap, p.gaugeMs * normalCap / FRENZY_GAUGE_MS);
+    p.frenzyScaled = false;
+  }
+  const cap = gaugeInterval(p, now);
   if (p.frozenUntil > now) { p.gaugeUpdatedAt = now; return; }
   if (p.frozenUntil && p.frozenUntil <= now) {
     p.gaugeMs = Math.min(cap, p.gaugeMs + (now - Math.max(p.gaugeUpdatedAt, p.frozenUntil)));
@@ -194,13 +256,14 @@ function settleGauge(p, now) {
   }
   p.gaugeUpdatedAt = now;
 }
-function gaugeReady(p, now) { settleGauge(p, now); return p.gaugeMs >= gaugeInterval(p); }
+function gaugeReady(p, now) { settleGauge(p, now); return p.gaugeMs >= gaugeInterval(p, now); }
 // ゲージを消費する行動（カード使用・捨てて引き直し）で1ターンが終わる。
 // 全知全能の代償（間隔12秒）は次の1ターンだけなので、消費時に通常間隔へ戻す。
 // 全知全能自体の使用時は、消費の後に効果側で12秒へ延ばすため影響しない。
 function consumeGauge(p, now) {
   p.gaugeMs = 0; p.gaugeUpdatedAt = now; p.cpuReadyAt = 0;
-  p.gaugeIntervalMs = GAUGE_MS;
+  // 狂乱中は間隔1秒が優先。全知全能の代償（12秒）は狂乱終了後の1ターンとして残す
+  if (!(p.frenzyUntil > now)) p.gaugeIntervalMs = GAUGE_MS;
 }
 
 // 手札は固定10スロット。使われたスロットだけがその位置で補充され、他のカードは動かない。
@@ -212,7 +275,7 @@ function refillHand(p) {
     // チュートリアル中は武器・防具・回復だけを決まった順で補充する（詰み防止）
     p.hand[i] = p.tutorialDeck
       ? makeCard(p.tutorialDeck[p.tutorialDeckIdx++ % p.tutorialDeck.length])
-      : drawCard();
+      : drawForPlayer(p); // チュートリアルにはスキルを出さない
   }
 }
 // チュートリアルの各ステップで必要な種類のカードが手札に無ければ、最後のスロットに配る
@@ -235,10 +298,12 @@ function startBattle(game) {
   game.winnerText = null;
   game.startedAt = now;
   for (const p of game.players) {
-    p.hp = MAX_HP; p.maxHp = MAX_HP; p.alive = true; p.hand = drawHand();
+    p.hp = MAX_HP; p.maxHp = MAX_HP; p.alive = true; p.hand = drawHand(p);
     p.gaugeMs = Math.floor(Math.random() * 5760);
     p.gaugeUpdatedAt = now; p.frozenUntil = 0; p.gaugeIntervalMs = GAUGE_MS;
     p.poisonUntil = 0; p.ambushUntil = 0; p.godUntil = 0; p.shield = 0;
+    p.attackBuff = 0; p.weaken = 0; p.ironWall = false; p.undying = false;
+    p.frenzyUntil = 0; p.frenzyScaled = false; p.woundUntil = 0;
     p.cpuReadyAt = 0; p.cpuPlans = new Map();
     p.tutorialDeck = null; p.tutorialDeckIdx = 0;
   }
@@ -289,40 +354,59 @@ function checkWin(game) {
 // - 結界の障壁は攻撃カードの着弾1発で全て壊れる（吸収しきれても残量は残らない）
 // - 毒は障壁を消費・破壊しない（そのままHPへ）
 // - 全知全能は障壁を無視して通り、障壁は壊れない
+function killPlayer(game, target, label) {
+  target.hp = 0;
+  target.alive = false;
+  game.pending = game.pending.filter(a => a.targetId !== target.id);
+  pushEvent(game, 'down', target.id, 0, label || '脱落');
+  checkWin(game);
+}
+// opts: pierceShield（結界を壊さず貫通）
+// 古傷の2倍は攻撃と毒に適用（反射・全知全能には効かない）。鉄壁は攻撃1回を完全無効化
+// （結界より先に消費され、結界は残る。毒・反射では消費されない）。
 function applyDamage(game, target, amount, opts) {
   if (!target.alive || amount <= 0) return;
-  const { now = Date.now(), source = 'attack', label = null } = opts || {};
+  const { now = Date.now(), source = 'attack', label = null, pierceShield = false } = opts || {};
   if (target.godUntil > now) {
     pushEvent(game, 'god', target.id, 0, '無効化！');
     return;
   }
+  if (source === 'attack' && target.ironWall) {
+    target.ironWall = false;
+    pushEvent(game, 'block', target.id, 0, '鉄壁！');
+    return;
+  }
   let rest = amount;
-  if (source === 'attack' && target.shield > 0) {
+  if (source === 'attack' && !pierceShield && target.shield > 0) {
     const absorbed = Math.min(target.shield, rest);
     target.shield = 0; // 1発で全て破壊（残量は残らない）
     rest -= absorbed;
     pushEvent(game, 'shield', target.id, absorbed, '結界破壊！');
   }
+  if ((source === 'attack' || source === 'poison') && target.woundUntil > now) rest *= 2; // 古傷
   if (rest > 0) {
-    target.hp = Math.max(game.kind === 'tutorial' && !target.isCpu ? 1 : 0, target.hp - rest); // チュートリアルでは倒れない
+    const tutorialFloor = game.kind === 'tutorial' && !target.isCpu;
+    if (!tutorialFloor && target.undying && rest >= target.hp) {
+      target.undying = false;
+      target.hp = 1;
+      pushEvent(game, 'status', target.id, 0, '不屈！');
+    } else {
+      target.hp = Math.max(tutorialFloor ? 1 : 0, target.hp - rest); // チュートリアルでは倒れない
+    }
     pushEvent(game, 'damage', target.id, rest, label || `-${rest}`);
   } else if (amount > 0) {
     pushEvent(game, 'block', target.id, 0, '防いだ！');
   }
-  if (target.hp <= 0 && target.alive) {
-    target.alive = false;
-    game.pending = game.pending.filter(a => a.targetId !== target.id);
-    pushEvent(game, 'down', target.id, 0, '脱落');
-  }
+  if (target.hp <= 0 && target.alive) killPlayer(game, target);
   checkWin(game);
 }
 
-function applyStatus(game, target, effect, now) {
+function applyStatus(game, target, effect, now, durationMs) {
   if (!target.alive) return;
-  if (effect === 'poison') { target.poisonUntil = now + 20000; target.nextDotAt = now + 5000; pushEvent(game, 'status', target.id, 0, '毒！'); }
+  if (effect === 'poison') { target.poisonUntil = now + (durationMs || 20000); target.nextDotAt = now + 5000; pushEvent(game, 'status', target.id, 0, '毒！'); }
   if (effect === 'freeze') {
     settleGauge(target, now);
-    target.frozenUntil = Math.max(target.frozenUntil, now + FREEZE_MS);
+    target.frozenUntil = Math.max(target.frozenUntil, now + (durationMs || FREEZE_MS));
     pushEvent(game, 'status', target.id, 0, '凍結！');
   }
   if (effect === 'ambush') {
@@ -332,7 +416,11 @@ function applyStatus(game, target, effect, now) {
   }
 }
 // 浄化は状態異常のみ。隠しバフ「唯一神」はバフなので消えない
-function cleansePlayer(p) { p.poisonUntil = 0; p.frozenUntil = 0; p.ambushUntil = 0; p.gaugeUpdatedAt = Date.now(); }
+// 浄化はデバフ（毒・凍結・不意打ち・弱体・古傷）を消す。バフ（鉄壁・不屈・闘志・狂乱・唯一神）は消えない
+function cleansePlayer(p) {
+  p.poisonUntil = 0; p.frozenUntil = 0; p.ambushUntil = 0;
+  p.weaken = 0; p.woundUntil = 0; p.gaugeUpdatedAt = Date.now();
+}
 function healPlayer(game, target, amount) {
   if (!target.alive) return;
   const healed = Math.min((target.maxHp || MAX_HP) - target.hp, amount);
@@ -340,7 +428,7 @@ function healPlayer(game, target, amount) {
   pushEvent(game, 'heal', target.id, healed, healed > 0 ? `+${healed}` : '全快');
 }
 
-function launchAttack(game, attacker, target, def, power, now) {
+function launchAttack(game, attacker, target, def, power, now, opts) {
   // 不意打ち状態の相手への攻撃は着弾が極端に速い（全体攻撃でも対象ごとに判定）。
   // 短剣（2.5秒）・大剣（7秒）など個別着弾時間より不意打ち（0.8秒）が優先される。
   const fast = target.ambushUntil > now;
@@ -351,17 +439,29 @@ function launchAttack(game, attacker, target, def, power, now) {
     cardName: def.name, icon: def.icon,
     power: finalPower, impactAt: now + (fast ? AMBUSH_IMPACT_MS : (def.impactMs || IMPACT_MS)), fast,
     drain: def.drain || 0, // 鎌: 着弾時に使用者を回復（唯一神で無効化されたら回復なし）
+    // スキル攻撃の性質: undefendable=防具で軽減不可 / pierceShield=結界貫通 /
+    // armorFactor=防具軽減の倍率 / percent=着弾時の現在HP割合ダメージ
+    undefendable: !!(opts && opts.undefendable),
+    pierceShield: !!(opts && opts.pierceShield),
+    armorFactor: (opts && opts.armorFactor) || 1,
+    percent: (opts && opts.percent) || 0,
+    powerLabel: (opts && opts.powerLabel) || def.powerLabel || null,
     defenses: [], // {playerId, cardName, reduction, reflect}
   };
   game.pending.push(atk);
-  pushEvent(game, 'attack', target.id, finalPower, `${def.icon}${finalPower}`);
-  if (target.isCpu && game.kind !== 'tutorial') planCpuDefense(target, atk, now); // 練習相手は防御しない
+  pushEvent(game, 'attack', target.id, finalPower, `${def.icon}${atk.powerLabel || finalPower}`);
+  if (target.isCpu && game.kind !== 'tutorial' && !atk.undefendable) planCpuDefense(target, atk, now); // 練習相手は防御しない
   return atk;
 }
-function defenseSummary(atk) {
-  const reduction = atk.defenses.reduce((s, d) => s + d.reduction, 0);
-  const expected = Math.max(0, atk.power - reduction);
-  return { reduction, expected, fullyBlocked: expected === 0 };
+function defenseSummary(game, atk, now) {
+  const at = now == null ? Date.now() : now;
+  const target = game ? game.players.find(p => p.id === atk.targetId) : null;
+  const rawReduction = atk.defenses.reduce((s, d) => s + d.reduction, 0);
+  const reduction = Math.floor(rawReduction * (atk.armorFactor || 1)); // 貫通撃は軽減半分（切り捨て）
+  const power = atk.percent && target ? Math.ceil(target.hp * atk.percent / 100) : atk.power;
+  let expected = atk.undefendable ? power : Math.max(0, power - reduction);
+  if (target && target.woundUntil > at) expected *= 2; // 古傷（見込みにも反映）
+  return { reduction, power, expected, fullyBlocked: expected === 0 };
 }
 
 // 防具使用：完全に防げていない一番早い着弾の攻撃へ重ねる
@@ -372,10 +472,17 @@ function useArmor(game, player, cardUid) {
   if (def.type !== 'armor') return '防具ではありません';
   // 唯一神中は攻撃が無効化されるので、防具を切る必要がない（カード温存）
   if (player.godUntil > Date.now()) return '唯一神中は攻撃が無効です（カードは温存）';
+  const ironTarget = player.ironWall
+    ? game.pending.filter(a => a.targetId === player.id && defenseSummary(game, a).expected > 0)
+        .sort((a, b) => a.impactAt - b.impactAt)[0]
+    : null; // 鉄壁で無効化される一番早い攻撃には防具を使わせない
   const targets = game.pending
-    .filter(a => a.targetId === player.id && !defenseSummary(a).fullyBlocked)
+    .filter(a => a.targetId === player.id && !a.undefendable && a !== ironTarget && !defenseSummary(game, a).fullyBlocked)
     .sort((a, b) => a.impactAt - b.impactAt);
-  if (targets.length === 0) return '防ぐべき攻撃がありません（カードは温存）';
+  if (targets.length === 0) {
+    const undef = game.pending.some(a => a.targetId === player.id && a.undefendable);
+    return undef ? '防御不能の攻撃です（カードは温存）' : '防ぐべき攻撃がありません（カードは温存）';
+  }
   player.hand[idx] = null;
   targets[0].defenses.push({ playerId: player.id, cardName: def.name, reduction: def.power, reflect: def.reflect || 0 });
   refillHand(player);
@@ -383,7 +490,7 @@ function useArmor(game, player, cardUid) {
     game.tutorial.step = 3;
     ensureTutorialCard(player, 'heal', 'h01');
   }
-  const s = defenseSummary(targets[0]);
+  const s = defenseSummary(game, targets[0]);
   pushEvent(game, 'defend', player.id, def.power, s.fullyBlocked ? '完全防御！' : `軽減${s.reduction}`);
   return null;
 }
@@ -395,10 +502,12 @@ function resolveImpacts(game, now) {
   for (const atk of due) {
     const target = game.players.find(p => p.id === atk.targetId);
     if (!target || !target.alive) continue;
-    const s = defenseSummary(atk);
+    const s = defenseSummary(game, atk, now);
     if (target.godUntil > now) { pushEvent(game, 'god', target.id, 0, '無効化！'); continue; } // 鎌の吸収・鏡の反射も起きない
     if (s.expected === 0) pushEvent(game, 'block', target.id, 0, '完全防御！');
-    else applyDamage(game, target, s.expected, { now, source: 'attack' });
+    // s.expected は古傷2倍込みの見込み。applyDamage でも2倍されるため、ここでは割って渡す
+    else if (target.woundUntil > now) s.expected = Math.ceil(s.expected / 2);
+    else applyDamage(game, target, s.expected, { now, source: 'attack', pierceShield: atk.pierceShield });
     const attacker = game.players.find(p => p.id === atk.attackerId);
     // 鏡の盾の反射（重ねた分だけ重なる。防具・結界では軽減不可、攻撃者が唯一神中なら無効）
     const reflectTotal = atk.defenses.reduce((sum, d) => sum + (d.reflect || 0), 0);
@@ -407,6 +516,106 @@ function resolveImpacts(game, now) {
     }
     // 鎌の吸収（完全に防がれても着弾すれば回復。反射で倒れたら回復なし）
     if (atk.drain > 0 && attacker && attacker.alive) healPlayer(game, attacker, atk.drain);
+  }
+}
+
+// スキル使用（ゲージ消費は playCard 側で済んでいる）
+function playSkill(game, player, def, target, now, card) {
+  const enemies = aliveEnemies(game, player);
+  switch (def.effect) {
+    case 'skillShield':
+      player.shield += def.power;
+      pushEvent(game, 'shield', player.id, def.power, `障壁+${def.power}`);
+      break;
+    case 'attackBuff':
+      player.attackBuff = def.power; // 重ねがけは上書き（+6のまま）
+      pushEvent(game, 'status', player.id, def.power, '闘志！');
+      break;
+    case 'ironWall':
+      player.ironWall = true;
+      pushEvent(game, 'status', player.id, 0, '鉄壁！');
+      break;
+    case 'undying':
+      player.undying = true;
+      pushEvent(game, 'status', player.id, 0, '不屈！');
+      break;
+    case 'frenzy': {
+      settleGauge(player, now);
+      if (!(player.frenzyUntil > now)) {
+        // 溜まっていた分を1秒間隔の尺度へ換算（割合は維持）
+        player.gaugeMs = player.gaugeMs * FRENZY_GAUGE_MS / (player.gaugeIntervalMs || GAUGE_MS);
+        player.frenzyScaled = true;
+      }
+      player.frenzyUntil = now + FRENZY_MS; // 重ねがけは残り時間更新
+      pushEvent(game, 'status', player.id, 0, '狂乱！');
+      break;
+    }
+    case 'weaken':
+      target.weaken = def.power;
+      pushEvent(game, 'status', target.id, def.power, '弱体！');
+      break;
+    case 'poisonAll':
+      for (const e of enemies) applyStatus(game, e, 'poison', now, 15000);
+      break;
+    case 'bind':
+      applyStatus(game, target, 'freeze', now, 6000);
+      applyStatus(game, target, 'poison', now);
+      break;
+    case 'freezeAll':
+      for (const e of enemies) applyStatus(game, e, 'freeze', now, 8000);
+      break;
+    case 'wound':
+      target.woundUntil = now + 10000;
+      pushEvent(game, 'status', target.id, 0, '古傷！');
+      break;
+    case 'thunder': {
+      const power = Math.max(0, def.power - player.weaken);
+      player.weaken = 0;
+      applyDamage(game, target, power, { now, source: 'attack', pierceShield: true, label: `雷撃-${power}` });
+      break;
+    }
+    case 'volley': {
+      const power = Math.max(0, def.power - player.weaken);
+      player.weaken = 0;
+      for (const e of enemies) launchAttack(game, player, e, def, power, now, { pierceShield: true });
+      break;
+    }
+    case 'pierce': {
+      const power = Math.max(0, def.power - player.weaken);
+      player.weaken = 0;
+      launchAttack(game, player, target, def, power, now, { armorFactor: 0.5 });
+      break;
+    }
+    case 'meteor': {
+      player.weaken = 0; // 割合ダメージには弱体は効かないが「次の攻撃」として消費される
+      for (const e of enemies) {
+        launchAttack(game, player, e, def, Math.ceil(e.hp * 0.2), now,
+          { undefendable: true, percent: 20, powerLabel: '20%' });
+      }
+      break;
+    }
+    case 'execute': {
+      player.weaken = 0;
+      const threshold = card && card.threshold != null ? card.threshold : 0;
+      if (target.godUntil > now) {
+        pushEvent(game, 'god', target.id, 0, '無効化！');
+      } else if (target.ironWall) {
+        target.ironWall = false;
+        pushEvent(game, 'block', target.id, 0, '鉄壁！');
+      } else if (target.hp <= threshold) {
+        if (target.undying) {
+          target.undying = false;
+          target.hp = 1;
+          pushEvent(game, 'status', target.id, 0, '不屈！');
+        } else {
+          pushEvent(game, 'damage', target.id, target.hp, '追い討ち！');
+          killPlayer(game, target, '追い討ち！脱落');
+        }
+      } else {
+        pushEvent(game, 'status', target.id, 0, '追い討ち不発'); // 閾値は明かさない
+      }
+      break;
+    }
   }
 }
 
@@ -440,15 +649,21 @@ function playCard(game, player, cardUid, targetId, now) {
     if (def.effect === 'devolve' && (target.maxHp || MAX_HP) <= MIN_MAX_HP) return 'これ以上最大HPを下げられません';
   }
 
+  const card = player.hand[idx];
   player.hand[idx] = null; // 使ったスロットだけ空にする（補充は同じ位置）
   consumeGauge(player, now);
 
   if (def.type === 'weapon') {
+    // 闘志（次の武器+6）と弱体（次の攻撃-6）はここで消費される
+    const power = Math.max(0, def.power + player.attackBuff - player.weaken);
+    player.attackBuff = 0; player.weaken = 0;
     if (def.target === 'allEnemies') {
-      for (const enemy of aliveEnemies(game, player)) launchAttack(game, player, enemy, def, def.power, now);
+      for (const enemy of aliveEnemies(game, player)) launchAttack(game, player, enemy, def, power, now);
     } else {
-      launchAttack(game, player, target, def, def.power, now);
+      launchAttack(game, player, target, def, power, now);
     }
+  } else if (def.type === 'skill') {
+    playSkill(game, player, def, target, now, card);
   } else if (def.type === 'heal') {
     if (def.effect === 'healAll') {
       for (const ally of aliveAllies(game, player)) healPlayer(game, ally, def.power);
@@ -547,13 +762,13 @@ function cpuDefend(game, cpu, now) {
     if (atk.impactAt - now < 150) continue; // 間に合わない攻撃に防具を無駄遣いしない
     // 重ねがけするが、途中で止めることもある（温存・判断ミス）
     let guard = 0;
-    while (!defenseSummary(atk).fullyBlocked && guard++ < 4) {
+    while (!defenseSummary(game, atk, now).fullyBlocked && guard++ < 4) {
       const armors = handCards(cpu)
         .map(c => ({ c, def: CARD_BY_ID.get(c.defId) }))
         .filter(x => x.def.type === 'armor')
         .sort((a, b) => (b.def.power + (b.def.reflect || 0)) - (a.def.power + (a.def.reflect || 0)));
       if (!armors.length) break;
-      const s = defenseSummary(atk);
+      const s = defenseSummary(game, atk, now);
       // 予想ダメージが小さければ温存しがち
       if (s.expected <= 3 && Math.random() < 0.6) break;
       if (guard > 1 && Math.random() < 0.25) break;
@@ -654,7 +869,7 @@ function cpuAct(game, cpu, now) {
     if (bestPair) { playCard(game, cpu, bestPair.w.c.uid, bestPair.e.id, now); return; }
   }
   // 5) 回復・結界など使えるもの（温存中の全知全能と、対象を選ぶ退化はここで使わない）
-  const misc = hand.filter(x => x.def.type !== 'armor' && x.def.type !== 'god' && x.def.effect !== 'devolve');
+  const misc = hand.filter(x => x.def.type !== 'armor' && x.def.type !== 'god' && x.def.type !== 'skill' && x.def.effect !== 'devolve');
   if (misc.length) {
     const m = pick(misc);
     const target = m.def.target === 'ally' ? cpu.id : m.def.target === 'enemy' ? enemies[0].id : null; // self/全体は対象なし
@@ -676,13 +891,17 @@ function publicPlayer(game, p, now) {
     photo: p.photoId ? `/api/avatar/${p.photoId}` : null,
     isCpu: p.isCpu, team: p.team,
     hp: p.hp, maxHp: p.maxHp || MAX_HP, alive: p.alive,
-    gauge: Math.min(1, p.gaugeMs / gaugeInterval(p)),
-    gaugeIntervalMs: gaugeInterval(p),
+    gauge: Math.min(1, p.gaugeMs / gaugeInterval(p, now)),
+    gaugeIntervalMs: gaugeInterval(p, now),
     frozen: p.frozenUntil > now,
     poison: p.poisonUntil > now,
     ambushUntil: p.ambushUntil > now ? p.ambushUntil : 0,
     godUntil: p.godUntil > now ? p.godUntil : 0,
     shield: p.shield, handCount: handCards(p).length,
+    attackBuff: p.attackBuff || 0, weaken: p.weaken || 0,
+    ironWall: !!p.ironWall, undying: !!p.undying,
+    frenzyUntil: p.frenzyUntil > now ? p.frenzyUntil : 0,
+    woundUntil: p.woundUntil > now ? p.woundUntil : 0,
     isHost: game.hostId === p.id,
   };
 }
@@ -694,18 +913,25 @@ function snapshot(game, me, opts) {
     serverTime: now, startedAt: game.startedAt || null, version: ++game.snapshotSeq, winnerText: game.winnerText,
     hostId: game.hostId, myId: me ? me.id : null,
     players: game.players.map(p => publicPlayer(game, p, now)),
-    myHand: me ? me.hand.map(c => (c ? { uid: c.uid, ...CARD_BY_ID.get(c.defId) } : null)) : [], // スロット順、空きはnull
+    // スロット順、空きはnull。追い討ちの閾値は本人の手札にだけ含める
+    myHand: me ? me.hand.map(c => (c ? { uid: c.uid, ...CARD_BY_ID.get(c.defId), ...(c.threshold != null ? { threshold: c.threshold } : {}) } : null)) : [],
     pending: game.pending
       .slice().sort((a, b) => a.impactAt - b.impactAt)
       .map(a => {
-        const s = defenseSummary(a);
+        const s = defenseSummary(game, a, now);
         const target = game.players.find(p => p.id === a.targetId);
         const nullified = !!(target && target.godUntil > now); // 唯一神で無効化される攻撃
+        // 鉄壁は一番早い着弾の攻撃1回だけを無効化する
+        const ironWall = !nullified && !!(target && target.ironWall && s.expected > 0 &&
+          !game.pending.some(x => x.targetId === a.targetId && x.impactAt < a.impactAt &&
+            defenseSummary(game, x, now).expected > 0));
         return {
           id: a.id, attackerId: a.attackerId, targetId: a.targetId,
-          cardName: a.cardName, icon: a.icon, power: a.power,
+          cardName: a.cardName, icon: a.icon, power: s.power, powerLabel: a.powerLabel || null,
           impactAt: a.impactAt, fast: !!a.fast, reduction: s.reduction,
-          expected: nullified ? 0 : s.expected, nullified, defenseCount: a.defenses.length,
+          expected: (nullified || ironWall) ? 0 : s.expected, nullified, ironWall,
+          undefendable: !!a.undefendable, pierceShield: !!a.pierceShield,
+          defenseCount: a.defenses.length,
         };
       }),
     events: game.events.slice(-30),
@@ -747,7 +973,7 @@ function handleCreate(body) {
   if (kind === 'cpu-solo') {
     const cpuCount = Math.max(1, Math.min(7, Number(body.cpuCount) || 3));
     const game = createGame('solo', 'cpu');
-    const me = makePlayer(name, false, null, icon, body.photo);
+    const me = makePlayer(name, false, null, icon, body.photo, body.skills);
     game.players.push(me); game.hostId = me.id;
     for (let i = 0; i < cpuCount; i++) addCpu(game);
     startBattle(game);
@@ -756,7 +982,7 @@ function handleCreate(body) {
   if (kind === 'cpu-team') {
     const size = Math.max(2, Math.min(4, Number(body.teamSize) || 2));
     const game = createGame('team', 'cpu');
-    const me = makePlayer(name, false, 0, icon, body.photo);
+    const me = makePlayer(name, false, 0, icon, body.photo, body.skills);
     game.players.push(me); game.hostId = me.id;
     for (let i = 1; i < size; i++) addCpu(game, 0);
     for (let i = 0; i < size; i++) addCpu(game, 1);
@@ -765,7 +991,7 @@ function handleCreate(body) {
   }
   if (kind === 'tutorial') {
     const game = createGame('solo', 'tutorial');
-    const me = makePlayer(name, false, null, icon, body.photo);
+    const me = makePlayer(name, false, null, icon, body.photo); // チュートリアルにはスキルを出さない
     game.players.push(me); game.hostId = me.id;
     const dummy = addCpu(game);
     if (dummy) dummy.name = '練習相手';
@@ -774,7 +1000,7 @@ function handleCreate(body) {
   }
   if (kind === 'room') {
     const game = createGame(body.mode === 'team' ? 'team' : 'solo', 'room');
-    const me = makePlayer(name, false, game.mode === 'team' ? 0 : null, icon, body.photo);
+    const me = makePlayer(name, false, game.mode === 'team' ? 0 : null, icon, body.photo, body.skills);
     game.players.push(me); game.hostId = me.id;
     return { game, me };
   }
@@ -922,7 +1148,7 @@ function startMatch(mode, entries, now) {
   const game = createGame(mode, 'match');
   entries.forEach((entry, i) => {
     const team = mode === 'team' ? i % 2 : null; // チームは自動振り分け（交互）
-    const p = makePlayer(entry.name, false, team, entry.icon, entry.photo);
+    const p = makePlayer(entry.name, false, team, entry.icon, entry.photo, entry.skills);
     p.token = entry.token; // キュー登録時のトークンをそのまま使う
     game.players.push(p);
     entry.matchedCode = game.code;
@@ -981,6 +1207,7 @@ function joinMatchQueue(body, now) {
   const entry = {
     queueId: rid(), clientId, attemptId, token: rtoken(),
     name: cleanName(body.name), icon: cleanIcon(body.icon), photo: body.photo || null,
+    skills: cleanSkills(body.skills),
     mode, joinedAt: now, lastSeenAt: now,
     matchedCode: null, matchedPlayerId: null, matchedAt: 0,
   };
@@ -1146,7 +1373,7 @@ async function handleApi(req, res, url) {
     if (game.players.length >= MAX_PLAYERS) return sendJson(res, 409, { error: '満員です' });
     let team = null;
     if (game.mode === 'team') { const [r, b] = teamCounts(game); team = r <= b ? 0 : 1; }
-    const me = makePlayer(cleanName(body.name), false, team, body.icon, body.photo);
+    const me = makePlayer(cleanName(body.name), false, team, body.icon, body.photo, body.skills);
     game.players.push(me);
     game.updatedAt = Date.now();
     return sendJson(res, 200, { code: game.code, playerId: me.id, token: me.token, snapshot: snapshot(game, me) });
@@ -1235,7 +1462,8 @@ if (require.main === module) {
 
 // テスト用（npm test のユニット検証から使う）
 module.exports = {
-  CARDS, GAUGE_MS, IMPACT_MS, FREEZE_MS, AMBUSH_MS, AMBUSH_IMPACT_MS,
+  CARDS, SKILLS, SKILL_DROP_RATE, cleanSkills, drawForPlayer, refillHand, playSkill,
+  GAUGE_MS, IMPACT_MS, FREEZE_MS, AMBUSH_MS, AMBUSH_IMPACT_MS,
   GOD_MS, GOD_GAUGE_MS, OMNISCIENT_CHANCE, MAX_HP, MIN_MAX_HP,
   CHAT_MAX_LEN, CHAT_HISTORY, CHAT_INTERVAL_MS, CHAT_STAMPS, MATCH_SIZE,
   get MATCH_WAIT_MS() { return MATCH_WAIT_MS; },

@@ -1,7 +1,7 @@
 'use strict';
 /* ルーンアリーナ クライアント（元UI再現版） */
 const $ = (id) => document.getElementById(id);
-const TYPE_LABEL = { weapon: '武器', armor: '防御', heal: '回復', miracle: '奇跡', god: '神話' };
+const TYPE_LABEL = { weapon: '武器', armor: '防御', heal: '回復', miracle: '奇跡', god: '神話', skill: 'スキル' };
 const AVATAR_COLORS = ['#ff5a5a', '#4ab3ff', '#ffb84a', '#b06bff', '#3ddc97', '#ff6bb5', '#4ae3e0', '#ff8a4a'];
 // プレイヤーアイコン（サーバー側と同じ許可リスト。ここに無い値は描画しない）
 const PLAYER_ICONS = ['⚔️', '🛡️', '🔥', '💧', '🌪️', '✨', '🌙', '⭐', '🐺', '🦊', '🐉', '👑', '💎', '🍀', '🎲', '👁️'];
@@ -85,6 +85,9 @@ const CARD_ICON = {
   h01: 'flask', h02: 'heart', h03: 'rain',
   m01: 'poison', m02: 'snow', m03: 'cleanse', m04: 'barrier', m05: 'ambush', m06: 'evolve', m07: 'devolve',
   x01: 'omniscient',
+  s01: 'barrier', s02: 'flame', s03: 'bigShield', s04: 'heart', s05: 'zap',
+  s06: 'droplet', s07: 'poison', s08: 'snow', s09: 'moon', s10: 'claw',
+  s11: 'zap', s12: 'bow', s13: 'spear', s14: 'volcano', s15: 'dagger',
 };
 function cardIconName(c) { return CARD_ICON[c.id] || 'sparkles'; }
 
@@ -124,6 +127,106 @@ const CATALOG = [
     ['m07', '退化', '敵1人の最大HP-10（現在HPが新しい最大HPを超えていたらそこまで下がる。下限10・重ねがけ可・浄化では戻らない）。'],
   ]],
 ];
+
+// ---------------------------------------------------------------- ルーン・スキル・ガチャ
+// 通貨ルーンと所持/編成スキルは端末内（localStorage）に保存する
+const SKILL_CATALOG = [
+  { id: 's01', name: '守護', cat: 'buff', rarity: 1, desc: '自分に障壁12（攻撃1発を最大12まで肩代わりして壊れる）' },
+  { id: 's02', name: '闘志', cat: 'buff', rarity: 1, desc: '次に使う武器カードの威力+6' },
+  { id: 's03', name: '鉄壁', cat: 'buff', rarity: 2, desc: '次に受ける攻撃を1回だけ完全無効化' },
+  { id: 's04', name: '不屈', cat: 'buff', rarity: 3, desc: 'HPが0になる攻撃を受けても、1回だけHP1で耐える' },
+  { id: 's05', name: '狂乱', cat: 'buff', rarity: 3, desc: '10秒間、行動ゲージが1秒で溜まる（凍結中は止まる）' },
+  { id: 's06', name: '弱体', cat: 'debuff', rarity: 1, desc: '敵1人の次の攻撃の威力-6' },
+  { id: 's07', name: '毒霧', cat: 'debuff', rarity: 1, desc: '敵全員を毒状態にする（5秒ごとに2ダメージ・15秒）' },
+  { id: 's08', name: '呪縛', cat: 'debuff', rarity: 2, desc: '敵1人の行動ゲージを6秒止め、毒状態にする' },
+  { id: 's09', name: '絶望', cat: 'debuff', rarity: 3, desc: '敵全員の行動ゲージを8秒止める' },
+  { id: 's10', name: '古傷', cat: 'debuff', rarity: 3, desc: '敵1人が10秒間、受けるダメージが2倍になる' },
+  { id: 's11', name: '雷撃', cat: 'attack', rarity: 1, desc: '敵1人に防御不能の8ダメージ（即時・結界も貫通）' },
+  { id: 's12', name: '斉射', cat: 'attack', rarity: 2, desc: '敵全員に9ダメージ（着弾4.5秒・防具で軽減可・結界貫通）' },
+  { id: 's13', name: '貫通撃', cat: 'attack', rarity: 2, desc: '敵1人に14ダメージ。防具の軽減は半分だけ効く' },
+  { id: 's14', name: '隕石', cat: 'attack', rarity: 3, desc: '敵全員に現在HPの20%ダメージ（着弾8秒・防具で軽減不可）' },
+  { id: 's15', name: '追い討ち', cat: 'attack', rarity: 3, desc: '対象のHPがカードの表示値以下なら即脱落（値は自分にだけ見える）' },
+];
+const SKILL_CAT_LABEL = { buff: 'バフ', debuff: 'デバフ', attack: '攻撃' };
+const GACHA_COST = 50;
+const GACHA_RATES = [[1, 60], [2, 30], [3, 10]]; // レアリティ排出率（%）
+function lsGet(key, fallback) {
+  try { const v = JSON.parse(localStorage.getItem(key)); return v == null ? fallback : v; }
+  catch { return fallback; }
+}
+function lsSet(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* ignore */ } }
+// 初回はスターター100ルーン（最初からガチャが引ける）
+let myRunes = lsGet('ra-runes', null);
+if (typeof myRunes !== 'number') { myRunes = 100; lsSet('ra-runes', myRunes); }
+let ownedSkills = lsGet('ra-skills-owned', []);
+if (!Array.isArray(ownedSkills)) ownedSkills = [];
+ownedSkills = ownedSkills.filter(id => SKILL_CATALOG.some(sk => sk.id === id));
+let equippedSkills = lsGet('ra-skills-equipped', []);
+if (!Array.isArray(equippedSkills)) equippedSkills = [];
+equippedSkills = equippedSkills.filter(id => ownedSkills.includes(id)).slice(0, 3);
+function runeMark(size) { return icon('rune', size || 16); }
+function stars(rarity) { return '★'.repeat(rarity); }
+function skillRowHtml(sk, opts) {
+  const owned = ownedSkills.includes(sk.id);
+  const equipped = equippedSkills.includes(sk.id);
+  const btn = opts && opts.equip
+    ? `<button class="mini-btn skill-equip-btn${equipped ? ' equipped' : ''}" data-equip="${sk.id}" type="button" ${owned ? '' : 'disabled'}>${equipped ? '編成中' : owned ? '編成する' : '未所持'}</button>`
+    : `<span class="skill-owned${owned ? ' has' : ''}">${owned ? '所持' : '未所持'}</span>`;
+  return `<div class="skill-row cat-${sk.cat}${equipped ? ' equipped' : ''}">
+    <span class="cat-icon">${icon(CARD_ICON[sk.id], 24)}</span>
+    <span class="skill-main">
+      <span class="cat-name"><span class="skill-stars">${stars(sk.rarity)}</span> ${esc(sk.name)}</span>
+      <span class="skill-cat">${SKILL_CAT_LABEL[sk.cat]}</span><br>
+      <span class="cat-desc">${esc(sk.desc)}</span>
+    </span>${btn}
+  </div>`;
+}
+function renderRuneUi() {
+  $('rune-balance').innerHTML = `${runeMark(18)}<span class="rune-num">${myRunes}</span>`;
+  $('gacha-balance').innerHTML = `${runeMark(16)} ${myRunes}`;
+  $('btn-gacha-draw').disabled = myRunes < GACHA_COST;
+  $('btn-gacha-draw').textContent = `ガチャを引く（${GACHA_COST}ルーン）`;
+  $('gacha-rates').textContent = '排出率：' + GACHA_RATES.map(([r, rate]) => `${stars(r)} ${rate}%`).join('／') +
+    '。ダブったら25ルーンに変換。';
+  $('gacha-owned').innerHTML = SKILL_CATALOG.map(sk => skillRowHtml(sk)).join('');
+  $('skill-slots').innerHTML = [0, 1, 2].map(i => {
+    const sk = SKILL_CATALOG.find(x => x.id === equippedSkills[i]);
+    return `<span class="skill-slot${sk ? ' filled' : ''}">${sk ? `${stars(sk.rarity)} ${esc(sk.name)}` : '空き'}</span>`;
+  }).join('');
+  $('skill-list').innerHTML = SKILL_CATALOG.map(sk => skillRowHtml(sk, { equip: true })).join('');
+  document.querySelectorAll('[data-equip]').forEach(b => {
+    b.onclick = () => {
+      const id = b.dataset.equip;
+      if (equippedSkills.includes(id)) equippedSkills = equippedSkills.filter(x => x !== id);
+      else if (equippedSkills.length < 3) equippedSkills.push(id);
+      else { $('skill-error').textContent = '編成できるのは3つまでです'; return; }
+      $('skill-error').textContent = '';
+      lsSet('ra-skills-equipped', equippedSkills);
+      renderRuneUi();
+    };
+  });
+}
+function drawGacha() {
+  if (myRunes < GACHA_COST) return;
+  myRunes -= GACHA_COST;
+  const roll = Math.random() * 100;
+  let rarity = 3, acc = 0;
+  for (const [r, rate] of GACHA_RATES) { acc += rate; if (roll < acc) { rarity = r; break; } }
+  const pool = SKILL_CATALOG.filter(sk => sk.rarity === rarity);
+  const sk = pool[Math.floor(Math.random() * pool.length)];
+  let result;
+  if (ownedSkills.includes(sk.id)) {
+    myRunes += 25;
+    result = `${stars(sk.rarity)}「${sk.name}」は所持済みのため25ルーンに変換しました`;
+  } else {
+    ownedSkills.push(sk.id);
+    result = `${stars(sk.rarity)}「${sk.name}」を入手！（${SKILL_CAT_LABEL[sk.cat]}）`;
+  }
+  lsSet('ra-runes', myRunes);
+  lsSet('ra-skills-owned', ownedSkills);
+  $('gacha-result').textContent = result;
+  renderRuneUi();
+}
 
 // チュートリアルのステップ案内（進行はサーバー側の状態機械が管理する）
 const TUTORIAL_STEPS = [
@@ -382,10 +485,41 @@ function applySnapshot(s, timing) {
     try { localStorage.setItem('ra-tutorial-done', '1'); } catch { /* 保存できなくても続行 */ }
     updateTutorialBanner();
   }
+  grantBattleReward(s);
   mergeChat(s);
   render();
   updateChatUi();
   return true;
+}
+// 対戦終了時のルーン付与（同じ対戦では1回だけ。再戦は startedAt が変わるので別扱い）
+let lastRewardKey = null;
+let lastRewardAmount = 0;
+function grantBattleReward(s) {
+  if (s.status !== 'finished') return;
+  const key = `${s.code}:${s.startedAt || ''}`;
+  if (key === lastRewardKey) return;
+  lastRewardKey = key;
+  const m = s.players.find(p => p.id === s.myId);
+  if (!m) { lastRewardAmount = 0; return; }
+  let amount;
+  if (s.kind === 'tutorial') {
+    if (localStorage.getItem('ra-tutorial-rune-claimed') === '1') amount = 0;
+    else { amount = 100; try { localStorage.setItem('ra-tutorial-rune-claimed', '1'); } catch { /* ignore */ } }
+  } else {
+    let result;
+    if (s.mode === 'team') {
+      const myAlive = s.players.some(p => p.alive && p.team === m.team);
+      const enemyAlive = s.players.some(p => p.alive && p.team !== m.team);
+      result = myAlive && !enemyAlive ? 'win' : !myAlive && enemyAlive ? 'lose' : 'draw';
+    } else {
+      const alive = s.players.filter(p => p.alive);
+      result = alive.length === 1 && alive[0].id === m.id ? 'win' : alive.length === 0 ? 'draw' : 'lose';
+    }
+    amount = result === 'win' ? 30 : result === 'draw' ? 15 : 10;
+    if (s.kind === 'cpu') amount = Math.floor(amount / 2); // CPU戦は半分
+  }
+  lastRewardAmount = amount;
+  if (amount > 0) { myRunes += amount; lsSet('ra-runes', myRunes); renderRuneUi(); }
 }
 function mergeChat(s) {
   const initial = chatSessionCode !== s.code;
@@ -592,7 +726,7 @@ async function createGame(body) {
   $('home-error').textContent = '作成中…（サーバー起動に1分ほどかかる場合があります）';
   try {
     // Render無料枠の起床（約1分）を待てるよう、作成・参加だけ長めに待つ
-    const data = await api('/api/create', { name: myName(), icon: myIcon, photo: myPhoto, ...body }, 90000);
+    const data = await api('/api/create', { name: myName(), icon: myIcon, photo: myPhoto, skills: equippedSkills, ...body }, 90000);
     session = { code: data.code, playerId: data.playerId, token: data.token };
     saveSession();
     lastEventSeq = 0;
@@ -697,7 +831,7 @@ $('btn-match').onclick = async () => {
   $('match-status').textContent = 'マッチング中…（サーバー起動に1分ほどかかる場合があります）';
   try {
     const data = await api('/api/match/join',
-      { mode: homeMode, name: myName(), icon: myIcon, photo: myPhoto, clientId, attemptId: matchAttemptId }, 90000);
+      { mode: homeMode, name: myName(), icon: myIcon, photo: myPhoto, skills: equippedSkills, clientId, attemptId: matchAttemptId }, 90000);
     if (data.status === 'matched') { finishMatch(data); return; }
     matchEntry = { queueId: data.queueId, token: data.token };
     showMatchWaiting(data);
@@ -811,7 +945,7 @@ $('btn-join-room').onclick = async () => {
   stopPolling();
   $('home-error').textContent = '参加中…（サーバー起動に1分ほどかかる場合があります）';
   try {
-    const data = await api('/api/join', { code, name: myName(), icon: myIcon, photo: myPhoto }, 90000);
+    const data = await api('/api/join', { code, name: myName(), icon: myIcon, photo: myPhoto, skills: equippedSkills }, 90000);
     session = { code: data.code, playerId: data.playerId, token: data.token };
     saveSession();
     lastEventSeq = 0;
@@ -828,6 +962,20 @@ $('btn-join-room').onclick = async () => {
 setHomeMode('solo');
 renderIconPicker();
 renderCardList();
+$('btn-gacha').innerHTML = icon('rune', 18) + 'ガチャ';
+$('btn-skills').innerHTML = icon('layers', 18) + 'スキル編成';
+$('btn-gacha').onclick = () => {
+  $('gacha-panel').classList.toggle('hidden');
+  $('skill-panel').classList.add('hidden');
+  renderRuneUi();
+};
+$('btn-skills').onclick = () => {
+  $('skill-panel').classList.toggle('hidden');
+  $('gacha-panel').classList.add('hidden');
+  renderRuneUi();
+};
+$('btn-gacha-draw').onclick = drawGacha;
+renderRuneUi();
 
 // ---------------------------------------------------------------- 描画
 // スナップショット時点のゲージから現在値を推定する（表示専用）
@@ -853,11 +1001,13 @@ function renderSignature() {
     players: snap.players.map(p => [
       p.id, p.name, p.icon, p.photo, p.isCpu, p.team, p.hp, p.alive, p.frozen, p.poison, p.ambushUntil,
       p.godUntil, p.gaugeIntervalMs, p.shield, p.handCount, p.isHost, p.gauge >= 1,
+      p.attackBuff, p.weaken, p.ironWall, p.undying, p.frenzyUntil, p.woundUntil,
     ]),
     hand: snap.myHand.map(c => (c ? c.uid : null)), // スロット位置込み
     pending: snap.pending.map(a => [
       a.id, a.attackerId, a.targetId, a.cardName, a.power,
       a.impactAt, a.fast, a.reduction, a.expected, a.nullified, a.defenseCount,
+      a.undefendable, a.ironWall, a.powerLabel,
     ]),
     selectedCardUid, lockedTargetId, battleError,
     labels: [...floatLabels.entries()].map(([pid, arr]) => [pid, arr.map(l => l.kind + ':' + l.text)]),
@@ -947,10 +1097,14 @@ function incomingBand(a, now, isMe, compact, rest, narrow) {
   const state = a.nullified ? 'god-band' : a.expected <= 0 ? 'blocked' : a.defenseCount ? 'defended' : 'undef';
   const sub = a.nullified
     ? '唯一神・無効'
-    : a.defenseCount
-      ? `防御${a.reduction}・見込み${a.expected}`
-      : `未防御・見込み${a.expected}`;
-  const expectedText = a.nullified ? '無効' : `見込み${a.expected}`;
+    : a.ironWall
+      ? '鉄壁・無効'
+      : a.undefendable
+        ? `防御不能・見込み${a.expected}`
+        : a.defenseCount
+          ? `防御${a.reduction}・見込み${a.expected}`
+          : `未防御・見込み${a.expected}`;
+  const expectedText = (a.nullified || a.ironWall) ? '無効' : a.undefendable ? `防御不能・見込み${a.expected}` : `見込み${a.expected}`;
   const restText = rest && rest.length ? `・他${rest.length}件` : '';
   const restTitle = rest && rest.length
     ? `・他${rest.length}件も接近中（見込み合計${rest.reduce((sum, x) => sum + x.expected, 0)}ダメージ）`
@@ -960,14 +1114,14 @@ function incomingBand(a, now, isMe, compact, rest, narrow) {
     ? (attacker.isCpu ? attacker.name.replace(/^CPU/, '') : attacker.name)
     : '?';
   const avatar = attacker ? avatarHtml(attacker, 'inc-avatar') : '';
-  const cardLabel = `${a.fast ? '⚡' : ''}${esc(a.cardName)}${a.power}`;
+  const cardLabel = `${a.fast ? '⚡' : ''}${esc(a.cardName)}${a.powerLabel || a.power}`;
   const title = `${esc(attacker ? attacker.name : '?')}「${esc(a.cardName)}」威力${a.power}・${sub}${restTitle}`;
   if (compact && narrow) {
     // 狭いタイル（4列）では3行に分け、どの行も省略・折り返しなしで読めるようにする
     return `<div class="incoming compact-band narrow-band ${state}" title="${title}">
       <div class="inc-line">${avatar}<span class="inc-name">${esc(shortName)}</span></div>
       <div class="inc-line"><span class="inc-card">${cardLabel}</span><span class="inc-sec" data-incoming-sec="${a.id}" data-incoming-format="short">${sec}秒</span></div>
-      <div class="inc-line"><span class="inc-sub">${a.nullified ? '唯一神・無効' : expectedText}${restText}</span></div>
+      <div class="inc-line"><span class="inc-sub">${a.nullified ? '唯一神・無効' : a.ironWall ? '鉄壁・無効' : expectedText}${restText}</span></div>
     </div>`;
   }
   if (compact) {
@@ -991,8 +1145,16 @@ function playerPanel(p, compact, narrow) {
   const chip = (text, color) => `<span class="status-chip" style="border-color:${color};color:${color}">${text}</span>`;
   const ambushSec = p.ambushUntil ? Math.max(0, Math.ceil((p.ambushUntil - now) / 1000)) : 0;
   const godSec = p.godUntil ? Math.max(0, Math.ceil((p.godUntil - now) / 1000)) : 0;
+  const frenzySec = p.frenzyUntil ? Math.max(0, Math.ceil((p.frenzyUntil - now) / 1000)) : 0;
+  const woundSec = p.woundUntil ? Math.max(0, Math.ceil((p.woundUntil - now) / 1000)) : 0;
   const chips = [
     godSec > 0 ? `<span class="status-chip god-chip" data-god-chip="${p.id}">唯一神${godSec}秒</span>` : '',
+    frenzySec > 0 ? `<span class="status-chip" style="border-color:#ffb84a;color:#ffb84a" data-frenzy-chip="${p.id}">狂乱${frenzySec}秒</span>` : '',
+    woundSec > 0 ? `<span class="status-chip" style="border-color:#ff5a5a;color:#ff5a5a" data-wound-chip="${p.id}">古傷${woundSec}秒</span>` : '',
+    p.ironWall ? chip('鉄壁', '#4ab3ff') : '',
+    p.undying ? chip('不屈', '#3ddc97') : '',
+    p.attackBuff ? chip(`闘志+${p.attackBuff}`, '#ffb84a') : '',
+    p.weaken ? chip(`弱体-${p.weaken}`, '#a8b6d8') : '',
     p.frozen ? chip('凍結', '#7ad4ff') : '',
     p.poison ? chip('毒', '#9be15d') : '',
     ambushSec > 0 ? `<span class="status-chip" style="border-color:#ff8a4a;color:#ff8a4a" data-ambush-chip="${p.id}">不意打ち${ambushSec}秒</span>` : '',
@@ -1169,8 +1331,9 @@ function renderBattle() {
     const defendReady = c.type === 'armor' && hasIncoming && m && m.alive;
     const usable = m && m.alive && (c.type === 'armor' ? hasIncoming : full);
     const isSel = selectedCardUid === c.uid;
-    const powerHtml = c.power > 0
-      ? `<span class="power">${esc(c.powerLabel || c.power)}</span>`
+    const powerText = c.effect === 'execute' && c.threshold != null ? `HP≤${c.threshold}` : (c.powerLabel || c.power);
+    const powerHtml = (c.power > 0 || c.effect === 'execute')
+      ? `<span class="power${String(powerText).length > 3 ? ' word' : ''}">${esc(powerText)}</span>`
       : `<span class="power word">${ZERO_WORD[c.id] || c.keyword}</span>`;
     // バッジは最下段の専用行に出し、カテゴリ・名前を隠さない（行高は常時確保）
     const badgeHtml = isSel
@@ -1181,8 +1344,8 @@ function renderBattle() {
     const tStepNow = tutorialStep();
     const tutHighlight = tStepNow != null && TUTORIAL_STEPS[tStepNow] && TUTORIAL_STEPS[tStepNow].highlight === c.type;
     return `
-    <div class="card type-${c.type} ${tutHighlight ? 'tutorial-highlight' : ''} ${isSel ? 'selected' : ''} ${defendReady && !isSel ? 'defend-ready' : ''} ${usable ? '' : 'notready'}" data-card="${c.uid}">
-      <div class="chip">${TYPE_LABEL[c.type]}</div>
+    <div class="card type-${c.type}${c.type === 'skill' ? ' skill-card cat-' + c.cat : ''} ${tutHighlight ? 'tutorial-highlight' : ''} ${isSel ? 'selected' : ''} ${defendReady && !isSel ? 'defend-ready' : ''} ${usable ? '' : 'notready'}" data-card="${c.uid}">
+      <div class="chip">${c.type === 'skill' ? `${runeMark(11)}${stars(c.rarity)} スキル` : TYPE_LABEL[c.type]}</div>
       <div class="icon-box">${icon(cardIconName(c), compact ? 25 : 29)}</div>
       <div class="cname">${esc(c.name)}</div>
       <div class="power-row">${powerHtml}</div>
@@ -1230,6 +1393,7 @@ function renderFinish() {
     overlay.innerHTML = `<div class="finish-box">
       <h2>${icon('trophy', 26)} チュートリアル完了！</h2>
       <p class="tutorial-done-text">基本は覚えました。あとは実戦です。ランダムマッチで他のプレイヤーと戦うか、CPUと練習しましょう。</p>
+      ${lastRewardAmount > 0 ? `<p class="reward-line">${runeMark(18)} ルーン +${lastRewardAmount}（残高 ${myRunes}）</p>` : ''}
       <div class="finish-btns">
         <button class="big-btn" id="btn-tut-match" type="button">${icon('users', 20)}ランダムマッチへ</button>
         <button class="big-btn sub" id="btn-tut-cpu" type="button">${icon('bot', 20)}CPUと対戦</button>
@@ -1247,6 +1411,7 @@ function renderFinish() {
   const ranked = snap.players.slice().sort((a, b) => (b.alive - a.alive) || (b.hp - a.hp));
   overlay.innerHTML = `<div class="finish-box">
     <h2>${icon('trophy', 26)} ${esc(snap.winnerText || '終了')}</h2>
+    ${lastRewardAmount > 0 ? `<p class="reward-line">${runeMark(18)} ルーン +${lastRewardAmount}（残高 ${myRunes}）</p>` : ''}
     ${ranked.map((p, i) => `<div class="rank-row">
       <span class="rank-num">${i === 0 ? `<span style="color:var(--accent)">${icon('crown', 18)}</span>` : i + 1}</span>
       <span class="color-dot" style="background:${avatarColor(p)}"></span>
@@ -1468,6 +1633,15 @@ function updateTimeElements() {
     if (target && target.godUntil) {
       const sec = Math.max(0, Math.ceil((target.godUntil - now) / 1000));
       setTextIfChanged(el, `唯一神${sec}秒`);
+    }
+  }
+  for (const [attr, field, label] of [['data-frenzy-chip', 'frenzyUntil', '狂乱'], ['data-wound-chip', 'woundUntil', '古傷']]) {
+    for (const el of document.querySelectorAll(`[${attr}]`)) {
+      const target = snap.players.find(p => p.id === el.getAttribute(attr));
+      if (target && target[field]) {
+        const sec = Math.max(0, Math.ceil((target[field] - now) / 1000));
+        setTextIfChanged(el, `${label}${sec}秒`);
+      }
     }
   }
   const incomingSecs = new Map([...document.querySelectorAll('[data-incoming-sec]')]
