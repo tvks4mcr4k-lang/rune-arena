@@ -102,6 +102,23 @@ input:focus,select:focus{outline:none;border-color:var(--accent)}
 .cpu-action select{width:auto;flex:0 0 124px;padding:10px 8px;font-size:15px}
 .nowrap{white-space:nowrap}
 .join-row{display:flex;gap:8px;margin:10px 0 0}
+.share-btn{margin-top:10px}
+.share-room-btn{margin-top:10px;min-height:38px;padding:6px 16px;font-size:14px;display:inline-flex;align-items:center;gap:6px}
+.share-manual{
+  position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:70;
+  display:flex;align-items:center;justify-content:center;
+  padding:calc(16px + var(--sat)) calc(16px + var(--sar)) calc(16px + var(--sab)) calc(16px + var(--sal));
+}
+.share-manual-box{
+  width:100%;max-width:384px;background:var(--surface);border:2px solid var(--accent);
+  border-radius:var(--radius);padding:20px;
+}
+.share-manual-box p{margin:0 0 10px;font-size:15px;line-height:1.5}
+.share-manual-box textarea{
+  width:100%;background:var(--surface-2);color:var(--text);
+  border:2px solid var(--border);border-radius:var(--radius);
+  padding:10px;font-size:14px;margin-bottom:10px;resize:none;
+}
 .code-input{flex:1;min-width:0;text-transform:uppercase;letter-spacing:.25em}
 .join-btn{
   flex:none;background:var(--surface-2);color:var(--text);border:2px solid var(--border);

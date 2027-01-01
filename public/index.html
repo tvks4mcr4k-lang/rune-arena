@@ -13,7 +13,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ルーンアリーナ">
-<link rel="stylesheet" href="/style.css?v=20">
+<link rel="stylesheet" href="/style.css?v=21">
 </head>
 <body>
 <main id="app">
@@ -65,6 +65,7 @@
       <input id="join-code" type="text" maxlength="4" autocomplete="off" placeholder="ルームコード（例: AB3K）" class="code-input">
       <button id="btn-join-room" class="join-btn" type="button">参加</button>
     </div>
+    <button id="btn-share" class="big-btn sub share-btn" type="button">友だちに共有する</button>
     <div id="match-waiting" class="match-waiting hidden">
       <p id="match-status">マッチング中…</p>
       <button id="btn-match-cancel" class="big-btn sub" type="button">キャンセル</button>
@@ -94,6 +95,7 @@
       <p class="code-label">ルームコード</p>
       <p class="room-code" id="lobby-code">----</p>
       <p id="lobby-mode" class="subtitle"></p>
+      <button id="btn-share-room" class="mini-btn share-room-btn" type="button">招待を共有する</button>
     </div>
     <div id="lobby-segment"></div>
     <div id="lobby-players"></div>
@@ -128,9 +130,17 @@
   </div>
 </div>
 <div id="finish-overlay" class="finish-overlay hidden"></div>
+<div id="share-toast" class="float-chip hidden" role="status"></div>
+<div id="share-manual" class="share-manual hidden">
+  <div class="share-manual-box">
+    <p>コピーできませんでした。下の文面を選択してコピーしてください。</p>
+    <textarea id="share-manual-text" readonly rows="4" aria-label="共有文面"></textarea>
+    <button id="btn-share-manual-close" class="big-btn sub" type="button">閉じる</button>
+  </div>
+</div>
 <div id="offline-banner" class="float-chip warn hidden">オフラインです。対戦には接続が必要です。</div>
 <div id="update-banner" class="float-chip hidden">新しいバージョンがあります <button id="update-btn" type="button">更新する</button></div>
 
-<script src="/app.js?v=20"></script>
+<script src="/app.js?v=21"></script>
 </body>
 </html>

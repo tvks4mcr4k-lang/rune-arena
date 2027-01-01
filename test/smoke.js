@@ -52,7 +52,7 @@ async function main() {
     check('バトル配置は敵→選択行→手札',
       top.text.indexOf('id="enemies"') < top.text.indexOf('id="selection-status"') &&
       top.text.indexOf('id="selection-status"') < top.text.indexOf('id="hand"'));
-    check('アセット参照がv20', top.text.includes('/style.css?v=20') && top.text.includes('/app.js?v=20'));
+    check('アセット参照がv21', top.text.includes('/style.css?v=21') && top.text.includes('/app.js?v=21'));
     check('遊び方の数値が新しい', top.text.includes('約9秒') && top.text.includes('約4.5秒後に着弾') &&
       top.text.includes('初期HP') && top.text.includes('50') && top.text.includes('不意打ち') &&
       top.text.includes('ランダムマッチ') && !top.text.includes('7.5秒') && !top.text.includes('9.5秒'));
@@ -70,7 +70,7 @@ async function main() {
     check('sw.js 200', sw.status === 200);
     check('sw.js Content-Type javascript', /javascript/.test(sw.headers.get('content-type') || ''));
     check('sw.js は /api/ をキャッシュしない', sw.text.includes("startsWith('/api/')"));
-    check('sw.js バージョン付きキャッシュ', sw.text.includes("rune-arena-v20") && sw.text.includes('?v=20'));
+    check('sw.js バージョン付きキャッシュ', sw.text.includes("rune-arena-v21") && sw.text.includes('?v=21'));
 
     // CORS（itch.io等の別オリジン埋め込み対応）
     const pre = await fetch(BASE + '/api/create', { method: 'OPTIONS', headers: { Origin: 'https://html-classic.itch.zone', 'Access-Control-Request-Method': 'POST', 'Access-Control-Request-Headers': 'content-type,x-player-token' } });
@@ -81,13 +81,13 @@ async function main() {
     const corsGet = await fetch(BASE + '/api/state?code=XXXX', { headers: { Origin: 'https://html-classic.itch.zone' } });
     check('API応答にCORSヘッダー', corsGet.headers.get('access-control-allow-origin') === '*');
 
-    const css = await req('GET', '/style.css?v=20');
+    const css = await req('GET', '/style.css?v=21');
     check('#appがスクロール領域（iframe内スクロール対応）',
       /#app\{[^}]*height:100dvh;overflow-y:auto/.test(css.text) &&
       css.text.includes('-webkit-overflow-scrolling:touch'));
     check('バトル時は#appスクロール固定',
       /#app:has\(#screen-battle:not\(\.hidden\)\)\{[^}]*overflow:hidden/.test(css.text));
-    const appJs = await req('GET', '/app.js?v=20');
+    const appJs = await req('GET', '/app.js?v=21');
     check('カード一覧に不意打ちと新数値', appJs.text.includes('不意打ち') && appJs.text.includes('障壁6') &&
       appJs.text.includes('4秒止める') && !appJs.text.includes('障壁10') && !appJs.text.includes('6秒止める'));
     check('遊び方に結界1発破壊の説明', top.text.includes('1発で壊れます'));
@@ -100,9 +100,34 @@ async function main() {
       top.text.includes('全25種'));
     check('ホームにランダムマッチとチャットUI',
       top.text.includes('id="btn-match"') && top.text.includes('id="chat-panel"') && top.text.includes('id="chat-input"'));
+    check('個人戦タブがsetHomeModeを呼ぶ（スタンプ初期化を巻き込まない）',
+      appJs.text.includes("$('tab-solo').onclick = () => setHomeMode('solo');") &&
+      appJs.text.includes("$('tab-team').onclick = () => setHomeMode('team');") &&
+      appJs.text.includes("$('chat-stamps').innerHTML = CHAT_STAMPS.map"));
     check('ホームにチュートリアル入口とガイド帯',
       top.text.includes('id="btn-tutorial"') && top.text.includes('id="tutorial-banner"') &&
       top.text.includes('id="tutorial-guide"'));
+    check('ホームとロビーに共有ボタン', top.text.includes('id="btn-share"') &&
+      top.text.includes('id="btn-share-room"') && top.text.includes('id="share-manual"') &&
+      top.text.includes('id="share-toast"'));
+    check('共有URLは直接URL固定（埋め込みURLを使わない）',
+      appJs.text.includes("const SHARE_URL = 'https://rune-arena-xr9i.onrender.com'") &&
+      appJs.text.includes('navigator.share({ title: \'ルーンアリーナ\', text, url: SHARE_URL })') &&
+      !appJs.text.includes('location.href'));
+    check('共有フォールバック（コピー→手動表示）',
+      appJs.text.includes('navigator.clipboard.writeText') &&
+      appJs.text.includes("document.execCommand('copy')") &&
+      appJs.text.includes('showShareManual(full)') &&
+      appJs.text.includes('共有文面をコピーしました') &&
+      appJs.text.includes("e.name === 'AbortError'"));
+    check('ロビー招待共有にルームコード入り',
+      appJs.text.includes('ルームコード「${code}」を入れて参加してね') &&
+      top.text.includes('id="lobby-code"'));
+    check('結果画面に共有ボタンと勝敗文面',
+      appJs.text.includes('id="btn-share-result"') && appJs.text.includes('resultShareText()') &&
+      appJs.text.includes('チーム戦で勝利！') && appJs.text.includes('敗北…'));
+    check('バトル画面に共有ボタンを置かない',
+      top.text.slice(top.text.indexOf('id="screen-battle"'), top.text.indexOf('</main>')).indexOf('btn-share') === -1);
     check('チュートリアル案内に隠しカードが出ない',
       appJs.text.includes('TUTORIAL_STEPS') &&
       !appJs.text.slice(appJs.text.indexOf('const TUTORIAL_STEPS'), appJs.text.indexOf('];', appJs.text.indexOf('const TUTORIAL_STEPS'))).includes('全知全能'));

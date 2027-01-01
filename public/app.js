@@ -206,6 +206,9 @@ let chatRenderedKey = '';
 let chatBubbleTimer = null;
 const CHAT_STAMPS = ['よろしく！', 'ありがとう', 'すごい！', 'ごめん', 'がんばろう', 'GG'];
 const GAUGE_MS_CLIENT = 9000; // 通常の行動間隔（全知全能使用後の次の1ターンだけプレイヤーごとに12000）
+// 共有先は常に直接URL（itch.io埋め込み内でも埋め込みURLは共有しない。対戦APIの向き先とは別物）
+const SHARE_URL = 'https://rune-arena-xr9i.onrender.com';
+const SHARE_TEXT = 'リアルタイムで戦うカード対戦ゲーム「ルーンアリーナ」。無料・登録不要、チュートリアルもあるよ。一緒に対戦しよう！';
 
 try { session = JSON.parse(localStorage.getItem('ra-session') || 'null'); } catch { session = null; }
 $('name-input').value = localStorage.getItem('ra-name') || '';
@@ -609,7 +612,7 @@ $('btn-create-room').innerHTML = icon('users', 20) + 'ルームを作って友�
 $('btn-cpu').innerHTML = icon('bot', 20) + 'CPUと対戦';
 $('btn-join-room').innerHTML = icon('door', 18) + '参加';
 document.querySelector('.howto h2').innerHTML = icon('sparkleHead', 18) + '遊び方';
-$('tab-solo').onclick = () => 
+$('tab-solo').onclick = () => setHomeMode('solo');
 // チャットUI
 $('chat-stamps').innerHTML = CHAT_STAMPS.map(t =>
   `<button type="button" class="chat-stamp" data-stamp="${esc(t)}">${esc(t)}</button>`).join('');
@@ -727,6 +730,71 @@ $('btn-tutorial-dismiss').onclick = () => {
   updateTutorialBanner();
 };
 updateTutorialBanner();
+
+// 共有（Web Share API → クリップボード → 手動コピー表示の順にフォールバック）
+let shareToastTimer = null;
+function showShareToast(msg) {
+  const t = $('share-toast');
+  t.textContent = msg;
+  t.classList.remove('hidden');
+  clearTimeout(shareToastTimer);
+  shareToastTimer = setTimeout(() => t.classList.add('hidden'), 2500);
+}
+async function copyShareText(full) {
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(full);
+      return true;
+    }
+  } catch { /* 旧方式へ */ }
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = full;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    ta.setSelectionRange(0, full.length);
+    const ok = document.execCommand('copy');
+    ta.remove();
+    return ok;
+  } catch { return false; }
+}
+function showShareManual(full) {
+  $('share-manual-text').value = full;
+  $('share-manual').classList.remove('hidden');
+  const ta = $('share-manual-text');
+  ta.focus();
+  ta.select();
+}
+async function shareGame(text) {
+  const full = `${text}\n${SHARE_URL}`;
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: 'ルーンアリーナ', text, url: SHARE_URL });
+      return;
+    } catch (e) {
+      if (e && e.name === 'AbortError') return; // ユーザーが共有をやめた
+      // 共有シートが使えない環境（埋め込みの権限不足等）はコピーへ
+    }
+  }
+  if (await copyShareText(full)) showShareToast('共有文面をコピーしました');
+  else showShareManual(full);
+}
+$('btn-share').innerHTML = icon('share', 20) + '友だちに共有する';
+$('btn-share').onclick = () => shareGame(SHARE_TEXT);
+$('btn-share-room').innerHTML = icon('share', 16) + '招待を共有する';
+$('btn-share-room').onclick = () => {
+  const code = snap && snap.code;
+  shareGame(code
+    ? `リアルタイム対戦カードゲーム「ルーンアリーナ」で一緒に遊ぼう！ルームコード「${code}」を入れて参加してね。`
+    : SHARE_TEXT);
+};
+$('btn-share-manual-close').onclick = () => $('share-manual').classList.add('hidden');
+$('share-manual').addEventListener('click', (e) => {
+  if (e.target.id === 'share-manual') $('share-manual').classList.add('hidden');
+});
 
 setHomeMode('solo');
 $('tab-team').onclick = () => setHomeMode('team');
@@ -1138,6 +1206,23 @@ function showBattleError(msg) {
   render();
 }
 
+function resultShareText() {
+  const m = me();
+  let result = '対戦終了！';
+  if (m && snap) {
+    if (snap.mode === 'team') {
+      const myAlive = snap.players.some(p => p.alive && p.team === m.team);
+      const enemyAlive = snap.players.some(p => p.alive && p.team !== m.team);
+      result = myAlive && !enemyAlive ? 'チーム戦で勝利！'
+        : !myAlive && enemyAlive ? 'チーム戦で敗北…' : '引き分け！';
+    } else {
+      const alive = snap.players.filter(p => p.alive);
+      result = alive.length === 1 && alive[0].id === m.id ? '勝利！'
+        : alive.length === 0 ? '引き分け！' : '敗北…';
+    }
+  }
+  return `リアルタイム対戦カードゲーム「ルーンアリーナ」で${result}無料・登録不要で遊べるよ。一緒に対戦しよう！`;
+}
 function renderFinish() {
   const overlay = $('finish-overlay');
   if (snap.status !== 'finished') { overlay.classList.add('hidden'); overlay.innerHTML = ''; return; }
@@ -1171,11 +1256,13 @@ function renderFinish() {
     </div>`).join('')}
     <div class="finish-btns">
       ${isHost ? '<button class="big-btn" id="btn-rematch" type="button">もう一度対戦</button>' : '<p class="waiting-note">ホストの再戦を待っています…</p>'}
+      <button class="big-btn sub" id="btn-share-result" type="button">${icon('share', 20)}結果を共有する</button>
       <button class="big-btn sub" id="btn-leave2" type="button">ホームに戻る</button>
     </div>
   </div>`;
   overlay.classList.remove('hidden');
   const r = $('btn-rematch'); if (r) r.onclick = () => doAction('rematch');
+  $('btn-share-result').onclick = () => shareGame(resultShareText());
   $('btn-leave2').onclick = leaveGame;
 }
 
