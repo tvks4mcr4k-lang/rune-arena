@@ -2,9 +2,13 @@
 /* ルーンアリーナ クライアント（元UI再現版） */
 const $ = (id) => document.getElementById(id);
 // 表示用バージョン表記（更新時はここだけ変える。変更のたびに上げる）
-const GAME_VERSION = 'v1.28.1';
+const GAME_VERSION = 'v1.28.2';
 // お知らせ（新しい順。更新時は先頭に追記する）
 const NEWS = [
+  {
+    date: '2027-01-02', version: 'v1.28.2', title: '結果共有を修正',
+    items: ['結果を共有するとき、勝敗・順位とゲームURLを含む文面が共有されるようになりました'],
+  },
   {
     date: '2027-01-02', version: 'v1.28.1', title: 'スキル表示を整理',
     items: ['ガチャ画面のスキル全一覧を削除しました', 'スキル編成では所持スキルだけが表示されるようになりました'],
@@ -1053,7 +1057,9 @@ async function shareGame(text) {
   const full = `${text}\n${SHARE_URL}`;
   if (navigator.share) {
     try {
-      await navigator.share({ title: 'ルーンアリーナ', text, url: SHARE_URL });
+      // textとurlを別々に渡すと、共有先によってURLだけが使われ文面が消えるため、
+      // URLを含む文面全体をtextとして渡す
+      await navigator.share({ title: 'ルーンアリーナ', text: full });
       return;
     } catch (e) {
       if (e && e.name === 'AbortError') return; // ユーザーが共有をやめた
@@ -1550,15 +1556,19 @@ function resultShareText() {
   const m = me();
   let result = '対戦終了！';
   if (m && snap) {
+    const total = snap.players.length;
     if (snap.mode === 'team') {
       const myAlive = snap.players.some(p => p.alive && p.team === m.team);
       const enemyAlive = snap.players.some(p => p.alive && p.team !== m.team);
-      result = myAlive && !enemyAlive ? 'チーム戦で勝利！'
-        : !myAlive && enemyAlive ? 'チーム戦で敗北…' : '引き分け！';
+      result = myAlive && !enemyAlive ? `チーム戦（${total}人）で勝利！`
+        : !myAlive && enemyAlive ? `チーム戦（${total}人）で敗北…` : `チーム戦（${total}人）で引き分け！`;
     } else {
       const alive = snap.players.filter(p => p.alive);
-      result = alive.length === 1 && alive[0].id === m.id ? '勝利！'
+      const ranked = snap.players.slice().sort((a, b) => (b.alive - a.alive) || (b.hp - a.hp));
+      const rank = ranked.findIndex(p => p.id === m.id) + 1;
+      const outcome = alive.length === 1 && alive[0].id === m.id ? '勝利！'
         : alive.length === 0 ? '引き分け！' : '敗北…';
+      result = total > 1 && rank > 0 ? `${total}人対戦で${rank}位、${outcome}` : outcome;
     }
   }
   return `リアルタイム対戦カードゲーム「ルーンアリーナ」で${result}無料・登録不要で遊べるよ。一緒に対戦しよう！`;
