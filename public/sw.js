@@ -3,17 +3,17 @@
  * アプリシェルと静的アセットだけキャッシュ。/api/ は常にネットワーク。
  * 更新時は CACHE_VERSION を上げること。
  */
-const CACHE_VERSION = 'rune-arena-v47';
+const CACHE_VERSION = 'rune-arena-v48';
 const SHELL = [
-  '/',
-  '/index.html',
-  '/style.css?v=47',
-  '/app.js?v=47',
-  '/manifest.webmanifest',
-  '/icons/icon-192.png',
-  '/icons/icon-512.png',
-  '/icons/icon-maskable-512.png',
-  '/icons/apple-touch-icon.png',
+  './',
+  'index.html',
+  'style.css?v=48',
+  'app.js?v=48',
+  'manifest.webmanifest',
+  'icons/icon-192.png',
+  'icons/icon-512.png',
+  'icons/icon-maskable-512.png',
+  'icons/apple-touch-icon.png',
 ];
 
 self.addEventListener('install', (event) => {
@@ -46,10 +46,10 @@ self.addEventListener('fetch', (event) => {
       fetch(event.request)
         .then((res) => {
           const copy = res.clone();
-          caches.open(CACHE_VERSION).then((cache) => cache.put(event.request.mode === 'navigate' ? '/index.html' : event.request, copy));
+          caches.open(CACHE_VERSION).then((cache) => cache.put(event.request.mode === 'navigate' ? 'index.html' : event.request, copy));
           return res;
         })
-        .catch(() => caches.match(event.request.mode === 'navigate' ? '/index.html' : event.request))
+        .catch(() => caches.match(event.request.mode === 'navigate' ? 'index.html' : event.request))
     );
     return;
   }

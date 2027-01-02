@@ -52,7 +52,7 @@ async function main() {
     check('バトル配置は敵→選択行→手札',
       top.text.indexOf('id="enemies"') < top.text.indexOf('id="selection-status"') &&
       top.text.indexOf('id="selection-status"') < top.text.indexOf('id="hand"'));
-    check('アセット参照がv47', top.text.includes('/style.css?v=47') && top.text.includes('/app.js?v=47'));
+    check('アセット参照がv48・相対パス', top.text.includes('href="style.css?v=48"') && top.text.includes('src="app.js?v=48"'));
     check('AdSenseコード埋め込み', top.text.includes('pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6159065292228455'));
     const adsTxt = await req('GET', '/ads.txt');
     check('ads.txt配信', adsTxt.status === 200 && adsTxt.text.trim() === 'google.com, pub-6159065292228455, DIRECT, f08c47fec0942fa0' && /text\/plain/.test(adsTxt.headers.get('content-type') || ''));
@@ -85,7 +85,7 @@ async function main() {
     check('sw.js 200', sw.status === 200);
     check('sw.js Content-Type javascript', /javascript/.test(sw.headers.get('content-type') || ''));
     check('sw.js は /api/ をキャッシュしない', sw.text.includes("startsWith('/api/')"));
-    check('sw.js バージョン付きキャッシュ', sw.text.includes("rune-arena-v47") && sw.text.includes('?v=47'));
+    check('sw.js バージョン付きキャッシュ', sw.text.includes("rune-arena-v48") && sw.text.includes('?v=48'));
 
     // CORS（itch.io等の別オリジン埋め込み対応）
     const pre = await fetch(BASE + '/api/create', { method: 'OPTIONS', headers: { Origin: 'https://html-classic.itch.zone', 'Access-Control-Request-Method': 'POST', 'Access-Control-Request-Headers': 'content-type,x-player-token' } });
@@ -96,7 +96,7 @@ async function main() {
     const corsGet = await fetch(BASE + '/api/state?code=XXXX', { headers: { Origin: 'https://html-classic.itch.zone' } });
     check('API応答にCORSヘッダー', corsGet.headers.get('access-control-allow-origin') === '*');
 
-    const css = await req('GET', '/style.css?v=47');
+    const css = await req('GET', '/style.css?v=48');
     check('#appがスクロール領域（iframe内スクロール対応）',
       /#app\{[^}]*height:100dvh;overflow-y:auto/.test(css.text) &&
       css.text.includes('-webkit-overflow-scrolling:touch'));
@@ -107,7 +107,7 @@ async function main() {
       css.text.includes('.card.type-god'));
     check('バトル時は#appスクロール固定',
       /#app:has\(#screen-battle:not\(\.hidden\)\)\{[^}]*overflow:hidden/.test(css.text));
-    const appJs = await req('GET', '/app.js?v=47');
+    const appJs = await req('GET', '/app.js?v=48');
     check('バージョン表記v1.30.0とお知らせ内容', appJs.text.includes("GAME_VERSION = 'v1.30.0'") &&
       appJs.text.includes('v1.30.0') && appJs.text.includes('アーティファクトを追加') && appJs.text.includes('17種') &&
       appJs.text.includes('ルーン歴史書') && appJs.text.includes('第一章') && appJs.text.includes('2026-12-30') &&

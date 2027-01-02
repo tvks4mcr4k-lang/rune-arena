@@ -890,7 +890,7 @@ function chatAvatarHtml(m) {
   const p = snap ? snap.players.find(q => q.id === m.playerId) : null;
   const color = p ? avatarColor(p) : 'var(--surface-2)';
   if (m.photo && /^\/api\/avatar\/[a-f0-9]{32}$/.test(m.photo)) {
-    return `<span class="chat-avatar has-photo" style="background:${color}"><img class="avatar-img" src="${m.photo}" alt=""></span>`;
+    return `<span class="chat-avatar has-photo" style="background:${color}"><img class="avatar-img" src="${(typeof API_BASE !== 'undefined' ? API_BASE : '') + m.photo}" alt=""></span>`;
   }
   const inner = m.icon && PLAYER_ICONS.includes(m.icon) ? esc(m.icon) : esc((m.name || '?').slice(0, 1));
   return `<span class="chat-avatar" style="background:${color}">${inner}</span>`;
@@ -1015,7 +1015,7 @@ function avatarHtml(p, cls, handCount) {
   // 写真はサーバーの参照URLだけをimg srcに入れる（HTMLとして解釈させない）
   let avatar;
   if (p.photo && /^\/api\/avatar\/[a-f0-9]{32}$/.test(p.photo)) {
-    avatar = `<span class="${cls} has-photo" style="background:${avatarColor(p)}"><img class="avatar-img" src="${p.photo}" alt=""></span>`;
+    avatar = `<span class="${cls} has-photo" style="background:${avatarColor(p)}"><img class="avatar-img" src="${(typeof API_BASE !== 'undefined' ? API_BASE : '') + p.photo}" alt=""></span>`;
   } else {
     const hasIcon = p.icon && PLAYER_ICONS.includes(p.icon);
     const inner = hasIcon ? esc(p.icon) : esc((p.name || '?').slice(0, 1));
@@ -2266,7 +2266,7 @@ function kickTimeLoop() {
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', async () => {
     try {
-      const reg = await navigator.serviceWorker.register('/sw.js');
+      const reg = await navigator.serviceWorker.register('sw.js');
       reg.update().catch(() => {});
       reg.addEventListener('updatefound', () => {
         const sw = reg.installing;
