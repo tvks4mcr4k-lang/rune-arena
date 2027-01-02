@@ -52,7 +52,7 @@ async function main() {
     check('バトル配置は敵→選択行→手札',
       top.text.indexOf('id="enemies"') < top.text.indexOf('id="selection-status"') &&
       top.text.indexOf('id="selection-status"') < top.text.indexOf('id="hand"'));
-    check('アセット参照がv38', top.text.includes('/style.css?v=38') && top.text.includes('/app.js?v=38'));
+    check('アセット参照がv39', top.text.includes('/style.css?v=39') && top.text.includes('/app.js?v=39'));
     check('バージョン表記要素あり', top.text.includes('id="game-version"'));
     check('ホームにお知らせボタンとパネル', top.text.includes('id="btn-news"') &&
       top.text.includes('id="news-panel"') && top.text.includes('id="news-list"'));
@@ -74,7 +74,7 @@ async function main() {
     check('sw.js 200', sw.status === 200);
     check('sw.js Content-Type javascript', /javascript/.test(sw.headers.get('content-type') || ''));
     check('sw.js は /api/ をキャッシュしない', sw.text.includes("startsWith('/api/')"));
-    check('sw.js バージョン付きキャッシュ', sw.text.includes("rune-arena-v38") && sw.text.includes('?v=38'));
+    check('sw.js バージョン付きキャッシュ', sw.text.includes("rune-arena-v39") && sw.text.includes('?v=39'));
 
     // CORS（itch.io等の別オリジン埋め込み対応）
     const pre = await fetch(BASE + '/api/create', { method: 'OPTIONS', headers: { Origin: 'https://html-classic.itch.zone', 'Access-Control-Request-Method': 'POST', 'Access-Control-Request-Headers': 'content-type,x-player-token' } });
@@ -85,7 +85,7 @@ async function main() {
     const corsGet = await fetch(BASE + '/api/state?code=XXXX', { headers: { Origin: 'https://html-classic.itch.zone' } });
     check('API応答にCORSヘッダー', corsGet.headers.get('access-control-allow-origin') === '*');
 
-    const css = await req('GET', '/style.css?v=38');
+    const css = await req('GET', '/style.css?v=39');
     check('#appがスクロール領域（iframe内スクロール対応）',
       /#app\{[^}]*height:100dvh;overflow-y:auto/.test(css.text) &&
       css.text.includes('-webkit-overflow-scrolling:touch'));
@@ -96,8 +96,8 @@ async function main() {
       css.text.includes('.card.type-god'));
     check('バトル時は#appスクロール固定',
       /#app:has\(#screen-battle:not\(\.hidden\)\)\{[^}]*overflow:hidden/.test(css.text));
-    const appJs = await req('GET', '/app.js?v=38');
-    check('バージョン表記v1.26.3とお知らせ内容', appJs.text.includes("GAME_VERSION = 'v1.26.3'") &&
+    const appJs = await req('GET', '/app.js?v=39');
+    check('バージョン表記v1.27.0とお知らせ内容', appJs.text.includes("GAME_VERSION = 'v1.27.0'") &&
       appJs.text.includes('const NEWS') && appJs.text.includes('v1.26.2') &&
       appJs.text.includes('進化') && appJs.text.includes('0.5%') &&
       appJs.text.includes('v1.26.1') && appJs.text.includes('新スキル15種'));

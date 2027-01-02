@@ -2,11 +2,11 @@
 /* ルーンアリーナ クライアント（元UI再現版） */
 const $ = (id) => document.getElementById(id);
 // 表示用バージョン表記（更新時はここだけ変える。変更のたびに上げる）
-const GAME_VERSION = 'v1.26.3';
+const GAME_VERSION = 'v1.27.0';
 // お知らせ（新しい順。更新時は先頭に追記する）
 const NEWS = [
   {
-    date: '2027-01-02', version: 'v1.26.3', title: 'お知らせ機能を追加',
+    date: '2027-01-02', version: 'v1.27.0', title: 'お知らせ機能を追加',
     items: ['ホーム画面からアップデート内容を確認できるようになりました'],
   },
   {
