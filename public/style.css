@@ -872,3 +872,6 @@ body:has(#screen-battle:not(.hidden)){overflow:hidden}
 .card .power.word-long{font-size:13px}
 .card.skill-card .card-badge-row{height:15px}
 .card.skill-card .keyword{font-size:9px;letter-spacing:-1.5px}
+
+/* 消費済みスロット（試合中ずっと使用不可） */
+.card.disabled-slot { opacity: .45; filter: grayscale(1); }

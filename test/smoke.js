@@ -52,7 +52,7 @@ async function main() {
     check('バトル配置は敵→選択行→手札',
       top.text.indexOf('id="enemies"') < top.text.indexOf('id="selection-status"') &&
       top.text.indexOf('id="selection-status"') < top.text.indexOf('id="hand"'));
-    check('アセット参照がv52・相対パス', top.text.includes('href="style.css?v=52"') && top.text.includes('src="app.js?v=52"'));
+    check('アセット参照がv53・相対パス', top.text.includes('href="style.css?v=53"') && top.text.includes('src="app.js?v=53"'));
     check('AdSenseコード埋め込み', top.text.includes('pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6159065292228455'));
     const adsTxt = await req('GET', '/ads.txt');
     check('ads.txt配信', adsTxt.status === 200 && adsTxt.text.trim() === 'google.com, pub-6159065292228455, DIRECT, f08c47fec0942fa0' && /text\/plain/.test(adsTxt.headers.get('content-type') || ''));
@@ -87,7 +87,7 @@ async function main() {
     check('sw.js 200', sw.status === 200);
     check('sw.js Content-Type javascript', /javascript/.test(sw.headers.get('content-type') || ''));
     check('sw.js は /api/ をキャッシュしない', sw.text.includes("startsWith('/api/')"));
-    check('sw.js バージョン付きキャッシュ', sw.text.includes("rune-arena-v52") && sw.text.includes('?v=52'));
+    check('sw.js バージョン付きキャッシュ', sw.text.includes("rune-arena-v53") && sw.text.includes('?v=53'));
 
     // CORS（itch.io等の別オリジン埋め込み対応）
     const pre = await fetch(BASE + '/api/create', { method: 'OPTIONS', headers: { Origin: 'https://html-classic.itch.zone', 'Access-Control-Request-Method': 'POST', 'Access-Control-Request-Headers': 'content-type,x-player-token' } });
@@ -98,7 +98,7 @@ async function main() {
     const corsGet = await fetch(BASE + '/api/state?code=XXXX', { headers: { Origin: 'https://html-classic.itch.zone' } });
     check('API応答にCORSヘッダー', corsGet.headers.get('access-control-allow-origin') === '*');
 
-    const css = await req('GET', '/style.css?v=52');
+    const css = await req('GET', '/style.css?v=53');
     check('#appがスクロール領域（iframe内スクロール対応）',
       /#app\{[^}]*height:100dvh;overflow-y:auto/.test(css.text) &&
       css.text.includes('-webkit-overflow-scrolling:touch'));
@@ -110,9 +110,9 @@ async function main() {
       css.text.includes('.card.type-god'));
     check('バトル時は#appスクロール固定',
       /#app:has\(#screen-battle:not\(\.hidden\)\)\{[^}]*overflow:hidden/.test(css.text));
-    const appJs = await req('GET', '/app.js?v=52');
-    check('バージョン表記v1.31.2とお知らせ内容', appJs.text.includes("GAME_VERSION = 'v1.31.2'") &&
-      appJs.text.includes('v1.31.2') && appJs.text.includes('破竹') && appJs.text.includes('1.8倍') && appJs.text.includes('スキルカード表示を改善') && appJs.text.includes('破竹の勢い、少し静まる') &&
+    const appJs = await req('GET', '/app.js?v=53');
+    check('バージョン表記v1.31.3とお知らせ内容', appJs.text.includes("GAME_VERSION = 'v1.31.3'") &&
+      appJs.text.includes('v1.31.3') && appJs.text.includes('命の糧') && appJs.text.includes('命の糧、代償を刻む') && appJs.text.includes('破竹') && appJs.text.includes('1.8倍') &&
       appJs.text.includes('v1.31.1') && appJs.text.includes('プレゼントコードを追加') &&
       appJs.text.includes('v1.31.0') && appJs.text.includes('ルーン指南書を追加') && appJs.text.includes('公式攻略書') &&
       appJs.text.includes('v1.30.1') && appJs.text.includes('ルーン歴史書を書き直し') &&
@@ -1285,11 +1285,32 @@ async function main() {
     check('命の糧は全快時は使えない（CD不消費）',
       eng.useArtifact(ag, aC, null, at) !== null && aC.artifactReadyAt === 0);
     aC.hp = 7;
-    const foodBefore = aC.hand.map(c => c.uid);
-    check('命の糧で手札1枚消費・全回復',
+    check('命の糧で手札1枚消費・スロット使用不可・全回復',
       eng.useArtifact(ag, aC, null, at) === null && aC.hp === aC.maxHp &&
-      aC.hand.filter(Boolean).length === 10 &&
-      aC.hand.filter((c, i) => c.uid !== foodBefore[i]).length === 1);
+      aC.hand.filter(Boolean).length === 9 &&
+      aC.disabledSlots.length === 1 &&
+      ag.events.some(e => e.text && e.text.includes('を消費して全回復')));
+    eng.refillHand(aC);
+    check('消費スロットは補充されない',
+      aC.hand.filter(Boolean).length === 9 &&
+      eng.snapshot(ag, aC).myHand.some(c => c && c.disabled));
+    // 命の糧を10回使えば手札0枚、11回目は使えない
+    {
+      const foodP = eng.makePlayer('FOOD', false, null, null, null, [], 'art14');
+      foodP.hand = Array.from({ length: 10 }, (_, i) => ({ uid: 980000 + i, defId: 'w01' }));
+      ag.players.push(foodP);
+      let okCount = 0;
+      for (let i = 0; i < 10; i++) {
+        foodP.hp = 1; foodP.artifactReadyAt = 0;
+        if (eng.useArtifact(ag, foodP, null, at) === null) okCount++;
+      }
+      foodP.hp = 1; foodP.artifactReadyAt = 0;
+      check('命の糧10回で手札0枚・以降は使えない',
+        okCount === 10 && foodP.hand.filter(Boolean).length === 0 &&
+        foodP.disabledSlots.length === 10 &&
+        eng.useArtifact(ag, foodP, null, at) !== null && foodP.artifactReadyAt === 0);
+      ag.players = ag.players.filter(p => p !== foodP);
+    }
     // 記録者の羽根ペン（予測3枚がそのまま引かれる）
     aC.artifact = 'art15'; aC.artifactReadyAt = 0;
     check('羽根ペンで次に引く3枚を予測',
@@ -1306,13 +1327,21 @@ async function main() {
     check('ギャンブラーでHP入替',
       eng.useArtifact(ag, aC, null, at) === null &&
       [aA.hp, aB.hp, aC.hp].sort((x, y) => x - y).join(',') === '10,30,50');
-    // 解放の呪文（編成スキル召喚・手札10枚維持）
-    aA.artifact = 'art17'; aA.artifactReadyAt = 0;
+    // 解放の呪文（消費スロットがスキルカードに置き換わる・手札枚数は減らない）
+    aA.artifact = 'art17'; aA.artifactReadyAt = 0; aA.disabledSlots = [];
     aA.hand = aA.hand.map((c, i) => ({ uid: 970000 + i, defId: 'w01' }));
-    check('解放の呪文で編成スキルを召喚',
-      eng.useArtifact(ag, aA, null, at) === null &&
-      aA.hand.filter(Boolean).length === 10 &&
-      aA.hand.some(c => ['s01', 's11'].includes(c.defId)));
+    {
+      const origR = Math.random;
+      Math.random = () => 0.99; // 消費3枚に固定
+      const err = eng.useArtifact(ag, aA, null, at);
+      Math.random = origR;
+      eng.refillHand(aA);
+      check('解放の呪文で3スロットがスキルカードに置き換わる',
+        err === null &&
+        aA.hand.filter(Boolean).length === 10 &&
+        aA.disabledSlots.length === 0 &&
+        aA.hand.filter(c => c && ['s01', 's11'].includes(c.defId)).length === 3);
+    }
     const noSkillP = eng.makePlayer('NS', false, null, null, null, [], 'art17');
     ag.players.push(noSkillP);
     check('解放の呪文は編成スキルなしでは使えない',

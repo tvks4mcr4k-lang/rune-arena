@@ -145,10 +145,10 @@ const ARTIFACTS = [
   { id: 'art11', name: '時の砂時計',     kind: 'active', rarity: 2, cooldownMs: 60000,  effect: 'redrawAll',    desc: '手札をすべて引き直す。' },
   { id: 'art12', name: '運命のダイス',   kind: 'active', rarity: 1, cooldownMs: 20000,  effect: 'randomOne',    desc: '手札1枚をランダムなカードに変える。' },
   { id: 'art13', name: '望遠鏡',         kind: 'active', rarity: 2, cooldownMs: 90000,  effect: 'spy',          desc: '敵1人の手札を20秒間見る。' },
-  { id: 'art14', name: '命の糧',         kind: 'active', rarity: 3, cooldownMs: 120000, effect: 'sacrificeHeal', desc: '自分の手札のランダムな1枚を消費し、体力を全回復する。' },
+  { id: 'art14', name: '命の糧',         kind: 'active', rarity: 3, cooldownMs: 120000, effect: 'sacrificeHeal', desc: '自分の手札のランダムな1枚を消費し（そのスロットは試合中使えなくなる）、体力を全回復する。' },
   { id: 'art15', name: '記録者の羽根ペン', kind: 'active', rarity: 1, cooldownMs: 60000, effect: 'predict',      desc: '今後3回に渡って引くカードを予測できる。' },
   { id: 'art16', name: 'ギャンブラー',   kind: 'active', rarity: 2, cooldownMs: 90000,  effect: 'shuffleHp',    desc: '全プレイヤーの体力をランダムに入れ替える。' },
-  { id: 'art17', name: '解放の呪文',     kind: 'active', rarity: 2, cooldownMs: 90000,  effect: 'summonSkill',  desc: 'ランダムにカード0〜3枚を消費して、編成スキルからランダムなスキルカードを1枚召喚する。' },
+  { id: 'art17', name: '解放の呪文',     kind: 'active', rarity: 2, cooldownMs: 90000,  effect: 'summonSkill',  desc: 'ランダムにカード0〜3枚を消費し、消費したスロットが編成スキルのスキルカードに置き換わる（手札枚数は減らない。0枚のときは1枚置き換わる）。' },
 ];
 const ARTIFACT_BY_ID = new Map(ARTIFACTS.map(a => [a.id, a]));
 function cleanArtifact(id) {
@@ -261,6 +261,7 @@ function makePlayer(name, isCpu, team, icon, photo, skills, artifact) {
     photoId: isCpu ? null : storePhoto(photo),
     team: team == null ? null : team,
     hp: MAX_HP, maxHp: MAX_HP, alive: true, hand: Array(HAND_SIZE).fill(null), // 固定10スロット（空きはnull）
+    disabledSlots: [], // 「消費」で試合中使えなくなったスロット番号（補充されない）
     gaugeMs: 0, gaugeUpdatedAt: Date.now(), frozenUntil: 0, gaugeIntervalMs: GAUGE_MS,
     poisonUntil: 0, nextDotAt: 0, ambushUntil: 0, godUntil: 0,
     shield: 0,
@@ -343,11 +344,20 @@ function refillHand(p) {
   while (p.hand.length < HAND_SIZE) p.hand.push(null);
   for (let i = 0; i < HAND_SIZE; i++) {
     if (p.hand[i]) continue;
+    if (p.disabledSlots && p.disabledSlots.includes(i)) continue; // 消費済みスロットは補充しない
     // チュートリアル中は武器・防具・回復だけを決まった順で補充する（詰み防止）
     p.hand[i] = p.tutorialDeck
       ? makeCard(p.tutorialDeck[p.tutorialDeckIdx++ % p.tutorialDeck.length])
       : drawForPlayer(p); // チュートリアルにはスキルを出さない
   }
+}
+// カードを「消費」する: そのスロットは試合中ずっと使えなくなり、補充もされない
+function consumeSlot(p, slot) {
+  const card = p.hand[slot] || null;
+  p.hand[slot] = null;
+  if (!p.disabledSlots) p.disabledSlots = [];
+  if (!p.disabledSlots.includes(slot)) p.disabledSlots.push(slot);
+  return card;
 }
 // チュートリアルの各ステップで必要な種類のカードが手札に無ければ、最後のスロットに配る
 function ensureTutorialCard(p, type, defId) {
@@ -369,7 +379,7 @@ function startBattle(game) {
   game.winnerText = null;
   game.startedAt = now;
   for (const p of game.players) {
-    p.artifactReadyAt = 0; p.spyTargetId = null; p.spyUntil = 0; p.predictQueue = [];
+    p.artifactReadyAt = 0; p.spyTargetId = null; p.spyUntil = 0; p.predictQueue = []; p.disabledSlots = [];
     p.hp = MAX_HP; p.maxHp = MAX_HP; p.alive = true; p.hand = drawHand(p);
     p.gaugeMs = Math.floor(Math.random() * 5760);
     p.gaugeUpdatedAt = now; p.frozenUntil = 0; p.gaugeIntervalMs = GAUGE_MS;
@@ -847,13 +857,15 @@ function useArtifact(game, player, targetId, now) {
     if (!isEnemy(game, player, target)) return '味方の手札は見られません';
   }
   if (art.effect === 'sacrificeHeal' && player.hp >= (player.maxHp || MAX_HP)) return 'すでに全快です';
+  if (art.effect === 'sacrificeHeal' && !filledSlots().length) return '消費できるカードがありません';
+  if (art.effect === 'summonSkill' && !filledSlots().length) return '手札にカードがありません';
   if (art.effect === 'summonSkill' && !(player.skills && player.skills.length)) {
     return '編成スキルがありません（スキル編成で3つまで編成できます）';
   }
   player.artifactReadyAt = now + art.cooldownMs;
   switch (art.effect) {
     case 'redrawAll': // 時の砂時計: 手札10枚すべて引き直し
-      player.hand = player.hand.map(() => drawForPlayer(player));
+      player.hand = player.hand.map((c, i) => (player.disabledSlots.includes(i) ? null : drawForPlayer(player)));
       break;
     case 'randomOne': { // 運命のダイス: ランダムな1枚を変換
       const filled = filledSlots();
@@ -864,14 +876,14 @@ function useArtifact(game, player, targetId, now) {
       player.spyTargetId = target.id;
       player.spyUntil = now + 20000;
       break;
-    case 'sacrificeHeal': { // 命の糧: ランダムな1枚を消費して全回復（衰弱中も全回復）
+    case 'sacrificeHeal': { // 命の糧: ランダムな1枚を消費（スロットは試合中使えなくなる）して全回復
       const filled = filledSlots();
-      if (filled.length) {
-        player.hand[filled[Math.floor(Math.random() * filled.length)]] = null;
-        refillHand(player);
-      }
+      const slot = filled[Math.floor(Math.random() * filled.length)];
+      const consumed = consumeSlot(player, slot);
+      const consumedDef = consumed ? CARD_BY_ID.get(consumed.defId) : null;
       player.hp = player.maxHp || MAX_HP;
-      pushEvent(game, 'heal', player.id, 0, '命の糧！全回復');
+      pushEvent(game, 'heal', player.id, 0,
+        consumedDef ? `命の糧！${consumedDef.name}を消費して全回復` : '命の糧！全回復');
       break;
     }
     case 'predict': // 記録者の羽根ペン: 次に引く3枚を先に決めて予測表示する
@@ -892,31 +904,24 @@ function useArtifact(game, player, targetId, now) {
       alive.forEach((p, i) => { p.hp = Math.min(p.maxHp || MAX_HP, Math.max(1, hps[i])); });
       break;
     }
-    case 'summonSkill': { // 解放の呪文: カード0〜3枚を消費して編成スキルから1枚召喚
-      const consume = Math.floor(Math.random() * 4); // 0〜3枚
+    case 'summonSkill': { // 解放の呪文: 消費したスロットがスキルカードに置き換わる（手札枚数は減らない）
       const filled = filledSlots();
-      const removed = [];
-      for (let k = 0; k < Math.min(consume, filled.length); k++) {
-        const j = Math.floor(Math.random() * filled.length);
-        const slot = filled.splice(j, 1)[0];
-        player.hand[slot] = null;
-        removed.push(slot);
+      const consume = Math.min(Math.floor(Math.random() * 4), filled.length); // 0〜3枚
+      const replaceCount = Math.max(1, consume); // 0枚消費でも1枚は召喚される
+      const pool = filled.slice();
+      const names = [];
+      for (let k = 0; k < replaceCount; k++) {
+        const j = Math.floor(Math.random() * pool.length);
+        const slot = pool.splice(j, 1)[0];
+        const skillId = player.skills[Math.floor(Math.random() * player.skills.length)];
+        const skillDef = SKILL_BY_ID.get(skillId);
+        player.hand[slot] = skillDef && skillDef.effect === 'execute'
+          ? makeCard(skillId, 1 + Math.floor(Math.random() * 22))
+          : makeCard(skillId);
+        if (skillDef) names.push(skillDef.name);
       }
-      const skillId = player.skills[Math.floor(Math.random() * player.skills.length)];
-      const skillDef = SKILL_BY_ID.get(skillId);
-      const summoned = skillDef && skillDef.effect === 'execute'
-        ? makeCard(skillId, 1 + Math.floor(Math.random() * 22))
-        : makeCard(skillId);
-      if (removed.length) {
-        player.hand[removed[0]] = summoned;
-        refillHand(player); // 残りの空きは通常補充
-      } else {
-        // 消費0枚のときはランダムな1枚と入れ替わる（手札は10スロット固定）
-        const slots = filledSlots();
-        if (slots.length) player.hand[slots[Math.floor(Math.random() * slots.length)]] = summoned;
-        else player.hand[0] = summoned;
-      }
-      pushEvent(game, 'status', player.id, consume, `解放の呪文！${skillDef ? skillDef.name : ''}召喚`);
+      pushEvent(game, 'status', player.id, consume,
+        `解放の呪文！${names.join('・')}召喚（${consume}枚消費）`);
       break;
     }
   }
@@ -1230,7 +1235,7 @@ function snapshot(game, me, opts) {
     hostId: game.hostId, myId: me ? me.id : null,
     players: game.players.map(p => publicPlayer(game, p, now)),
     // スロット順、空きはnull。追い討ちの閾値は本人の手札にだけ含める
-    myHand: me ? me.hand.map(c => (c ? { uid: c.uid, ...CARD_BY_ID.get(c.defId), ...(c.threshold != null ? { threshold: c.threshold } : {}) } : null)) : [],
+    myHand: me ? me.hand.map((c, i) => (c ? { uid: c.uid, ...CARD_BY_ID.get(c.defId), ...(c.threshold != null ? { threshold: c.threshold } : {}) } : (me.disabledSlots && me.disabledSlots.includes(i) ? { uid: null, disabled: true } : null))) : [],
     pending: game.pending
       .slice().sort((a, b) => a.impactAt - b.impactAt)
       .map(a => {
@@ -1263,7 +1268,7 @@ function snapshot(game, me, opts) {
         if (t && t.alive) {
           spy = {
             targetId: t.id, targetName: t.name, until: me.spyUntil,
-            hand: t.hand.map(c => (c ? CARD_BY_ID.get(c.defId).name : null)),
+            hand: t.hand.map((c, i) => (c ? CARD_BY_ID.get(c.defId).name : (t.disabledSlots && t.disabledSlots.includes(i) ? '使用不可' : null))),
           };
         }
       }
@@ -1430,7 +1435,7 @@ function handleAction(game, me, body) {
       consumeGauge(me, now);
       // 引き直しの札: 捨てたカードと同じカテゴリが出やすくなる（通常カードのみ）
       const discardedDef = CARD_BY_ID.get(discarded.defId);
-      const slot = me.hand.findIndex(c => !c);
+      const slot = me.hand.findIndex((c, i) => !c && !(me.disabledSlots && me.disabledSlots.includes(i)));
       if (slot >= 0 && game.kind !== 'tutorial' && discardedDef && ['weapon', 'armor', 'heal', 'miracle'].includes(discardedDef.type)) {
         me.hand[slot] = drawForPlayer(me, { sameType: discardedDef.type });
       }

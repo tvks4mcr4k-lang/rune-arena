@@ -3,12 +3,12 @@
  * アプリシェルと静的アセットだけキャッシュ。/api/ は常にネットワーク。
  * 更新時は CACHE_VERSION を上げること。
  */
-const CACHE_VERSION = 'rune-arena-v52';
+const CACHE_VERSION = 'rune-arena-v53';
 const SHELL = [
   './',
   'index.html',
-  'style.css?v=52',
-  'app.js?v=52',
+  'style.css?v=53',
+  'app.js?v=53',
   'manifest.webmanifest',
   'icons/icon-192.png',
   'icons/icon-512.png',

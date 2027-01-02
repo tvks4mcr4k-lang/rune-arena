@@ -2,9 +2,17 @@
 /* ルーンアリーナ クライアント（元UI再現版） */
 const $ = (id) => document.getElementById(id);
 // 表示用バージョン表記（更新時はここだけ変える。変更のたびに上げる）
-const GAME_VERSION = 'v1.31.2';
+const GAME_VERSION = 'v1.31.3';
 // お知らせ（新しい順。更新時は先頭に追記する）
 const NEWS = [
+  {
+    date: '2027-01-02', version: 'v1.31.3', title: 'アーティファクトの「消費」を修正',
+    items: [
+      '命の糧で消費したカードのスロットは、試合中ずっと使えなくなるようになりました（手札の上限が1枚減ります）',
+      '解放の呪文は、消費したスロットがスキルカードに置き換わるようになりました（手札枚数は減りません）',
+      '消費したカード名が表示されるようになりました',
+    ],
+  },
   {
     date: '2027-01-02', version: 'v1.31.2', title: 'バランス調整・スキルカード表示を改善',
     items: [
@@ -305,10 +313,10 @@ const ARTIFACT_CATALOG = [
   { id: 'art11', name: '時の砂時計', kind: 'active', rarity: 2, cooldownSec: 60, icon: 'artHourglass', desc: '手札をすべて引き直す（クールダウン60秒）' },
   { id: 'art12', name: '運命のダイス', kind: 'active', rarity: 1, cooldownSec: 20, icon: 'artDice', desc: '手札1枚をランダムなカードに変える（クールダウン20秒）' },
   { id: 'art13', name: '望遠鏡', kind: 'active', rarity: 2, cooldownSec: 90, icon: 'artTelescope', desc: '敵1人の手札を20秒間見る（クールダウン90秒）' },
-  { id: 'art14', name: '命の糧', kind: 'active', rarity: 3, cooldownSec: 120, icon: 'artFood', desc: '手札のランダムな1枚を消費し、体力を全回復（クールダウン120秒）' },
+  { id: 'art14', name: '命の糧', kind: 'active', rarity: 3, cooldownSec: 120, icon: 'artFood', desc: '手札のランダムな1枚を消費し体力を全回復。消費したスロットは試合中使えなくなる（クールダウン120秒）' },
   { id: 'art15', name: '記録者の羽根ペン', kind: 'active', rarity: 1, cooldownSec: 60, icon: 'artQuill', desc: '今後3回に渡って引くカードを予測できる（クールダウン60秒）' },
   { id: 'art16', name: 'ギャンブラー', kind: 'active', rarity: 2, cooldownSec: 90, icon: 'artRoulette', desc: '全プレイヤーの体力をランダムに入れ替える（クールダウン90秒）' },
-  { id: 'art17', name: '解放の呪文', kind: 'active', rarity: 2, cooldownSec: 90, icon: 'artScroll', desc: 'カード0〜3枚を消費して編成スキルを1枚召喚（クールダウン90秒）' },
+  { id: 'art17', name: '解放の呪文', kind: 'active', rarity: 2, cooldownSec: 90, icon: 'artScroll', desc: 'カード0〜3枚を消費し、消費したスロットがスキルカードに置き換わる。手札枚数は減らない（クールダウン90秒）' },
 ];
 const ARTIFACT_KIND_LABEL = { passive: 'パッシブ', active: 'アクティブ' };
 const GACHA_COST = 50;
@@ -458,6 +466,8 @@ const HISTORY = [
         body: '入口の一角に、ルーン歴史書が置かれた。門が開いた日から、ルーンとスキル、宝物の登場まで。挑戦者たちが目にしてきた変化を、戦いの合間に振り返れるようになった。' },
       { title: '破竹の勢い、少し静まる',
         body: '体力を15まで削る代わりに圧倒的な攻撃力を得る★4スキル「破竹」は、勢いが少しだけ静まった。攻撃力の倍率は下がったが、行動の速さはそのまま。命を賭けて畳みかける切り札であることに変わりはない。あわせて、手札の金枠スキルカードは名前やキーワードが見切れないよう姿を整えられた。' },
+      { title: '命の糧、代償を刻む',
+        body: '手札のランダムな1枚を捧げて体力を全回復する宝物「命の糧」は、捧げたカードの名がはっきりと刻まれるようになった。捧げた場所は試合の終わりまで空いたままとなり、手札の上限そのものが一枚減る。一方、解放の呪文で捧げた場所にはスキルカードが宿り、手札の枚数は減らない。全回復や召喚の代償として何を差し出したのか、挑戦者はその場で確かめられる。' },
       { title: '挑戦者たちの記憶で綴り直す',
         body: '歴史書は、作り手の記録ではなく、アリーナで戦ってきた挑戦者たちの目線で綴り直された。ここに残るのは、門をくぐり、カードを切り、敗れては戻ってきた者たちが見た世界である。次の章は、まだ白紙だ。新しい挑戦者が現れ、新しい一手が生まれるたび、歴史は静かに書き足されていく。' },
     ],
@@ -533,7 +543,7 @@ const GUIDE = [
         body: 'アーティファクトはパッシブ／アクティブ合わせて1個だけ装備できます。経験の宝珠や大賢者の書、黄金の羽根は試合後のEXP・ルーンを増やす育成寄り。武器庫の鍵や奇跡の雫などはカードの引きを寄せる戦術寄りです。まずは自分の戦い方に合うものを選びましょう。',
         points: ['レベルやルーンを集めたい時期はEXP・ルーン系が効率的です', '攻撃的に戦いたいなら武器、守りを固めたいなら防具や回復の出現率アップを', '魔術士の文字はスキルドロップ率アップ。スキル編成を活かしたい人向けです'] },
       { title: 'アクティブはクールダウン管理が鍵',
-        body: 'アクティブは試合中にボタンで使え、行動ゲージを消費しません。運命のダイス（20秒）は手札1枚の交換、時の砂時計（60秒）は手札全交換と、手札事故の救済に便利です。望遠鏡で敵の手札を見れば、攻めるか守るかの判断材料になります。命の糧は全回復できる代わりにクールダウン120秒と長めなので、ここぞという場面まで温存しましょう。',
+        body: 'アクティブは試合中にボタンで使え、行動ゲージを消費しません。運命のダイス（20秒）は手札1枚の交換、時の砂時計（60秒）は手札全交換と、手札事故の救済に便利です。望遠鏡で敵の手札を見れば、攻めるか守るかの判断材料になります。命の糧は手札のランダムな1枚を消費して全回復しますが、消費したスロットは試合中ずっと使えなくなり、手札の上限が1枚減ります。解放の呪文は消費したスロットがスキルカードに置き換わるだけで、手札枚数は減りません。命の糧はクールダウン120秒と長めなので、ここぞという場面まで温存しましょう。',
         points: ['クールダウンが短いものは序盤から回して損はありません', 'ギャンブラーは全員のHP入れ替え。自分が最下位のときの一発逆転に'] },
     ],
   },
@@ -1509,7 +1519,7 @@ function renderSignature() {
       p.attackBuff, p.weaken, p.ironWall, p.undying, p.frenzyUntil, p.woundUntil,
       p.regenUntil, p.reflectWall, p.phoenix, p.sealUntil, p.decayUntil, p.curseUntil, p.bashUntil,
     ]),
-    hand: snap.myHand.map(c => (c ? c.uid : null)), // スロット位置込み
+    hand: snap.myHand.map(c => (c ? (c.disabled ? 'disabled' : c.uid) : null)), // スロット位置込み
     pending: snap.pending.map(a => [
       a.id, a.attackerId, a.targetId, a.cardName, a.power,
       a.impactAt, a.fast, a.reduction, a.expected, a.nullified, a.defenseCount,
@@ -1847,6 +1857,7 @@ function renderBattle() {
   handEl.classList.toggle('dead-hand', !!(m && !m.alive));
   let handHtml = snap.myHand.map(c => {
     if (!c) return `<div class="card empty">${icon('layers', 22)}補充中</div>`;
+    if (c.disabled) return `<div class="card empty disabled-slot">${icon('layers', 22)}使用不可</div>`;
     const defendReady = c.type === 'armor' && hasIncoming && m && m.alive;
     const usable = m && m.alive && (c.type === 'armor' ? hasIncoming : full);
     const isSel = selectedCardUid === c.uid;
