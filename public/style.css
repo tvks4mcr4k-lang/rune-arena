@@ -470,6 +470,7 @@ body:has(#screen-battle:not(.hidden)){overflow:hidden}
 .rank-row .rmeta{color:var(--dim);font-size:12px;white-space:nowrap}
 .color-dot{width:14px;height:14px;border-radius:3px;flex:none}
 .finish-btns{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.result-image-preview{display:block;width:100%;height:auto;margin-top:14px;border:2px solid var(--accent);border-radius:var(--radius);background:#010f35}
 
 @media (max-width:420px){
   #app{padding:var(--sat) calc(12px + var(--sar)) calc(36px + var(--sab)) calc(12px + var(--sal))}

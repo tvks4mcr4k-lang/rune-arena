@@ -2,9 +2,13 @@
 /* ルーンアリーナ クライアント（元UI再現版） */
 const $ = (id) => document.getElementById(id);
 // 表示用バージョン表記（更新時はここだけ変える。変更のたびに上げる）
-const GAME_VERSION = 'v1.28.2';
+const GAME_VERSION = 'v1.29.0';
 // お知らせ（新しい順。更新時は先頭に追記する）
 const NEWS = [
+  {
+    date: '2027-01-02', version: 'v1.29.0', title: '結果画像の共有を追加',
+    items: ['対戦結果画面に結果画像のプレビューを表示するようになりました', '「結果画像を共有する」から、勝敗・順位入りの画像を共有・保存できます'],
+  },
   {
     date: '2027-01-02', version: 'v1.28.2', title: '結果共有を修正・レベルアップ緩和',
     items: ['結果を共有するとき、勝敗・順位とゲームURLを含む文面が共有されるようになりました', 'レベルアップに必要なEXPを「100＋5×現在レベル」に変更しました'],
@@ -1558,26 +1562,118 @@ function showBattleError(msg) {
   render();
 }
 
-function resultShareText() {
+// 結果の要約（共有文面と結果画像で共通。プレイヤー名は含めない）
+function resultInfo() {
   const m = me();
-  let result = '対戦終了！';
-  if (m && snap) {
-    const total = snap.players.length;
-    if (snap.mode === 'team') {
-      const myAlive = snap.players.some(p => p.alive && p.team === m.team);
-      const enemyAlive = snap.players.some(p => p.alive && p.team !== m.team);
-      result = myAlive && !enemyAlive ? `チーム戦（${total}人）で勝利！`
-        : !myAlive && enemyAlive ? `チーム戦（${total}人）で敗北…` : `チーム戦（${total}人）で引き分け！`;
-    } else {
-      const alive = snap.players.filter(p => p.alive);
-      const ranked = snap.players.slice().sort((a, b) => (b.alive - a.alive) || (b.hp - a.hp));
-      const rank = ranked.findIndex(p => p.id === m.id) + 1;
-      const outcome = alive.length === 1 && alive[0].id === m.id ? '勝利！'
-        : alive.length === 0 ? '引き分け！' : '敗北…';
-      result = total > 1 && rank > 0 ? `${total}人対戦で${rank}位、${outcome}` : outcome;
+  if (!m || !snap) return { headline: '対戦終了！', sub: '', text: '対戦終了！', outcome: 'draw' };
+  const total = snap.players.length;
+  if (snap.mode === 'team') {
+    const myAlive = snap.players.some(p => p.alive && p.team === m.team);
+    const enemyAlive = snap.players.some(p => p.alive && p.team !== m.team);
+    const outcome = myAlive && !enemyAlive ? 'win' : !myAlive && enemyAlive ? 'lose' : 'draw';
+    const headline = outcome === 'win' ? '勝利！' : outcome === 'lose' ? '敗北…' : '引き分け！';
+    return { headline, sub: `チーム戦（${total}人）`, text: `チーム戦（${total}人）で${headline}`, outcome };
+  }
+  const alive = snap.players.filter(p => p.alive);
+  const ranked = snap.players.slice().sort((a, b) => (b.alive - a.alive) || (b.hp - a.hp));
+  const rank = ranked.findIndex(p => p.id === m.id) + 1;
+  const outcome = alive.length === 1 && alive[0].id === m.id ? 'win'
+    : alive.length === 0 ? 'draw' : 'lose';
+  const headline = outcome === 'win' ? '勝利！' : outcome === 'draw' ? '引き分け！' : '敗北…';
+  const sub = total > 1 && rank > 0 ? `${total}人対戦　${rank}位` : '';
+  const text = total > 1 && rank > 0 ? `${total}人対戦で${rank}位、${headline}` : headline;
+  return { headline, sub, text, outcome };
+}
+function resultShareText() {
+  return `リアルタイム対戦カードゲーム「ルーンアリーナ」で${resultInfo().text}無料・登録不要で遊べるよ。一緒に対戦しよう！`;
+}
+
+// 結果画像（1200×630。フラットな紺＋金、ロゴはホームのロゴ画像そのものを使う）
+let resultImageCache = { key: null, url: null, blob: null };
+function resultImageKey(info) {
+  return `${snap ? snap.code || '' : ''}|${info.headline}|${info.sub}`;
+}
+async function makeResultImage(info) {
+  const W = 1200, H = 630;
+  const canvas = document.createElement('canvas');
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#010f35';
+  ctx.fillRect(0, 0, W, H);
+  // 金の細い二重フレーム
+  ctx.strokeStyle = '#d9a92f';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(28, 28, W - 56, H - 56);
+  ctx.lineWidth = 1;
+  ctx.strokeRect(44, 44, W - 88, H - 88);
+  // 四隅の菱形（赤・青）
+  const diamond = (x, y, s, color) => {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(x, y - s); ctx.lineTo(x + s * 0.72, y); ctx.lineTo(x, y + s); ctx.lineTo(x - s * 0.72, y);
+    ctx.closePath(); ctx.fill();
+  };
+  diamond(28, 28, 16, '#e63950'); diamond(W - 28, 28, 16, '#3a7bd5');
+  diamond(28, H - 28, 16, '#3a7bd5'); diamond(W - 28, H - 28, 16, '#e63950');
+  // ロゴ（ホーム画面のロゴ画像をそのまま描く）
+  const logo = document.querySelector('.title-logo');
+  if (logo) {
+    try {
+      await Promise.race([logo.decode(), new Promise(r => setTimeout(r, 1000))]);
+    } catch { /* 読み込み済みならそのまま */ }
+    if (logo.naturalWidth > 0) {
+      const lw = 440, lh = lw * logo.naturalHeight / logo.naturalWidth;
+      ctx.drawImage(logo, (W - lw) / 2, 48, lw, lh);
     }
   }
-  return `リアルタイム対戦カードゲーム「ルーンアリーナ」で${result}無料・登録不要で遊べるよ。一緒に対戦しよう！`;
+  ctx.textAlign = 'center';
+  // 勝敗
+  ctx.fillStyle = info.outcome === 'win' ? '#d9a92f' : '#ffffff';
+  ctx.font = '800 118px "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif';
+  ctx.fillText(info.headline, W / 2, 468);
+  // 順位・モード
+  if (info.sub) {
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '700 44px "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif';
+    ctx.fillText(info.sub, W / 2, 528);
+  }
+  // URL
+  ctx.fillStyle = '#d9a92f';
+  ctx.font = '600 28px "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif';
+  ctx.fillText('無料・登録不要　' + SHARE_URL.replace('https://', ''), W / 2, 574);
+  return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+}
+async function ensureResultImage(info) {
+  const key = resultImageKey(info);
+  if (resultImageCache.key === key && resultImageCache.blob) return resultImageCache;
+  const blob = await makeResultImage(info);
+  if (!blob) return null;
+  if (resultImageCache.url) URL.revokeObjectURL(resultImageCache.url);
+  resultImageCache = { key, blob, url: URL.createObjectURL(blob) };
+  return resultImageCache;
+}
+async function shareResultImage() {
+  const info = resultInfo();
+  const cached = await ensureResultImage(info);
+  if (!cached) { showShareToast('結果画像を作れませんでした'); return; }
+  const file = new File([cached.blob], 'rune-arena-result.png', { type: 'image/png' });
+  const full = `${resultShareText()}\n${SHARE_URL}`;
+  if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+    try {
+      await navigator.share({ title: 'ルーンアリーナ', text: full, files: [file] });
+      return;
+    } catch (e) {
+      if (e && e.name === 'AbortError') return; // ユーザーが共有をやめた
+      // ファイル共有が使えない環境はダウンロードへ
+    }
+  }
+  const a = document.createElement('a');
+  a.href = cached.url;
+  a.download = 'rune-arena-result.png';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  showShareToast('結果画像を保存しました');
 }
 function renderFinish() {
   const overlay = $('finish-overlay');
@@ -1614,15 +1710,29 @@ function renderFinish() {
       ${snap.mode === 'team' ? `<span class="team-badge ${p.team === 0 ? 'red' : 'blue'}">${p.team === 0 ? '赤' : '青'}</span>` : ''}
       <span class="rmeta">${p.alive ? `HP ${p.hp}` : '脱落'}</span>
     </div>`).join('')}
+    <img class="result-image-preview" id="result-image-preview" alt="結果画像">
     <div class="finish-btns">
       ${isHost ? '<button class="big-btn" id="btn-rematch" type="button">もう一度対戦</button>' : '<p class="waiting-note">ホストの再戦を待っています…</p>'}
+      <button class="big-btn sub" id="btn-share-result-image" type="button">${icon('share', 20)}結果画像を共有する</button>
       <button class="big-btn sub" id="btn-share-result" type="button">${icon('share', 20)}結果を共有する</button>
       <button class="big-btn sub" id="btn-leave2" type="button">ホームに戻る</button>
     </div>
   </div>`;
   overlay.classList.remove('hidden');
   const r = $('btn-rematch'); if (r) r.onclick = () => doAction('rematch');
+  $('btn-share-result-image').onclick = () => shareResultImage();
   $('btn-share-result').onclick = () => shareGame(resultShareText());
+  // 結果画像プレビュー（生成済みなら即表示、なければ作って差し込む）
+  const info = resultInfo();
+  const preview = $('result-image-preview');
+  if (resultImageCache.key === resultImageKey(info) && resultImageCache.url) {
+    preview.src = resultImageCache.url;
+  } else {
+    ensureResultImage(info).then((cached) => {
+      const el = $('result-image-preview');
+      if (cached && el) el.src = cached.url;
+    });
+  }
   $('btn-leave2').onclick = leaveGame;
 }
 
