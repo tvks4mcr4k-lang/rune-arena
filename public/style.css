@@ -774,3 +774,66 @@ body:has(#screen-battle:not(.hidden)){overflow:hidden}
 /* コード入力 */
 .code-redeem-row{display:flex;gap:8px;margin:10px 0 0}
 .code-redeem-row .code-input{flex:1;min-width:0}
+
+/* アーティファクト（白＋金の細線アイコン・編成パネル・バトル中のバー） */
+.rune-bar{flex-wrap:wrap}
+.rune-bar .rune-btn{flex:1 1 28%}
+.artifact-row .cat-icon{color:var(--accent)}
+.artifact-row .artifact-kind{color:var(--accent)}
+#artifact-slot .skill-slot{flex:1}
+.artifact-bar{
+  width:100%;max-width:560px;margin:0 auto;display:flex;align-items:center;gap:8px;
+  background:var(--surface);border:2px solid var(--accent);border-radius:var(--radius);
+  padding:4px 8px;min-height:40px;
+}
+.artifact-icon{flex:none;color:var(--accent);line-height:0;background:var(--bg);border:1px solid rgba(217,169,47,.65);border-radius:var(--radius);padding:3px 5px}
+.artifact-main{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}
+.artifact-name{font-size:13.5px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.artifact-kind-label{font-size:10.5px;font-weight:900;color:var(--accent)}
+.artifact-extra{font-size:11px;font-weight:700;color:var(--dim);line-height:1.45;word-break:break-all}
+.artifact-state{flex:none;font-size:12px;font-weight:900;color:var(--dim);white-space:nowrap}
+.artifact-use{flex:none;white-space:nowrap;min-height:34px}
+.artifact-use.ready{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.artifact-use.aiming{border-color:var(--accent);color:var(--accent)}
+/* バーの分だけ手札を一段縮めて1画面に収める */
+#screen-battle.has-artifact .card{height:118px}
+#screen-battle.has-artifact #hand.compact .card{height:110px}
+#screen-battle.has-artifact.density-2 .card{height:106px}
+#screen-battle.has-artifact.density-3 .card{height:96px}
+#screen-battle.has-artifact.crowded .card{height:106px}
+#screen-battle.has-artifact.crowded #hand.compact .card{height:100px}
+#screen-battle.has-artifact.crowded.density-2 .card{height:94px}
+#screen-battle.has-artifact.crowded.density-3 .card{height:86px}
+#screen-battle.has-artifact.crowded-2 .card{height:98px}
+#screen-battle.has-artifact.crowded-2 #hand.compact .card{height:92px}
+#screen-battle.has-artifact.crowded-2.density-2 .card{height:88px}
+#screen-battle.has-artifact.crowded-2.density-3 .card{height:80px}
+@media (min-height:800px){
+  #screen-battle.has-artifact .card{height:132px}
+  #screen-battle.has-artifact #hand.compact .card{height:122px}
+  #screen-battle.has-artifact.density-2 .card{height:114px}
+  #screen-battle.has-artifact.density-3 .card{height:104px}
+  #screen-battle.has-artifact.crowded .card{height:118px}
+  #screen-battle.has-artifact.crowded.density-3 .card{height:94px}
+  #screen-battle.has-artifact.crowded-2 .card{height:110px}
+  #screen-battle.has-artifact.crowded-2.density-3 .card{height:86px}
+}
+@media (max-height:680px){
+  #screen-battle.has-artifact .card{height:96px}
+  #screen-battle.has-artifact #hand.compact .card{height:88px}
+  #screen-battle.has-artifact.density-2 .card{height:84px}
+  #screen-battle.has-artifact.density-3 .card{height:78px}
+  #screen-battle.has-artifact.crowded.density-3 .card{height:76px}
+  #screen-battle.has-artifact.crowded-2 .card{height:86px}
+  #screen-battle.has-artifact.crowded-2.density-3 .card{height:72px}
+  .artifact-bar{min-height:36px;padding:3px 7px}
+}
+
+/* ルーン歴史書 */
+.news-row{gap:8px}
+.history-btn{margin-right:auto}
+.history-chapter{color:var(--accent);font-size:15px;font-weight:900;letter-spacing:.08em;margin:16px 0 2px;padding-bottom:6px;border-bottom:2px solid var(--accent)}
+.history-chapter:first-child{margin-top:4px}
+.history-body{margin:6px 0 0;color:var(--dim);font-size:13.5px;font-weight:400;line-height:1.75}
+
+.skill-row .cat-icon{background:#081a42;border:2px solid currentColor;border-radius:6px;padding:5px;line-height:0;flex:none}

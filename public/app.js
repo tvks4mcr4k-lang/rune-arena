@@ -2,9 +2,18 @@
 /* ルーンアリーナ クライアント（元UI再現版） */
 const $ = (id) => document.getElementById(id);
 // 表示用バージョン表記（更新時はここだけ変える。変更のたびに上げる）
-const GAME_VERSION = 'v1.29.1';
+const GAME_VERSION = 'v1.30.0';
 // お知らせ（新しい順。更新時は先頭に追記する）
 const NEWS = [
+  {
+    date: '2027-01-02', version: 'v1.30.0', title: 'アーティファクトを追加',
+    items: [
+      '新アイテム「アーティファクト」17種を追加（パッシブ10種・アクティブ7種）。ガチャからスキルと混ざって出ます',
+      '装備は1個だけ。パッシブは常時発動、アクティブは試合中にボタンで使えて個別クールダウンがあります',
+      '効果はEXP・ルーンの増加やカード出現率の調整、手札の見直しなどメタ的なもの中心です',
+      '読み物「ルーン歴史書」を追加。誕生から現在までの歴史をホームから読めます',
+    ],
+  },
   {
     date: '2027-01-02', version: 'v1.29.1', title: 'バランス調整',
     items: ['奇跡「退化」の出現率を2.25%に調整しました（進化0.5%、毒・凍結・浄化・結界・不意打ちは各3.45%）'],
@@ -144,12 +153,30 @@ const ICON_PATHS = {
   skDoom: '<path stroke="#fff" d="M12 21.5V11M12 14c-2.5-.5-4.5-2-5.5-4.5M12 12c2.5-.5 4.5-2 5.5-4.5M12 11V5.5M6.5 9.5L4 7M17.5 7.5L20 5M12 8L9.5 5M12 8l2.5-3"/><path stroke="currentColor" d="M5 21.5h14M8 18.5c.8.8 1.8 1 2.8.5M14.5 19.5c.8.6 1.8.7 2.7.2"/>',
   skBash: '<path fill="#2fae72" stroke="none" d="M11 2.5c-1 3 .8 4.5-.5 7 .9 2.3-.6 4 .2 6.5-.7 2 .3 3.5-.7 5.5H6.2V2.5z"/><path fill="#3ddc97" stroke="none" d="M13 2.5c1 3-.8 4.5.5 7-.9 2.3.6 4-.2 6.5.7 2-.3 3.5.7 5.5h3.8V2.5z"/><path stroke="#fff" stroke-width="2" d="M6.2 8h3.6M6.2 15.5h3.4M14.2 8h3.6M14.4 15.5h3.4"/><path stroke="#fff" stroke-width="1.8" d="M12 4l-1.2 3 1.8 2.5L11.4 12l1.6 2.8L11.8 18"/>',
   skSevere: '<path stroke="#fff" d="M3 18.5V10M3 15h18v3.5M3 18.5h18"/><circle stroke="#fff" cx="7" cy="12.8" r="2.1"/><path stroke="#fff" d="M9.5 15c2-1.8 5-2.2 8-1.2L21 15"/><path stroke="currentColor" d="M17.5 3.5v5M15.8 5.2h3.4"/><circle fill="currentColor" stroke="none" cx="17.5" cy="10" r="1.7"/>',
+  // アーティファクト専用アイコン（白＋金の2色・細線。名前から意味が分かる絵）
+  artOrb: '<circle stroke="#fff" cx="12" cy="10" r="6.5"/><path fill="currentColor" stroke="none" d="M12 5.2l1.3 3.5 3.5 1.3-3.5 1.3L12 14.8l-1.3-3.5L7.2 10l3.5-1.3z"/><path stroke="#fff" d="M7 20.5h10M9.5 16.8l-1 3.7M14.5 16.8l1 3.7"/>',
+  artBook: '<path stroke="#fff" d="M12 6c-2-1.6-4.8-2-8-1.6v13c3.2-.4 6 0 8 1.6 2-1.6 4.8-2 8-1.6v-13c-3.2-.4-6 0-8 1.6z"/><path stroke="#fff" d="M12 6v13"/><path fill="currentColor" stroke="none" d="M12 8.6l.9 2.3 2.3.9-2.3.9-.9 2.3-.9-2.3-2.3-.9 2.3-.9z"/>',
+  artFeather: '<path fill="currentColor" stroke="none" d="M20.5 3.5c-6.5-.3-12.8 4.2-14.6 11.2L4 21l6.3-1.9c7-1.8 11.5-8.1 10.2-15.6z"/><path stroke="#fff" stroke-width="1.8" d="M6.5 17.5C9.5 12 13.5 8 18 5.5M10 13.5h4M13 10.5h4"/>',
+  artKey: '<circle stroke="#fff" cx="8" cy="8" r="4.5"/><circle fill="currentColor" stroke="none" cx="8" cy="8" r="1.6"/><path stroke="#fff" d="M11.2 11.2L20 20M16.5 16.5l3-3M13.8 13.8l2.4-2.4"/>',
+  artWall: '<path stroke="#fff" d="M4 21V9h3V5.5h3.5V9h3V5.5H17V9h3v12z"/><path stroke="#fff" d="M4 21h16"/><path fill="currentColor" stroke="none" d="M9.8 21v-4.2a2.2 2.2 0 0 1 4.4 0V21z"/>',
+  artBag: '<path stroke="#fff" d="M9 7V5.5a3 3 0 0 1 6 0V7"/><path stroke="#fff" d="M5 9.5A2.5 2.5 0 0 1 7.5 7h9A2.5 2.5 0 0 1 19 9.5l-.8 9A2.5 2.5 0 0 1 15.7 21H8.3a2.5 2.5 0 0 1-2.5-2.5z"/><path stroke="currentColor" stroke-width="2.2" d="M12 11.5v6M9 14.5h6"/>',
+  artDrop: '<path stroke="#fff" d="M12 3c3 4.2 6 7.4 6 10.8a6 6 0 1 1-12 0C6 10.4 9 7.2 12 3z"/><path fill="currentColor" stroke="none" d="M12 10.4l1 2.6 2.6 1-2.6 1-1 2.6-1-2.6-2.6-1 2.6-1z"/>',
+  artCoin: '<circle stroke="#fff" cx="12" cy="12" r="8.5"/><circle stroke="currentColor" cx="12" cy="12" r="6.2"/><path fill="currentColor" stroke="none" d="M12 8.2c.9 1.5.9 2.9 0 4.3-.9-1.4-.9-2.8 0-4.3zM8.2 12c1.5-.9 2.9-.9 4.3 0-1.4.9-2.8.9-4.3 0zM15.8 12c-1.5.9-2.9.9-4.3 0 1.4-.9 2.8-.9 4.3 0zM12 15.8c-.9-1.5-.9-2.9 0-4.3.9 1.4.9 2.8 0 4.3z"/>',
+  artRuneLetter: '<path stroke="#fff" d="M6 3.5h12v17H6z"/><path stroke="currentColor" stroke-width="2.1" d="M12 6.5v11M12 8.5l3.5-2M12 12l3.5 2.5M12 15.5L8.5 13"/>',
+  artTag: '<rect stroke="#fff" x="5" y="3.5" width="14" height="17" rx="1.5"/><circle fill="currentColor" stroke="none" cx="12" cy="6.8" r="1.3"/><path stroke="currentColor" stroke-width="2" d="M15.8 13.2a4 4 0 1 1-1.2-3M15 7.2v3.4h-3.4"/>',
+  artHourglass: '<path stroke="#fff" d="M6.5 3h11M6.5 21h11M8 3v3.2c0 2.6 4 3.4 4 5.8s-4 3.2-4 5.8V21M16 3v3.2c0 2.6-4 3.4-4 5.8s4 3.2 4 5.8V21"/><path fill="currentColor" stroke="none" d="M9.3 6.2h5.4c-.4 1.8-1.6 2.6-2.7 3.6-1.1-1-2.3-1.8-2.7-3.6zM9 20h6c-.6-2-1.8-3-3-3s-2.4 1-3 3z"/>',
+  artDice: '<rect stroke="#fff" x="4" y="4" width="16" height="16" rx="3"/><circle fill="currentColor" stroke="none" cx="8.5" cy="8.5" r="1.7"/><circle fill="#fff" stroke="none" cx="15.5" cy="8.5" r="1.7"/><circle fill="currentColor" stroke="none" cx="12" cy="12" r="1.7"/><circle fill="#fff" stroke="none" cx="8.5" cy="15.5" r="1.7"/><circle fill="currentColor" stroke="none" cx="15.5" cy="15.5" r="1.7"/>',
+  artTelescope: '<path stroke="#fff" d="M4 15.5L15.5 4l3.8 3.8L7.8 19.3z"/><path stroke="#fff" d="M13.5 6l3.8 3.8M6.5 14l3.8 3.8"/><circle fill="currentColor" stroke="none" cx="18.6" cy="5.4" r="1.8"/><path stroke="#fff" d="M9 16.5L6.5 21M11.5 18l1 3M10 17.2l-3.5 1.3"/>',
+  artFood: '<path stroke="#fff" d="M3.5 13.5h17a8.5 8.5 0 0 1-17 0z"/><path stroke="#fff" d="M8 21.5h8"/><path fill="currentColor" stroke="none" d="M12 12.2S7.8 9.4 7.8 6.6a2.4 2.4 0 0 1 4.2-1.5 2.4 2.4 0 0 1 4.2 1.5c0 2.8-4.2 5.6-4.2 5.6z"/>',
+  artQuill: '<path fill="#fff" stroke="none" d="M20.5 3c-6 0-11.5 4-13.5 10.5L5.5 19l5.5-1.5C17.5 15.5 20.5 9.5 20.5 3z"/><path stroke="currentColor" stroke-width="1.9" d="M7.5 16.5C10 11.5 14 7.5 18.5 5"/><path stroke="#fff" d="M3.5 21.5h9M15.5 21.5h5"/>',
+  artRoulette: '<circle stroke="#fff" cx="12" cy="12.5" r="8"/><path stroke="#fff" d="M12 4.5v16M4 12.5h16M6.3 6.8l11.4 11.4M17.7 6.8L6.3 18.2"/><circle fill="currentColor" stroke="none" cx="12" cy="12.5" r="2.6"/><path fill="currentColor" stroke="none" d="M12 1.5l2 3h-4z"/>',
+  artScroll: '<path stroke="#fff" d="M6 4.5h12M6 19.5h12"/><path stroke="#fff" d="M6 4.5a2 2 0 0 0 0 4h12a2 2 0 0 0 0-4M6 19.5a2 2 0 0 1 0-4h12a2 2 0 0 1 0 4"/><path stroke="#fff" d="M8 8.5v7M16 8.5v7"/><path fill="currentColor" stroke="none" d="M12 9.4l2 2.6-2 2.6-2-2.6z"/><path stroke="currentColor" d="M12 6.8V5M16.8 8.6l1.4-1.4M7.2 8.6L5.8 7.2"/>',
   skDestruction: '<rect stroke="#fff" x="6.5" y="6.5" width="11" height="15" rx="1.5" transform="rotate(-6 12 14)"/><path stroke="currentColor" d="M11 7l2 3.5-2.8 2 2.6 3.2-1.8 3.8"/><path fill="currentColor" stroke="none" d="M19.5 1.8l.8 2.2 2.3-.3-1.6 1.7 1.6 1.7-2.3-.3-.8 2.2-.8-2.2-2.3.3L18 5.4 16.4 3.7l2.3.3z"/>',
 };
 function icon(name, size) {
   const s = size || 24;
   // スキルアイコンは白＋カテゴリ色の2色構成なので線を細くする
-  const w = name && name.startsWith('sk') ? '1.5' : '2.6';
+  const w = name && (name.startsWith('sk') || name.startsWith('art')) ? '1.5' : '2.6';
   return `<svg class="ic" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[name] || ICON_PATHS.sparkles}</svg>`;
 }
 const CARD_ICON = {
@@ -241,6 +268,27 @@ const SKILL_CATALOG = [
   { id: 's30', name: '破壊の限り', cat: 'attack', rarity: 4, desc: '敵全員の手札2枚を失わせ、敵全員に15ダメージ（着弾4.5秒）' },
 ];
 const SKILL_CAT_LABEL = { buff: 'バフ', debuff: 'デバフ', attack: '攻撃' };
+// アーティファクト（パッシブ10・アクティブ7。装備は合わせて1個だけ。ガチャでスキルと混ざって出る）
+const ARTIFACT_CATALOG = [
+  { id: 'art01', name: '経験の宝珠', kind: 'passive', rarity: 2, icon: 'artOrb', desc: '試合後の獲得EXPが1.5倍' },
+  { id: 'art02', name: '大賢者の書', kind: 'passive', rarity: 3, icon: 'artBook', desc: '試合後の獲得EXPが2倍' },
+  { id: 'art03', name: '黄金の羽根', kind: 'passive', rarity: 2, icon: 'artFeather', desc: '試合後の獲得ルーン+10' },
+  { id: 'art04', name: '武器庫の鍵', kind: 'passive', rarity: 1, icon: 'artKey', desc: '武器カードの出現率が20%上がる' },
+  { id: 'art05', name: '城壁の礎', kind: 'passive', rarity: 1, icon: 'artWall', desc: '防具カードの出現率が20%上がる' },
+  { id: 'art06', name: '薬師の鞄', kind: 'passive', rarity: 1, icon: 'artBag', desc: '回復カードの出現率が20%上がる' },
+  { id: 'art07', name: '奇跡の雫', kind: 'passive', rarity: 2, icon: 'artDrop', desc: '奇跡カードの出現率が15%上がる' },
+  { id: 'art08', name: '幸運のコイン', kind: 'passive', rarity: 3, icon: 'artCoin', desc: '隠しカードの出現率が25%上がる' },
+  { id: 'art09', name: '魔術士の文字', kind: 'passive', rarity: 3, icon: 'artRuneLetter', desc: 'スキルカードの出現率が15%上がる' },
+  { id: 'art10', name: '引き直しの札', kind: 'passive', rarity: 1, icon: 'artTag', desc: '捨てて引き直すとき、同じカテゴリが出やすくなる' },
+  { id: 'art11', name: '時の砂時計', kind: 'active', rarity: 2, cooldownSec: 60, icon: 'artHourglass', desc: '手札をすべて引き直す（クールダウン60秒）' },
+  { id: 'art12', name: '運命のダイス', kind: 'active', rarity: 1, cooldownSec: 20, icon: 'artDice', desc: '手札1枚をランダムなカードに変える（クールダウン20秒）' },
+  { id: 'art13', name: '望遠鏡', kind: 'active', rarity: 2, cooldownSec: 90, icon: 'artTelescope', desc: '敵1人の手札を20秒間見る（クールダウン90秒）' },
+  { id: 'art14', name: '命の糧', kind: 'active', rarity: 3, cooldownSec: 120, icon: 'artFood', desc: '手札のランダムな1枚を消費し、体力を全回復（クールダウン120秒）' },
+  { id: 'art15', name: '記録者の羽根ペン', kind: 'active', rarity: 1, cooldownSec: 60, icon: 'artQuill', desc: '今後3回に渡って引くカードを予測できる（クールダウン60秒）' },
+  { id: 'art16', name: 'ギャンブラー', kind: 'active', rarity: 2, cooldownSec: 90, icon: 'artRoulette', desc: '全プレイヤーの体力をランダムに入れ替える（クールダウン90秒）' },
+  { id: 'art17', name: '解放の呪文', kind: 'active', rarity: 2, cooldownSec: 90, icon: 'artScroll', desc: 'カード0〜3枚を消費して編成スキルを1枚召喚（クールダウン90秒）' },
+];
+const ARTIFACT_KIND_LABEL = { passive: 'パッシブ', active: 'アクティブ' };
 const GACHA_COST = 50;
 const GACHA_RATES = [[1, 55], [2, 30], [3, 12], [4, 3]]; // レアリティ排出率（%）
 // コード入力（公式YouTube動画のコメント欄で配布。1コードにつき40ルーン、端末ごとに1回まで）
@@ -285,6 +333,11 @@ ownedSkills = ownedSkills.filter(id => SKILL_CATALOG.some(sk => sk.id === id));
 let equippedSkills = lsGet('ra-skills-equipped', []);
 if (!Array.isArray(equippedSkills)) equippedSkills = [];
 equippedSkills = equippedSkills.filter(id => ownedSkills.includes(id)).slice(0, 3);
+let ownedArtifacts = lsGet('ra-artifacts-owned', []);
+if (!Array.isArray(ownedArtifacts)) ownedArtifacts = [];
+ownedArtifacts = ownedArtifacts.filter(id => ARTIFACT_CATALOG.some(a => a.id === id));
+let equippedArtifact = lsGet('ra-artifact-equipped', null);
+if (!ownedArtifacts.includes(equippedArtifact)) equippedArtifact = null;
 function runeMark(size) { return icon('rune', size || 16); }
 function stars(rarity) { return '★'.repeat(rarity); }
 function skillRowHtml(sk, opts) {
@@ -302,11 +355,95 @@ function skillRowHtml(sk, opts) {
     </span>${btn}
   </div>`;
 }
+function artifactRowHtml(art) {
+  const equipped = equippedArtifact === art.id;
+  return `<div class="skill-row artifact-row${equipped ? ' equipped' : ''}">
+    <span class="cat-icon">${icon(art.icon, 24)}</span>
+    <span class="skill-main">
+      <span class="cat-name"><span class="skill-stars">${stars(art.rarity)}</span> ${esc(art.name)}</span>
+      <span class="skill-cat artifact-kind">${ARTIFACT_KIND_LABEL[art.kind]}</span><br>
+      <span class="cat-desc">${esc(art.desc)}</span>
+    </span>
+    <button class="mini-btn skill-equip-btn${equipped ? ' equipped' : ''}" data-equip-artifact="${art.id}" type="button">${equipped ? '装備中' : '装備する'}</button>
+  </div>`;
+}
 function renderNews() {
   $('news-list').innerHTML = NEWS.map(n => `<div class="news-item">
     <div class="news-head"><span class="news-date">${esc(n.date)}</span><span class="news-version">${esc(n.version)}</span><span class="news-title">${esc(n.title)}</span></div>
     <ul class="news-body">${n.items.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
   </div>`).join('');
+}
+// ルーン歴史書（誕生から現在までのアップデート・出来事を年代順に記録した読み物）
+const HISTORY = [
+  {
+    chapter: '第一章　アリーナの誕生',
+    entries: [
+      { date: '2026-12-30', title: 'リアルタイム対戦カードゲーム、誕生',
+        body: '「オンライン対戦できるゲームを作って」「ゴッフィーみたいなやつ。でも被ったら嫌だからリアルタイムで戦う形にして」。この一言からルーンアリーナは生まれた。ターン制ではなく、全員の行動ゲージが同時に溜まっていくリアルタイム制。攻撃は着弾まで数秒のカウントダウンがあり、その間に防具を重ねて切って守る——この駆け引きが核になった。' },
+      { date: '2026-12-30', title: '削ぎ落としの美学',
+        body: '最初はMPやお金、属性といった要素もあったが、「意味の薄いものは削る」方針で次々に撤廃。残ったのはHP・手札10スロット・行動ゲージだけ。ログも戦況ボードも大きなダメージ表示も消え、ステータスが常に見えるシンプルな画面になった。ジャストガードも「考える余裕がない」と撤廃され、防具はいつでも重ねて切れる今の形に落ち着いた。' },
+      { date: '2026-12-30', title: 'カード25種と、隠された1枚',
+        body: '武器・防具・回復・奇跡の25種がそろい、個人戦・赤vs青チーム戦・ランダムマッチ・チャットも実装。手札の位置は固定され、使ったスロットだけがその場で補充される。そしてカード一覧には載っていない、出現率0.05%の隠しカードもこの頃に仕込まれた。その正体は、引いた者だけが知る。' },
+    ],
+  },
+  {
+    chapter: '第二章　公開とチュートリアル',
+    entries: [
+      { date: '2026-12-31', title: 'itch.ioに公開',
+        body: 'ルーンアリーナはitch.ioに投稿され、ブラウザから無料・登録不要で遊べるようになった。itch.io版と直接URL版は同じサーバーにつながっており、どちらから入っても同じ相手とマッチングする。サーバーが眠らないよう、定期的に起こし続ける仕組みもこの日から動き始めた。' },
+      { date: '2026-12-31', title: '実践チュートリアル',
+        body: '説明を読むのではなく、練習相手と実際に戦いながら覚えるチュートリアルが追加された。行動ゲージを待つ、武器で攻撃する、防具で守る、回復する、捨てて引き直す——6ステップを操作しながら進む形で、初心者でも数分で基本を掴めるようになった。' },
+    ],
+  },
+  {
+    chapter: '第三章　ルーンとスキル',
+    entries: [
+      { date: '2027-01-01', title: 'デザイン統一「RUNE ARENA」',
+        body: '濃紺の地に金の細線、赤と青の菱形。派手すぎないフラットなロゴ風デザインに、ゲーム内・アイコン・バナーまで統一された。タイトル表記もカタカナからアルファベットの「RUNE ARENA」へ。ルーンのマークもロゴから正確にトレースし直された。' },
+      { date: '2027-01-01', title: '共有ボタンと公式チャンネル',
+        body: '友だち招待・ルーム招待・結果共有のボタンが付き、YouTube公式チャンネルとX公式アカウントも開設。チュートリアル動画、カードTOP3発表、「残り体力10で逆転勝利するには？」などの動画が投稿され、アリーナの外にも世界が広がり始めた。' },
+      { date: '2027-01-01', title: '通貨「ルーン」とガチャ、スキル15種',
+        body: 'ゲーム内通貨ルーンが導入され、対戦で貯めてガチャを引けるようになった。ガチャからはスキルが手に入り、3つまで編成して対戦へ。スキルは手札に低確率でドロップする切り札で、バフ・デバフ・攻撃の15種が登場した。守護、狂乱、絶望、追い討ち——通常カードとは違う一手が戦況を変えるようになった。' },
+      { date: '2027-01-01', title: 'EXPとレベル',
+        body: '対戦でEXPが貯まり、レベルが上がる仕組みも追加。レベルアップごとにルーンがもらえるため、遊ぶほど次のガチャに近づく循環が生まれた。' },
+    ],
+  },
+  {
+    chapter: '第四章　進化し続けるアリーナ',
+    entries: [
+      { date: '2027-01-02', title: '新スキル15種と★4の登場（v1.26.1）',
+        body: 'スキルが15種追加されて全30種に。最高レアリティ★4の破竹・重篤・破壊の限りが登場し、ガチャ確率も★1 55%／★2 30%／★3 12%／★4 3%に調整された。スキルアイコンも通常カードと被らない白＋1色の細線デザインに刷新され、何度も描き直して「名前から意味が分かる絵」に磨かれた。' },
+      { date: '2027-01-02', title: 'バランス調整とバージョン表記（v1.26.2）',
+        body: '奇跡「進化」の出現率が0.5%に引き下げられ、ホームにバージョン表記が付いた。採番ルールも決まった——既存アイテムの修正は3つ目の数字、新機能は2つ目、システム自体の変更は1つ目を上げる。' },
+      { date: '2027-01-02', title: 'お知らせ機能（v1.27.0）',
+        body: 'アップデート内容をゲーム内で確認できる「お知らせ」が追加された。以後の変更はすべてここに記録されるようになり、この歴史書の原典にもなった。' },
+      { date: '2027-01-02', title: 'コード入力（v1.28.0）',
+        body: 'コードを入力すると40ルーンもらえる機能が追加。コードは公式YouTube動画のコメント欄で配布され、動画ごとに1つ、全部で3つ。広告視聴の代わりに、動画を見た人が得をする仕組みになった。' },
+      { date: '2027-01-02', title: '表示の整理と結果共有の改善（v1.28.1〜v1.28.2）',
+        body: 'ガチャ画面のスキル全一覧が消え、編成では所持スキルだけが表示されるようになった。結果共有ではURLだけが送られてしまう問題が直り、順位入りの文面が共有されるように。レベルアップに必要なEXPも「100＋5×レベル」に緩和された。' },
+      { date: '2027-01-02', title: '結果画像の共有（v1.29.0）',
+        body: '対戦結果をロゴ入りの画像にして共有・保存できるようになった。勝敗と順位が入った1200×630の画像で、そのままSNSに貼れる。' },
+      { date: '2027-01-02', title: '退化の出現率調整（v1.29.1）',
+        body: '奇跡「退化」の出現率が3.25%から2.25%に少しだけ下げられた。小さな数字の積み重ねが、アリーナのバランスを作っている。' },
+    ],
+  },
+  {
+    chapter: '第五章　アーティファクトと歴史書',
+    entries: [
+      { date: '2027-01-02', title: 'アーティファクト17種（v1.30.0）',
+        body: 'スキルやカードとは異なる新アイテム「アーティファクト」が登場。装備はパッシブ／アクティブ合わせて1個だけ。パッシブは常時発動で、EXP倍増やカード出現率の調整などメタ的な効果を持つ。アクティブは試合中にボタンで使い、個別クールダウンで手札の引き直しや敵の手札透視などができる。入手はガチャで、スキルと混ざって排出される。' },
+      { date: '2027-01-02', title: 'ルーン歴史書（v1.30.0）',
+        body: 'そしてこの歴史書が書かれた。2026年12月30日の誕生から、わずか数日でここまで来たアリーナの記録である。歴史はまだ始まったばかりで、次の章はこれからプレイヤーと共に書かれていく。' },
+    ],
+  },
+];
+function renderHistory() {
+  $('history-list').innerHTML = HISTORY.map(ch => `
+    <div class="history-chapter">${esc(ch.chapter)}</div>
+    ${ch.entries.map(e => `<div class="news-item history-item">
+      <div class="news-head"><span class="news-date">${esc(e.date)}</span><span class="news-title">${esc(e.title)}</span></div>
+      <p class="history-body">${esc(e.body)}</p>
+    </div>`).join('')}`).join('');
 }
 function renderRuneUi() {
   const need = expToNextLevel(myLevel);
@@ -320,7 +457,7 @@ function renderRuneUi() {
   $('btn-gacha-draw').textContent = `ガチャを引く（${GACHA_COST}ルーン）`;
   $('gacha-rates').textContent = '排出率：' + GACHA_RATES.map(([r, rate]) => `${stars(r)} ${rate}%`).join('／') +
     '。ダブったら25ルーンに変換。';
-  $('gacha-owned').textContent = `所持スキル ${ownedSkills.length} / ${SKILL_CATALOG.length}`;
+  $('gacha-owned').textContent = `所持スキル ${ownedSkills.length} / ${SKILL_CATALOG.length}・所持アーティファクト ${ownedArtifacts.length} / ${ARTIFACT_CATALOG.length}`;
   $('skill-slots').innerHTML = [0, 1, 2].map(i => {
     const sk = SKILL_CATALOG.find(x => x.id === equippedSkills[i]);
     return `<span class="skill-slot${sk ? ' filled' : ''}">${sk ? `${stars(sk.rarity)} ${esc(sk.name)}` : '空き'}</span>`;
@@ -329,6 +466,20 @@ function renderRuneUi() {
   $('skill-list').innerHTML = ownedCatalog.length
     ? ownedCatalog.map(sk => skillRowHtml(sk, { equip: true })).join('')
     : '<p class="rune-panel-note">まだスキルを持っていません。ガチャで入手できます。</p>';
+  const eqArt = ARTIFACT_CATALOG.find(a => a.id === equippedArtifact);
+  $('artifact-slot').innerHTML = `<span class="skill-slot${eqArt ? ' filled' : ''}">${eqArt ? `${stars(eqArt.rarity)} ${esc(eqArt.name)}（${ARTIFACT_KIND_LABEL[eqArt.kind]}）` : '未装備'}</span>`;
+  const ownedArtCatalog = ARTIFACT_CATALOG.filter(a => ownedArtifacts.includes(a.id));
+  $('artifact-list').innerHTML = ownedArtCatalog.length
+    ? ownedArtCatalog.map(artifactRowHtml).join('')
+    : '<p class="rune-panel-note">まだアーティファクトを持っていません。ガチャで入手できます。</p>';
+  document.querySelectorAll('[data-equip-artifact]').forEach(b => {
+    b.onclick = () => {
+      const id = b.dataset.equipArtifact;
+      equippedArtifact = equippedArtifact === id ? null : id; // 装備は1個だけ（付け替え／外す）
+      lsSet('ra-artifact-equipped', equippedArtifact);
+      renderRuneUi();
+    };
+  });
   document.querySelectorAll('[data-equip]').forEach(b => {
     b.onclick = () => {
       const id = b.dataset.equip;
@@ -365,10 +516,22 @@ function drawGacha() {
   const roll = Math.random() * 100;
   let rarity = 4, acc = 0;
   for (const [r, rate] of GACHA_RATES) { acc += rate; if (roll < acc) { rarity = r; break; } }
-  const pool = SKILL_CATALOG.filter(sk => sk.rarity === rarity);
+  // 排出プールはスキル＋アーティファクト（★4はスキルのみ）
+  const pool = [
+    ...SKILL_CATALOG.filter(sk => sk.rarity === rarity).map(sk => ({ ...sk, isArtifact: false })),
+    ...ARTIFACT_CATALOG.filter(a => a.rarity === rarity).map(a => ({ ...a, isArtifact: true })),
+  ];
   const sk = pool[Math.floor(Math.random() * pool.length)];
   let result;
-  if (ownedSkills.includes(sk.id)) {
+  if (sk.isArtifact) {
+    if (ownedArtifacts.includes(sk.id)) {
+      myRunes += 25;
+      result = `${stars(sk.rarity)}「${sk.name}」は所持済みのため25ルーンに変換しました`;
+    } else {
+      ownedArtifacts.push(sk.id);
+      result = `${stars(sk.rarity)}アーティファクト「${sk.name}」を入手！（${ARTIFACT_KIND_LABEL[sk.kind]}）`;
+    }
+  } else if (ownedSkills.includes(sk.id)) {
     myRunes += 25;
     result = `${stars(sk.rarity)}「${sk.name}」は所持済みのため25ルーンに変換しました`;
   } else {
@@ -377,6 +540,7 @@ function drawGacha() {
   }
   lsSet('ra-runes', myRunes);
   lsSet('ra-skills-owned', ownedSkills);
+  lsSet('ra-artifacts-owned', ownedArtifacts);
   $('gacha-result').textContent = result;
   renderRuneUi();
 }
@@ -435,6 +599,7 @@ function syncDisplayClock(serverTime, timing) {
 }
 let selectedCardUid = null;
 let lockedTargetId = null;
+let artifactAim = false; // 望遠鏡の対象選択中
 let battleError = '';
 let battleErrorTimer = null;
 let lastEventSeq = 0;
@@ -612,7 +777,7 @@ function applySnapshot(s, timing) {
   if (s.serverTime) lastSnapServerTime = Math.max(lastSnapServerTime, s.serverTime);
   snap = s;
   const myPlayer = s.players.find(p => p.id === s.myId);
-  if (myPlayer && !myPlayer.alive) { selectedCardUid = null; lockedTargetId = null; }
+  if (myPlayer && !myPlayer.alive) { selectedCardUid = null; lockedTargetId = null; artifactAim = false; }
   if (lockedTargetId) {
     const lockedPlayer = s.players.find(p => p.id === lockedTargetId);
     if (!lockedPlayer || !lockedPlayer.alive) lockedTargetId = null;
@@ -674,6 +839,11 @@ function grantBattleReward(s) {
     amount = result === 'win' ? 30 : result === 'draw' ? 15 : 10;
     expAmount = result === 'win' ? 60 : result === 'draw' ? 50 : 30;
     if (s.kind === 'cpu') { amount = Math.floor(amount / 2); expAmount = Math.floor(expAmount / 2); } // CPU戦は半分
+    // アーティファクトのメタ効果（経験の宝珠・大賢者の書・黄金の羽根）
+    const artId = s.myArtifact && s.myArtifact.id;
+    if (artId === 'art01') expAmount = Math.floor(expAmount * 1.5);
+    else if (artId === 'art02') expAmount = expAmount * 2;
+    else if (artId === 'art03') amount += 10;
   }
   lastExpAmount = expAmount;
   lastLevelUps = 0;
@@ -891,7 +1061,7 @@ async function createGame(body) {
   $('home-error').textContent = '作成中…（サーバー起動に1分ほどかかる場合があります）';
   try {
     // Render無料枠の起床（約1分）を待てるよう、作成・参加だけ長めに待つ
-    const data = await api('/api/create', { name: myName(), icon: myIcon, photo: myPhoto, skills: equippedSkills, ...body }, 90000);
+    const data = await api('/api/create', { name: myName(), icon: myIcon, photo: myPhoto, skills: equippedSkills, artifact: equippedArtifact, ...body }, 90000);
     session = { code: data.code, playerId: data.playerId, token: data.token };
     saveSession();
     lastEventSeq = 0;
@@ -996,7 +1166,7 @@ $('btn-match').onclick = async () => {
   $('match-status').textContent = 'マッチング中…（サーバー起動に1分ほどかかる場合があります）';
   try {
     const data = await api('/api/match/join',
-      { mode: homeMode, name: myName(), icon: myIcon, photo: myPhoto, skills: equippedSkills, clientId, attemptId: matchAttemptId }, 90000);
+      { mode: homeMode, name: myName(), icon: myIcon, photo: myPhoto, skills: equippedSkills, artifact: equippedArtifact, clientId, attemptId: matchAttemptId }, 90000);
     if (data.status === 'matched') { finishMatch(data); return; }
     matchEntry = { queueId: data.queueId, token: data.token };
     showMatchWaiting(data);
@@ -1112,7 +1282,7 @@ $('btn-join-room').onclick = async () => {
   stopPolling();
   $('home-error').textContent = '参加中…（サーバー起動に1分ほどかかる場合があります）';
   try {
-    const data = await api('/api/join', { code, name: myName(), icon: myIcon, photo: myPhoto, skills: equippedSkills }, 90000);
+    const data = await api('/api/join', { code, name: myName(), icon: myIcon, photo: myPhoto, skills: equippedSkills, artifact: equippedArtifact }, 90000);
     session = { code: data.code, playerId: data.playerId, token: data.token };
     saveSession();
     lastEventSeq = 0;
@@ -1131,11 +1301,14 @@ renderIconPicker();
 renderCardList();
 $('btn-gacha').innerHTML = icon('rune', 18) + 'ガチャ';
 $('btn-skills').innerHTML = icon('layers', 18) + 'スキル編成';
+$('btn-artifacts').innerHTML = icon('gem', 18) + 'アーティファクト';
 $('btn-news').innerHTML = icon('bell', 18) + 'お知らせ';
 $('btn-code').innerHTML = icon('rune', 18) + 'コード入力';
 $('btn-gacha').onclick = () => {
   $('gacha-panel').classList.toggle('hidden');
   $('skill-panel').classList.add('hidden');
+  $('artifact-panel').classList.add('hidden');
+  $('history-panel').classList.add('hidden');
   $('news-panel').classList.add('hidden');
   $('code-panel').classList.add('hidden');
   renderRuneUi();
@@ -1143,6 +1316,8 @@ $('btn-gacha').onclick = () => {
 $('btn-skills').onclick = () => {
   $('skill-panel').classList.toggle('hidden');
   $('gacha-panel').classList.add('hidden');
+  $('artifact-panel').classList.add('hidden');
+  $('history-panel').classList.add('hidden');
   $('news-panel').classList.add('hidden');
   $('code-panel').classList.add('hidden');
   renderRuneUi();
@@ -1151,6 +1326,8 @@ $('btn-news').onclick = () => {
   $('news-panel').classList.toggle('hidden');
   $('gacha-panel').classList.add('hidden');
   $('skill-panel').classList.add('hidden');
+  $('artifact-panel').classList.add('hidden');
+  $('history-panel').classList.add('hidden');
   $('code-panel').classList.add('hidden');
   renderNews();
 };
@@ -1158,7 +1335,28 @@ $('btn-code').onclick = () => {
   $('code-panel').classList.toggle('hidden');
   $('gacha-panel').classList.add('hidden');
   $('skill-panel').classList.add('hidden');
+  $('artifact-panel').classList.add('hidden');
+  $('history-panel').classList.add('hidden');
   $('news-panel').classList.add('hidden');
+};
+$('btn-history').innerHTML = icon('artBook', 18) + 'ルーン歴史書';
+$('btn-history').onclick = () => {
+  $('history-panel').classList.toggle('hidden');
+  $('gacha-panel').classList.add('hidden');
+  $('skill-panel').classList.add('hidden');
+  $('artifact-panel').classList.add('hidden');
+  $('news-panel').classList.add('hidden');
+  $('code-panel').classList.add('hidden');
+  renderHistory();
+};
+$('btn-artifacts').onclick = () => {
+  $('artifact-panel').classList.toggle('hidden');
+  $('history-panel').classList.add('hidden');
+  $('gacha-panel').classList.add('hidden');
+  $('skill-panel').classList.add('hidden');
+  $('news-panel').classList.add('hidden');
+  $('code-panel').classList.add('hidden');
+  renderRuneUi();
 };
 $('btn-code-redeem').onclick = redeemCode;
 $('code-redeem-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') redeemCode(); });
@@ -1198,7 +1396,10 @@ function renderSignature() {
       a.impactAt, a.fast, a.reduction, a.expected, a.nullified, a.defenseCount,
       a.undefendable, a.ironWall, a.powerLabel,
     ]),
-    selectedCardUid, lockedTargetId, battleError,
+    selectedCardUid, lockedTargetId, battleError, artifactAim,
+    myArtifact: snap.myArtifact ? [snap.myArtifact.id, snap.myArtifact.readyAt,
+      snap.myArtifact.spy ? [snap.myArtifact.spy.targetId, snap.myArtifact.spy.until, snap.myArtifact.spy.hand] : null,
+      snap.myArtifact.predictions] : null,
     labels: [...floatLabels.entries()].map(([pid, arr]) => [pid, arr.map(l => l.kind + ':' + l.text)]),
     flashing: [...flashUntil.keys()],
   });
@@ -1275,7 +1476,7 @@ function renderLobby() {
 
 async function leaveGame() {
   if (session) { try { await doAction('leave'); } catch { /* ignore */ } }
-  session = null; snap = null; selectedCardUid = null; lockedTargetId = null; battleError = ''; clearTimeout(battleErrorTimer); resetSnapshotTracking();
+  session = null; snap = null; selectedCardUid = null; lockedTargetId = null; artifactAim = false; battleError = ''; clearTimeout(battleErrorTimer); resetSnapshotTracking();
   saveSession(); stopPolling(); showScreen('home'); updateTutorialBanner(); chatSessionCode = null; chatMessages = []; lastChatSeq = 0; chatUnread = 0; chatOpen = false; updateChatUi();
 }
 
@@ -1325,8 +1526,9 @@ function incomingBand(a, now, isMe, compact, rest, narrow) {
 }
 function playerPanel(p, compact, narrow) {
   const card = selectedCard();
-  const targetable = card && validTarget(card, p);
-  const dim = card && ['enemy', 'ally'].includes(card.target) && !targetable && p.alive;
+  const spyTargetable = artifactAim && p.alive && isEnemy(p);
+  const targetable = spyTargetable || (card && validTarget(card, p));
+  const dim = !spyTargetable && card && ['enemy', 'ally'].includes(card.target) && !targetable && p.alive;
   const locked = lockedTargetId === p.id && !targetable;
   const now = displayNowMs();
   const incoming = snap.pending.filter(a => a.targetId === p.id);
@@ -1362,7 +1564,8 @@ function playerPanel(p, compact, narrow) {
   const estGauge = estimatedGauge(p);
   const gaugeText = !p.alive ? '—' : p.frozen ? '凍結中' : estGauge >= 1 ? '行動可' : `あと${gaugeRemainSec(p, estGauge)}秒`;
   let badge = '';
-  if (targetable) badge = `<span class="tap-hint">${card.target === 'enemy' ? 'タップで攻撃' : 'タップで使う'}</span>`;
+  if (spyTargetable) badge = '<span class="tap-hint">タップで見る</span>';
+  else if (targetable) badge = `<span class="tap-hint">${card.target === 'enemy' ? 'タップで攻撃' : 'タップで使う'}</span>`;
   else if (locked) badge = '<span class="lock-badge">狙い中</span>';
   else if (dim) {
     const reason = p.id === snap.myId ? '自分'
@@ -1552,10 +1755,73 @@ function renderBattle() {
   }).join('');
   handEl.innerHTML = handHtml;
 
+  renderArtifactBar();
   renderFinish();
   kickTimeLoop();
 }
 
+// アーティファクトバー（手札のすぐ下の細い帯。パッシブは表示のみ、アクティブはボタン＋クールダウン）
+function artifactCooldownSec() {
+  const a = snap && snap.myArtifact;
+  if (!a || !a.readyAt) return 0;
+  return Math.max(0, Math.ceil((a.readyAt - displayNowMs()) / 1000));
+}
+function renderArtifactBar() {
+  const bar = $('artifact-bar');
+  const a = snap.myArtifact;
+  const battleEl = $('screen-battle');
+  if (!a || snap.kind === 'tutorial') {
+    bar.className = 'hidden'; bar.innerHTML = '';
+    battleEl.classList.remove('has-artifact');
+    return;
+  }
+  battleEl.classList.add('has-artifact');
+  const cat = ARTIFACT_CATALOG.find(x => x.id === a.id);
+  const m = me();
+  const cd = artifactCooldownSec();
+  let actionHtml;
+  if (a.kind === 'passive') {
+    actionHtml = '<span class="artifact-state">常時発動中</span>';
+  } else if (!m || !m.alive) {
+    actionHtml = '<span class="artifact-state">脱落中</span>';
+  } else if (artifactAim) {
+    actionHtml = '<button class="mini-btn artifact-use aiming" id="btn-artifact-use" type="button">敵をタップ（やめる）</button>';
+  } else if (cd > 0) {
+    actionHtml = `<button class="mini-btn artifact-use" id="btn-artifact-use" type="button" disabled data-artifact-cd>あと${cd}秒</button>`;
+  } else {
+    actionHtml = '<button class="mini-btn artifact-use ready" id="btn-artifact-use" type="button">使う</button>';
+  }
+  let extra = '';
+  if (a.spy) {
+    const sec = Math.max(0, Math.ceil((a.spy.until - displayNowMs()) / 1000));
+    extra = `<span class="artifact-extra" data-spy-info>👁 ${esc(a.spy.targetName)}の手札（あと${sec}秒）: ${a.spy.hand.map(n => esc(n || '—')).join('・')}</span>`;
+  } else if (a.predictions && a.predictions.length) {
+    extra = `<span class="artifact-extra">次に引くカード: ${a.predictions.map(n => esc(n)).join(' → ')}</span>`;
+  }
+  bar.className = 'artifact-bar';
+  bar.innerHTML = `<span class="artifact-icon">${icon(cat ? cat.icon : 'gem', 20)}</span>
+    <span class="artifact-main"><span class="artifact-name">${stars(a.rarity)} ${esc(a.name)}</span>
+    <span class="artifact-kind-label">${ARTIFACT_KIND_LABEL[a.kind]}</span>${extra}</span>${actionHtml}`;
+  const btn = $('btn-artifact-use');
+  if (btn) btn.onclick = onArtifactUse;
+}
+async function onArtifactUse() {
+  const a = snap && snap.myArtifact;
+  if (!a || a.kind !== 'active') return;
+  if (a.id === 'art13') { // 望遠鏡は対象選択（狙い中の敵がいればそのまま）
+    const locked = lockedTargetId ? snap.players.find(p => p.id === lockedTargetId) : null;
+    if (!artifactAim && locked && locked.alive && isEnemy(locked)) {
+      const e = await doAction('artifact', { targetId: locked.id });
+      if (e) showBattleError(e);
+      return;
+    }
+    artifactAim = !artifactAim;
+    render();
+    return;
+  }
+  const e = await doAction('artifact', {});
+  if (e) showBattleError(e);
+}
 function targetRangeText(c) {
   return { enemy: '敵1人', ally: '自分か味方1人', self: '自分', allEnemies: '敵全員', allAllies: '味方全員', auto: 'HP最高の敵' }[c.target] || '';
 }
@@ -1753,10 +2019,11 @@ for (const containerId of ['hand', 'allies', 'enemies']) {
 }
 // 空き場所タップで選択と狙いを解除
 $('screen-battle').addEventListener('pointerdown', (e) => {
-  if (e.target.closest('[data-card],[data-player],button,#selection-status')) return;
-  if (selectedCardUid != null || lockedTargetId != null) {
+  if (e.target.closest('[data-card],[data-player],button,#selection-status,#artifact-bar')) return;
+  if (selectedCardUid != null || lockedTargetId != null || artifactAim) {
     selectedCardUid = null;
     lockedTargetId = null;
+    artifactAim = false;
     render();
   }
 });
@@ -1844,6 +2111,16 @@ async function onCardTap(uid) {
 async function onPlayerTap(playerId) {
   const m = me();
   if (snap.status !== 'playing' || !m || !m.alive) return;
+  if (artifactAim) {
+    const t = snap.players.find(p => p.id === playerId);
+    if (t && t.alive && isEnemy(t)) {
+      artifactAim = false;
+      const e = await doAction('artifact', { targetId: playerId });
+      if (e) showBattleError(e);
+      render();
+    }
+    return;
+  }
   const card = selectedCard();
   const target = snap.players.find(p => p.id === playerId);
   if (!target || !target.alive) {
@@ -1929,6 +2206,18 @@ function updateTimeElements() {
       setTextIfChanged(document.querySelector('[data-selection-gauge]'),
         `行動まで${gaugeRemainSec(m, est)}秒`);
     }
+  }
+  const cdBtn = document.querySelector('[data-artifact-cd]');
+  if (cdBtn) {
+    const cd = artifactCooldownSec();
+    if (cd <= 0) render(true); // クールダウン明けで「使う」ボタンへ
+    else setTextIfChanged(cdBtn, `あと${cd}秒`);
+  }
+  const spyInfo = document.querySelector('[data-spy-info]');
+  if (spyInfo && snap.myArtifact && snap.myArtifact.spy) {
+    const sec = Math.max(0, Math.ceil((snap.myArtifact.spy.until - now) / 1000));
+    if (sec <= 0) render(true);
+    else if (!spyInfo.textContent.includes(`あと${sec}秒`)) render(true);
   }
   for (const el of document.querySelectorAll('[data-ambush-chip]')) {
     const target = snap.players.find(p => p.id === el.dataset.ambushChip);

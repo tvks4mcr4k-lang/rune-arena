@@ -125,14 +125,59 @@ function cleanSkills(skills) {
   return out;
 }
 
+// ---------------------------------------------------------------- アーティファクト
+// スキル・カードとは方向性が異なるメタ効果アイテム。アクティブ／パッシブ合わせて1個だけ装備。
+// パッシブは常時発動、アクティブは試合中にボタンで使い個別クールダウン（行動ゲージは消費しない）。
+// 入手はガチャ（クライアント側でスキルと混ざって排出）。CPU・チュートリアルには出ない。
+const ARTIFACTS = [
+  // パッシブ10種
+  { id: 'art01', name: '経験の宝珠',   kind: 'passive', rarity: 2, effect: 'exp15',       desc: '試合後の獲得EXPが1.5倍になる。' },
+  { id: 'art02', name: '大賢者の書',   kind: 'passive', rarity: 3, effect: 'exp2',        desc: '試合後の獲得EXPが2倍になる。' },
+  { id: 'art03', name: '黄金の羽根',   kind: 'passive', rarity: 2, effect: 'rune10',      desc: '試合後の獲得ルーンが+10される。' },
+  { id: 'art04', name: '武器庫の鍵',   kind: 'passive', rarity: 1, effect: 'weaponRate',  desc: '武器カードの出現率が20%上がる。' },
+  { id: 'art05', name: '城壁の礎',     kind: 'passive', rarity: 1, effect: 'armorRate',   desc: '防具カードの出現率が20%上がる。' },
+  { id: 'art06', name: '薬師の鞄',     kind: 'passive', rarity: 1, effect: 'healRate',    desc: '回復カードの出現率が20%上がる。' },
+  { id: 'art07', name: '奇跡の雫',     kind: 'passive', rarity: 2, effect: 'miracleRate', desc: '奇跡カードの出現率が15%上がる。' },
+  { id: 'art08', name: '幸運のコイン', kind: 'passive', rarity: 3, effect: 'godRate',     desc: '隠しカードの出現率が25%上がる。' },
+  { id: 'art09', name: '魔術士の文字', kind: 'passive', rarity: 3, effect: 'skillRate',   desc: 'スキルカードの出現率が15%上がる。' },
+  { id: 'art10', name: '引き直しの札', kind: 'passive', rarity: 1, effect: 'redrawSame',  desc: '捨てて引き直すとき、同じカテゴリのカードが出やすくなる。' },
+  // アクティブ7種
+  { id: 'art11', name: '時の砂時計',     kind: 'active', rarity: 2, cooldownMs: 60000,  effect: 'redrawAll',    desc: '手札をすべて引き直す。' },
+  { id: 'art12', name: '運命のダイス',   kind: 'active', rarity: 1, cooldownMs: 20000,  effect: 'randomOne',    desc: '手札1枚をランダムなカードに変える。' },
+  { id: 'art13', name: '望遠鏡',         kind: 'active', rarity: 2, cooldownMs: 90000,  effect: 'spy',          desc: '敵1人の手札を20秒間見る。' },
+  { id: 'art14', name: '命の糧',         kind: 'active', rarity: 3, cooldownMs: 120000, effect: 'sacrificeHeal', desc: '自分の手札のランダムな1枚を消費し、体力を全回復する。' },
+  { id: 'art15', name: '記録者の羽根ペン', kind: 'active', rarity: 1, cooldownMs: 60000, effect: 'predict',      desc: '今後3回に渡って引くカードを予測できる。' },
+  { id: 'art16', name: 'ギャンブラー',   kind: 'active', rarity: 2, cooldownMs: 90000,  effect: 'shuffleHp',    desc: '全プレイヤーの体力をランダムに入れ替える。' },
+  { id: 'art17', name: '解放の呪文',     kind: 'active', rarity: 2, cooldownMs: 90000,  effect: 'summonSkill',  desc: 'ランダムにカード0〜3枚を消費して、編成スキルからランダムなスキルカードを1枚召喚する。' },
+];
+const ARTIFACT_BY_ID = new Map(ARTIFACTS.map(a => [a.id, a]));
+function cleanArtifact(id) {
+  return typeof id === 'string' && ARTIFACT_BY_ID.has(id) ? id : null;
+}
+function artifactOf(p) {
+  return p && p.artifact ? ARTIFACT_BY_ID.get(p.artifact) || null : null;
+}
+// 出現率アップは相対倍率として重みに掛ける
+const ARTIFACT_RATE = { weaponRate: ['weapon', 1.2], armorRate: ['armor', 1.2], healRate: ['heal', 1.2], miracleRate: ['miracle', 1.15] };
+
 let uidSeq = 1;
-function drawCardDef() {
-  // 隠しカードは1枚ごとに0.05%の独立判定。外れた場合は従来25種のウェイト比のまま引く
-  // （25種の出現比は全体の99.95%に収まる形でほぼ維持される）
-  if (Math.random() < OMNISCIENT_CHANCE) return CARD_BY_ID.get('x01');
-  let r = Math.random() * TOTAL_WEIGHT;
+function drawCardDef(p, opts) {
+  const art = artifactOf(p);
+  // 隠しカードは1枚ごとに0.05%の独立判定（幸運のコインで25%アップ）。
+  // 外れた場合は従来25種のウェイト比のまま引く（アーティファクトでカテゴリ比が少し寄る）
+  const godChance = OMNISCIENT_CHANCE * (art && art.effect === 'godRate' ? 1.25 : 1);
+  if (Math.random() < godChance) return CARD_BY_ID.get('x01');
+  const rate = art && ARTIFACT_RATE[art.effect];
+  // 引き直しの札: 捨てたカードと同じカテゴリの重みを3倍にして出やすくする
+  const sameType = opts && opts.sameType;
+  const weightOf = (c) => c.weight *
+    (rate && c.type === rate[0] ? rate[1] : 1) *
+    (sameType && art && art.effect === 'redrawSame' && c.type === sameType ? 3 : 1);
+  let total = 0;
+  for (const c of CARDS) total += weightOf(c);
+  let r = Math.random() * total;
   let def = CARD_BY_ID.get('m07'); // ウェイト0のスキル・隠しカードには落ちない
-  for (const c of CARDS) { if (r < c.weight) { def = c; break; } r -= c.weight; }
+  for (const c of CARDS) { const w = weightOf(c); if (r < w) { def = c; break; } r -= w; }
   return def;
 }
 function makeCard(defId, threshold) {
@@ -140,22 +185,26 @@ function makeCard(defId, threshold) {
   if (threshold != null) card.threshold = threshold; // 追い討ちの閾値（持っている本人にだけ見える）
   return card;
 }
-function drawCard() {
-  return makeCard(drawCardDef().id);
+function drawCard(p, opts) {
+  return makeCard(drawCardDef(p, opts).id);
 }
 // カードを引くたび、編成スキルごとに低確率でスキルカードが通常カードの代わりに入る
-function drawForPlayer(p) {
+// （魔術士の文字でドロップ率15%アップ。記録者の羽根ペンの予測分はそのまま引く）
+function drawForPlayer(p, opts) {
+  if (p && p.predictQueue && p.predictQueue.length) return p.predictQueue.shift();
+  const art = artifactOf(p);
+  const skillRateMul = art && art.effect === 'skillRate' ? 1.15 : 1;
   if (p && p.skills && p.skills.length) {
     for (const id of p.skills) {
       const def = SKILL_BY_ID.get(id);
-      if (def && Math.random() < SKILL_DROP_RATE[def.rarity]) {
+      if (def && Math.random() < SKILL_DROP_RATE[def.rarity] * skillRateMul) {
         return def.effect === 'execute'
           ? makeCard(id, 1 + Math.floor(Math.random() * 22)) // 閾値1〜22
           : makeCard(id);
       }
     }
   }
-  return drawCard();
+  return drawCard(p, opts);
 }
 function drawHand(p) { return Array.from({ length: HAND_SIZE }, () => drawForPlayer(p)); }
 
@@ -205,7 +254,7 @@ function storePhoto(photo) {
   return id;
 }
 
-function makePlayer(name, isCpu, team, icon, photo, skills) {
+function makePlayer(name, isCpu, team, icon, photo, skills, artifact) {
   return {
     id: rid(), token: isCpu ? null : rtoken(), name, isCpu: !!isCpu,
     icon: isCpu ? null : cleanIcon(icon),
@@ -216,6 +265,8 @@ function makePlayer(name, isCpu, team, icon, photo, skills) {
     poisonUntil: 0, nextDotAt: 0, ambushUntil: 0, godUntil: 0,
     shield: 0,
     skills: isCpu ? [] : cleanSkills(skills), // CPUにはスキルなし（公平性）
+    artifact: isCpu ? null : cleanArtifact(artifact), // アーティファクトは1個だけ。CPUにはなし
+    artifactReadyAt: 0, spyTargetId: null, spyUntil: 0, predictQueue: [],
     attackBuff: 0, weaken: 0, ironWall: false, undying: false,
     frenzyUntil: 0, frenzyScaled: false, woundUntil: 0,
     regenUntil: 0, nextRegenAt: 0, reflectWall: false, phoenix: false,
@@ -318,6 +369,7 @@ function startBattle(game) {
   game.winnerText = null;
   game.startedAt = now;
   for (const p of game.players) {
+    p.artifactReadyAt = 0; p.spyTargetId = null; p.spyUntil = 0; p.predictQueue = [];
     p.hp = MAX_HP; p.maxHp = MAX_HP; p.alive = true; p.hand = drawHand(p);
     p.gaugeMs = Math.floor(Math.random() * 5760);
     p.gaugeUpdatedAt = now; p.frozenUntil = 0; p.gaugeIntervalMs = GAUGE_MS;
@@ -771,6 +823,104 @@ function playSkill(game, player, def, target, now, card) {
   }
 }
 
+// アクティブアーティファクト使用（行動ゲージは消費しない）。エラー文字列 or null
+function useArtifact(game, player, targetId, now) {
+  if (game.status !== 'playing') return 'バトル中ではありません';
+  if (!player.alive) return '脱落しています';
+  if (game.kind === 'tutorial') return 'チュートリアルでは使えません';
+  const art = artifactOf(player);
+  if (!art) return 'アーティファクトを装備していません';
+  if (art.kind !== 'active') return 'パッシブアーティファクトは常時発動です';
+  if (player.artifactReadyAt > now) {
+    return `クールダウン中です（あと${Math.ceil((player.artifactReadyAt - now) / 1000)}秒）`;
+  }
+  const filledSlots = () => player.hand.map((c, i) => (c ? i : -1)).filter(i => i >= 0);
+  // 発動できない条件はクールダウンを消費する前に弾く
+  let target = null;
+  if (art.effect === 'spy') {
+    target = targetId ? game.players.find(p => p.id === targetId) : null;
+    if (!target || !target.alive) return '対象を選んでください';
+    if (!isEnemy(game, player, target)) return '味方の手札は見られません';
+  }
+  if (art.effect === 'sacrificeHeal' && player.hp >= (player.maxHp || MAX_HP)) return 'すでに全快です';
+  if (art.effect === 'summonSkill' && !(player.skills && player.skills.length)) {
+    return '編成スキルがありません（スキル編成で3つまで編成できます）';
+  }
+  player.artifactReadyAt = now + art.cooldownMs;
+  switch (art.effect) {
+    case 'redrawAll': // 時の砂時計: 手札10枚すべて引き直し
+      player.hand = player.hand.map(() => drawForPlayer(player));
+      break;
+    case 'randomOne': { // 運命のダイス: ランダムな1枚を変換
+      const filled = filledSlots();
+      if (filled.length) player.hand[filled[Math.floor(Math.random() * filled.length)]] = drawForPlayer(player);
+      break;
+    }
+    case 'spy': // 望遠鏡: 敵1人の手札を20秒間見る
+      player.spyTargetId = target.id;
+      player.spyUntil = now + 20000;
+      break;
+    case 'sacrificeHeal': { // 命の糧: ランダムな1枚を消費して全回復（衰弱中も全回復）
+      const filled = filledSlots();
+      if (filled.length) {
+        player.hand[filled[Math.floor(Math.random() * filled.length)]] = null;
+        refillHand(player);
+      }
+      player.hp = player.maxHp || MAX_HP;
+      pushEvent(game, 'heal', player.id, 0, '命の糧！全回復');
+      break;
+    }
+    case 'predict': // 記録者の羽根ペン: 次に引く3枚を先に決めて予測表示する
+      for (let i = 0; i < 3; i++) {
+        const keep = player.predictQueue;
+        player.predictQueue = [];
+        keep.push(drawForPlayer(player));
+        player.predictQueue = keep;
+      }
+      break;
+    case 'shuffleHp': { // ギャンブラー: 生存者全員のHPをランダム入替（各人の最大HPで頭打ち）
+      const alive = game.players.filter(p => p.alive);
+      const hps = alive.map(p => p.hp);
+      for (let i = hps.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [hps[i], hps[j]] = [hps[j], hps[i]];
+      }
+      alive.forEach((p, i) => { p.hp = Math.min(p.maxHp || MAX_HP, Math.max(1, hps[i])); });
+      break;
+    }
+    case 'summonSkill': { // 解放の呪文: カード0〜3枚を消費して編成スキルから1枚召喚
+      const consume = Math.floor(Math.random() * 4); // 0〜3枚
+      const filled = filledSlots();
+      const removed = [];
+      for (let k = 0; k < Math.min(consume, filled.length); k++) {
+        const j = Math.floor(Math.random() * filled.length);
+        const slot = filled.splice(j, 1)[0];
+        player.hand[slot] = null;
+        removed.push(slot);
+      }
+      const skillId = player.skills[Math.floor(Math.random() * player.skills.length)];
+      const skillDef = SKILL_BY_ID.get(skillId);
+      const summoned = skillDef && skillDef.effect === 'execute'
+        ? makeCard(skillId, 1 + Math.floor(Math.random() * 22))
+        : makeCard(skillId);
+      if (removed.length) {
+        player.hand[removed[0]] = summoned;
+        refillHand(player); // 残りの空きは通常補充
+      } else {
+        // 消費0枚のときはランダムな1枚と入れ替わる（手札は10スロット固定）
+        const slots = filledSlots();
+        if (slots.length) player.hand[slots[Math.floor(Math.random() * slots.length)]] = summoned;
+        else player.hand[0] = summoned;
+      }
+      pushEvent(game, 'status', player.id, consume, `解放の呪文！${skillDef ? skillDef.name : ''}召喚`);
+      break;
+    }
+  }
+  pushEvent(game, 'status', player.id, 0, `${art.name}！`);
+  game.updatedAt = now;
+  return null;
+}
+
 // カード使用（ゲージ消費）。エラー文字列 or null
 function playCard(game, player, cardUid, targetId, now) {
   if (game.status !== 'playing') return 'バトル中ではありません';
@@ -1098,6 +1248,28 @@ function snapshot(game, me, opts) {
       }),
     events: game.events.slice(-30),
     // チャットは差分送信（chatAfter以降だけ。未指定なら直近30件）
+    // 自分のアーティファクト（他人の装備は見せない。望遠鏡・予測は本人だけ）
+    myArtifact: (() => {
+      if (!me || !me.artifact) return null;
+      const art = ARTIFACT_BY_ID.get(me.artifact);
+      if (!art) return null;
+      let spy = null;
+      if (me.spyTargetId && me.spyUntil > now) {
+        const t = game.players.find(p => p.id === me.spyTargetId);
+        if (t && t.alive) {
+          spy = {
+            targetId: t.id, targetName: t.name, until: me.spyUntil,
+            hand: t.hand.map(c => (c ? CARD_BY_ID.get(c.defId).name : null)),
+          };
+        }
+      }
+      return {
+        id: art.id, name: art.name, kind: art.kind, rarity: art.rarity,
+        cooldownMs: art.cooldownMs || 0, readyAt: me.artifactReadyAt || 0,
+        spy,
+        predictions: (me.predictQueue || []).map(c => CARD_BY_ID.get(c.defId).name),
+      };
+    })(),
     chatEnabled: game.kind === 'room' || game.kind === 'match',
     chatSeq: game.chatSeq,
     chat: (game.kind !== 'room' && game.kind !== 'match') ? [] : game.chat.filter(m =>
@@ -1135,7 +1307,7 @@ function handleCreate(body) {
   if (kind === 'cpu-solo') {
     const cpuCount = Math.max(1, Math.min(7, Number(body.cpuCount) || 3));
     const game = createGame('solo', 'cpu');
-    const me = makePlayer(name, false, null, icon, body.photo, body.skills);
+    const me = makePlayer(name, false, null, icon, body.photo, body.skills, body.artifact);
     game.players.push(me); game.hostId = me.id;
     for (let i = 0; i < cpuCount; i++) addCpu(game);
     startBattle(game);
@@ -1144,7 +1316,7 @@ function handleCreate(body) {
   if (kind === 'cpu-team') {
     const size = Math.max(2, Math.min(4, Number(body.teamSize) || 2));
     const game = createGame('team', 'cpu');
-    const me = makePlayer(name, false, 0, icon, body.photo, body.skills);
+    const me = makePlayer(name, false, 0, icon, body.photo, body.skills, body.artifact);
     game.players.push(me); game.hostId = me.id;
     for (let i = 1; i < size; i++) addCpu(game, 0);
     for (let i = 0; i < size; i++) addCpu(game, 1);
@@ -1153,7 +1325,7 @@ function handleCreate(body) {
   }
   if (kind === 'tutorial') {
     const game = createGame('solo', 'tutorial');
-    const me = makePlayer(name, false, null, icon, body.photo); // チュートリアルにはスキルを出さない
+    const me = makePlayer(name, false, null, icon, body.photo); // チュートリアルにはスキル・アーティファクトを出さない
     game.players.push(me); game.hostId = me.id;
     const dummy = addCpu(game);
     if (dummy) dummy.name = '練習相手';
@@ -1162,7 +1334,7 @@ function handleCreate(body) {
   }
   if (kind === 'room') {
     const game = createGame(body.mode === 'team' ? 'team' : 'solo', 'room');
-    const me = makePlayer(name, false, game.mode === 'team' ? 0 : null, icon, body.photo, body.skills);
+    const me = makePlayer(name, false, game.mode === 'team' ? 0 : null, icon, body.photo, body.skills, body.artifact);
     game.players.push(me); game.hostId = me.id;
     return { game, me };
   }
@@ -1238,6 +1410,7 @@ function handleAction(game, me, body) {
       return null;
     }
     case 'play': return playCard(game, me, Number(body.cardUid), body.targetId || null, now);
+    case 'artifact': return useArtifact(game, me, body.targetId || null, now);
     case 'defend': {
       if (game.status !== 'playing' || !me.alive) return '今は防御できません';
       return useArmor(game, me, Number(body.cardUid));
@@ -1248,8 +1421,15 @@ function handleAction(game, me, body) {
         return '今はガイドの指示どおりに動いてみよう';
       }
       if (!gaugeReady(me, now)) return '行動ゲージが溜まっていません';
-      if (!removeFromHand(me, Number(body.cardUid))) return 'そのカードがありません';
+      const discarded = removeFromHand(me, Number(body.cardUid));
+      if (!discarded) return 'そのカードがありません';
       consumeGauge(me, now);
+      // 引き直しの札: 捨てたカードと同じカテゴリが出やすくなる（通常カードのみ）
+      const discardedDef = CARD_BY_ID.get(discarded.defId);
+      const slot = me.hand.findIndex(c => !c);
+      if (slot >= 0 && game.kind !== 'tutorial' && discardedDef && ['weapon', 'armor', 'heal', 'miracle'].includes(discardedDef.type)) {
+        me.hand[slot] = drawForPlayer(me, { sameType: discardedDef.type });
+      }
       refillHand(me);
       if (game.kind === 'tutorial' && game.tutorial && game.tutorial.step === 4) game.tutorial.step = 5;
       return null;
@@ -1310,7 +1490,7 @@ function startMatch(mode, entries, now) {
   const game = createGame(mode, 'match');
   entries.forEach((entry, i) => {
     const team = mode === 'team' ? i % 2 : null; // チームは自動振り分け（交互）
-    const p = makePlayer(entry.name, false, team, entry.icon, entry.photo, entry.skills);
+    const p = makePlayer(entry.name, false, team, entry.icon, entry.photo, entry.skills, entry.artifact);
     p.token = entry.token; // キュー登録時のトークンをそのまま使う
     game.players.push(p);
     entry.matchedCode = game.code;
@@ -1369,7 +1549,7 @@ function joinMatchQueue(body, now) {
   const entry = {
     queueId: rid(), clientId, attemptId, token: rtoken(),
     name: cleanName(body.name), icon: cleanIcon(body.icon), photo: body.photo || null,
-    skills: cleanSkills(body.skills),
+    skills: cleanSkills(body.skills), artifact: cleanArtifact(body.artifact),
     mode, joinedAt: now, lastSeenAt: now,
     matchedCode: null, matchedPlayerId: null, matchedAt: 0,
   };
@@ -1541,7 +1721,7 @@ async function handleApi(req, res, url) {
     if (game.players.length >= MAX_PLAYERS) return sendJson(res, 409, { error: '満員です' });
     let team = null;
     if (game.mode === 'team') { const [r, b] = teamCounts(game); team = r <= b ? 0 : 1; }
-    const me = makePlayer(cleanName(body.name), false, team, body.icon, body.photo, body.skills);
+    const me = makePlayer(cleanName(body.name), false, team, body.icon, body.photo, body.skills, body.artifact);
     game.players.push(me);
     game.updatedAt = Date.now();
     return sendJson(res, 200, { code: game.code, playerId: me.id, token: me.token, snapshot: snapshot(game, me) });
@@ -1631,6 +1811,7 @@ if (require.main === module) {
 // テスト用（npm test のユニット検証から使う）
 module.exports = {
   CARDS, SKILLS, SKILL_DROP_RATE, cleanSkills, drawForPlayer, refillHand, playSkill,
+  ARTIFACTS, ARTIFACT_BY_ID, cleanArtifact, useArtifact,
   GAUGE_MS, IMPACT_MS, FREEZE_MS, AMBUSH_MS, AMBUSH_IMPACT_MS,
   GOD_MS, GOD_GAUGE_MS, OMNISCIENT_CHANCE, MAX_HP, MIN_MAX_HP,
   CHAT_MAX_LEN, CHAT_HISTORY, CHAT_INTERVAL_MS, CHAT_STAMPS, MATCH_SIZE,

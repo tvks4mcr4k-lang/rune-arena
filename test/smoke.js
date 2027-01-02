@@ -52,13 +52,18 @@ async function main() {
     check('バトル配置は敵→選択行→手札',
       top.text.indexOf('id="enemies"') < top.text.indexOf('id="selection-status"') &&
       top.text.indexOf('id="selection-status"') < top.text.indexOf('id="hand"'));
-    check('アセット参照がv46', top.text.includes('/style.css?v=46') && top.text.includes('/app.js?v=46'));
+    check('アセット参照がv47', top.text.includes('/style.css?v=47') && top.text.includes('/app.js?v=47'));
     check('AdSenseコード埋め込み', top.text.includes('pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6159065292228455'));
     const adsTxt = await req('GET', '/ads.txt');
     check('ads.txt配信', adsTxt.status === 200 && adsTxt.text.trim() === 'google.com, pub-6159065292228455, DIRECT, f08c47fec0942fa0' && /text\/plain/.test(adsTxt.headers.get('content-type') || ''));
     check('バージョン表記要素あり', top.text.includes('id="game-version"'));
     check('ホームにお知らせボタンとパネル', top.text.includes('id="btn-news"') &&
       top.text.includes('id="news-panel"') && top.text.includes('id="news-list"'));
+    check('ホームにアーティファクトボタンとパネル', top.text.includes('id="btn-artifacts"') &&
+      top.text.includes('id="artifact-panel"') && top.text.includes('id="artifact-list"') &&
+      top.text.includes('id="artifact-bar"'));
+    check('ホームにルーン歴史書ボタンとパネル', top.text.includes('id="btn-history"') &&
+      top.text.includes('id="history-panel"') && top.text.includes('id="history-list"'));
     check('ホームにコード入力ボタンとパネル', top.text.includes('id="btn-code"') &&
       top.text.includes('id="code-panel"') && top.text.includes('id="code-redeem-input"') &&
       top.text.includes('id="btn-code-redeem"'));
@@ -80,7 +85,7 @@ async function main() {
     check('sw.js 200', sw.status === 200);
     check('sw.js Content-Type javascript', /javascript/.test(sw.headers.get('content-type') || ''));
     check('sw.js は /api/ をキャッシュしない', sw.text.includes("startsWith('/api/')"));
-    check('sw.js バージョン付きキャッシュ', sw.text.includes("rune-arena-v46") && sw.text.includes('?v=46'));
+    check('sw.js バージョン付きキャッシュ', sw.text.includes("rune-arena-v47") && sw.text.includes('?v=47'));
 
     // CORS（itch.io等の別オリジン埋め込み対応）
     const pre = await fetch(BASE + '/api/create', { method: 'OPTIONS', headers: { Origin: 'https://html-classic.itch.zone', 'Access-Control-Request-Method': 'POST', 'Access-Control-Request-Headers': 'content-type,x-player-token' } });
@@ -91,7 +96,7 @@ async function main() {
     const corsGet = await fetch(BASE + '/api/state?code=XXXX', { headers: { Origin: 'https://html-classic.itch.zone' } });
     check('API応答にCORSヘッダー', corsGet.headers.get('access-control-allow-origin') === '*');
 
-    const css = await req('GET', '/style.css?v=46');
+    const css = await req('GET', '/style.css?v=47');
     check('#appがスクロール領域（iframe内スクロール対応）',
       /#app\{[^}]*height:100dvh;overflow-y:auto/.test(css.text) &&
       css.text.includes('-webkit-overflow-scrolling:touch'));
@@ -102,8 +107,11 @@ async function main() {
       css.text.includes('.card.type-god'));
     check('バトル時は#appスクロール固定',
       /#app:has\(#screen-battle:not\(\.hidden\)\)\{[^}]*overflow:hidden/.test(css.text));
-    const appJs = await req('GET', '/app.js?v=46');
-    check('バージョン表記v1.29.1とお知らせ内容', appJs.text.includes("GAME_VERSION = 'v1.29.1'") &&
+    const appJs = await req('GET', '/app.js?v=47');
+    check('バージョン表記v1.30.0とお知らせ内容', appJs.text.includes("GAME_VERSION = 'v1.30.0'") &&
+      appJs.text.includes('v1.30.0') && appJs.text.includes('アーティファクトを追加') && appJs.text.includes('17種') &&
+      appJs.text.includes('ルーン歴史書') && appJs.text.includes('第一章') && appJs.text.includes('2026-12-30') &&
+      appJs.text.includes('アリーナの誕生') && appJs.text.includes('const HISTORY') &&
       appJs.text.includes('v1.29.1') && appJs.text.includes('退化') && appJs.text.includes('2.25%') && appJs.text.includes('各3.45%') &&
       appJs.text.includes('v1.29.0') && appJs.text.includes('結果画像の共有を追加') &&
       appJs.text.includes('v1.28.2') && appJs.text.includes('結果共有を修正') && appJs.text.includes('100＋5×現在レベル') &&
@@ -120,7 +128,7 @@ async function main() {
       (appJs.text.match(/REDEEM_CODES = \[([^\]]+)\]/) || [])[1].split(',').length === 3 &&
       appJs.text.includes("lsGet('ra-codes-used'") && appJs.text.includes('このコードは使用済みです'));
     check('ガチャは所持数のみ・編成は所持スキルだけ表示',
-      appJs.text.includes("$('gacha-owned').textContent = `所持スキル ${ownedSkills.length} / ${SKILL_CATALOG.length}`;") &&
+      appJs.text.includes('所持スキル ${ownedSkills.length}') && appJs.text.includes('所持アーティファクト ${ownedArtifacts.length}') &&
       !appJs.text.includes("$('gacha-owned').innerHTML = SKILL_CATALOG") &&
       appJs.text.includes('SKILL_CATALOG.filter(sk => ownedSkills.includes(sk.id))') &&
       appJs.text.includes('まだスキルを持っていません'));
@@ -1173,10 +1181,146 @@ async function main() {
     eng.resolveImpacts(ng, nt + 10000);
     check('破壊の限りで全体15ダメージ', nB.hp === 35 && nC.hp === 35);
 
-    // チュートリアルにはスキルを出さない
-    const tutSkill = eng.handleCreate({ kind: 'tutorial', name: '新人3', skills: ['s01'] });
+    console.log('[アーティファクト（ユニット）]');
+    check('アーティファクト17種（パッシブ10・アクティブ7）',
+      eng.ARTIFACTS.length === 17 &&
+      eng.ARTIFACTS.filter(a => a.kind === 'passive').length === 10 &&
+      eng.ARTIFACTS.filter(a => a.kind === 'active').length === 7 &&
+      [1, 2, 3].map(r => eng.ARTIFACTS.filter(a => a.rarity === r).length).join(',') === '6,7,4');
+    check('アーティファクト検証（不正IDはnull）',
+      eng.cleanArtifact('art11') === 'art11' && eng.cleanArtifact('xxx') === null && eng.cleanArtifact(['art11']) === null);
+    check('CPUにはアーティファクトなし',
+      eng.makePlayer('CPU', true, null, null, null, [], 'art11').artifact === null);
+    check('ガチャ排出プールにアーティファクト混在・重複25ルーン',
+      appJs.text.includes('ARTIFACT_CATALOG.filter(a => a.rarity === rarity)') &&
+      appJs.text.includes("lsGet('ra-artifacts-owned'") && appJs.text.includes("lsGet('ra-artifact-equipped'") &&
+      appJs.text.includes('アーティファクト「${sk.name}」を入手'));
+    check('EXP・ルーンのアーティファクト効果（宝珠1.5倍・大賢者2倍・羽根+10）',
+      appJs.text.includes("artId === 'art01'") && appJs.text.includes('expAmount = Math.floor(expAmount * 1.5)') &&
+      appJs.text.includes("artId === 'art02'") && appJs.text.includes('expAmount = expAmount * 2') &&
+      appJs.text.includes("artId === 'art03'") && appJs.text.includes('amount += 10'));
+    {
+      // 出現率アップは相対倍率（武器庫の鍵: 武器の重み×1.2。乱数を境界に置いて確認）
+      const keyP = eng.makePlayer('KEY', false, null, null, null, [], 'art04');
+      const plainP = eng.makePlayer('PLAIN', false, null);
+      const origR = Math.random;
+      // 通常: 武器合計350/1000。鍵あり: 武器420/(1000+70)=約39.3%。境界の36%では通常は防具、鍵ありは武器
+      let seq = [0.99, 0.36]; // 1回目=隠し判定を外す、2回目=抽選位置
+      Math.random = () => seq.shift();
+      const withKey = eng.drawForPlayer(keyP);
+      seq = [0.99, 0.36];
+      Math.random = () => seq.shift();
+      const plain = eng.drawForPlayer(plainP);
+      Math.random = origR;
+      const typeOf = (c) => eng.CARDS.find(x => x.id === c.defId).type;
+      check('武器庫の鍵で武器が出やすくなる（相対倍率）', typeOf(withKey) === 'weapon' && typeOf(plain) === 'armor');
+      // 幸運のコイン: 隠し0.05%×1.25=0.0625%。0.06%の乱数では通常出ず、コインでは出る
+      const coinP = eng.makePlayer('COIN', false, null, null, null, [], 'art08');
+      Math.random = () => 0.0006;
+      const coinDraw = eng.drawForPlayer(coinP);
+      const plainDraw = eng.drawForPlayer(plainP);
+      Math.random = origR;
+      check('幸運のコインで隠しカード率+25%', coinDraw.defId === 'x01' && plainDraw.defId !== 'x01');
+      // 魔術士の文字: スキルドロップ率×1.15（★1 3%→3.45%。3.2%の乱数で通常出ず、文字では出る）
+      const mageP = eng.makePlayer('MAGE', false, null, null, null, ['s01'], 'art09');
+      const skillP = eng.makePlayer('SK', false, null, null, null, ['s01']);
+      Math.random = () => 0.032;
+      const mageDraw = eng.drawForPlayer(mageP);
+      seq = [0.032, 0.99, 0.5];
+      Math.random = () => seq.shift();
+      const skillDraw = eng.drawForPlayer(skillP);
+      Math.random = origR;
+      check('魔術士の文字でスキルドロップ率+15%', mageDraw.defId === 's01' && skillDraw.defId !== 's01');
+    }
+    const ag = eng.createGame('solo');
+    const aA = eng.makePlayer('AA', false, null, null, null, ['s01', 's11'], 'art11');
+    const aB = eng.makePlayer('AB', false, null, null, null, [], 'art13');
+    const aC = eng.makePlayer('AC', false, null);
+    ag.players.push(aA, aB, aC); ag.hostId = aA.id;
+    eng.startBattle(ag);
+    const at = Date.now();
+    // 時の砂時計＋クールダウン＋ゲージ不消費
+    const handBefore = aA.hand.map(c => c.uid).join(',');
+    aA.gaugeMs = 0; aA.gaugeUpdatedAt = at;
+    check('時の砂時計で手札全引き直し・ゲージ不消費',
+      eng.useArtifact(ag, aA, null, at) === null &&
+      aA.hand.map(c => c.uid).join(',') !== handBefore && aA.gaugeMs === 0 &&
+      aA.artifactReadyAt === at + 60000);
+    check('クールダウン中は使えない', eng.useArtifact(ag, aA, null, at + 1000) !== null);
+    check('クールダウン明けに使える', eng.useArtifact(ag, aA, null, at + 60000) === null);
+    // 望遠鏡（対象必須・味方は不可・20秒手札が見える）
+    check('望遠鏡は対象必須', eng.useArtifact(ag, aB, null, at) !== null && aB.artifactReadyAt === 0);
+    aB.artifact = 'art13';
+    check('望遠鏡で敵の手札が20秒見える（本人だけ）',
+      eng.useArtifact(ag, aB, aA.id, at) === null &&
+      eng.snapshot(ag, aB).myArtifact.spy.hand.length === 10 &&
+      eng.snapshot(ag, aB).myArtifact.spy.until === at + 20000 &&
+      eng.snapshot(ag, aA).myArtifact.spy === null);
+    // 運命のダイス
+    aC.artifact = 'art12'; aC.artifactReadyAt = 0;
+    const diceBefore = aC.hand.map(c => c.uid);
+    check('運命のダイスで1枚だけ変わる',
+      eng.useArtifact(ag, aC, null, at) === null &&
+      aC.hand.filter((c, i) => c.uid !== diceBefore[i]).length === 1 &&
+      aC.artifactReadyAt === at + 20000);
+    // 命の糧（全快時は弾く・手札1枚消費で全回復）
+    aC.artifact = 'art14'; aC.artifactReadyAt = 0; aC.hp = aC.maxHp;
+    check('命の糧は全快時は使えない（CD不消費）',
+      eng.useArtifact(ag, aC, null, at) !== null && aC.artifactReadyAt === 0);
+    aC.hp = 7;
+    const foodBefore = aC.hand.map(c => c.uid);
+    check('命の糧で手札1枚消費・全回復',
+      eng.useArtifact(ag, aC, null, at) === null && aC.hp === aC.maxHp &&
+      aC.hand.filter(Boolean).length === 10 &&
+      aC.hand.filter((c, i) => c.uid !== foodBefore[i]).length === 1);
+    // 記録者の羽根ペン（予測3枚がそのまま引かれる）
+    aC.artifact = 'art15'; aC.artifactReadyAt = 0;
+    check('羽根ペンで次に引く3枚を予測',
+      eng.useArtifact(ag, aC, null, at) === null &&
+      eng.snapshot(ag, aC).myArtifact.predictions.length === 3);
+    const predicted = eng.snapshot(ag, aC).myArtifact.predictions.slice();
+    const drawnNames = [0, 1, 2].map(() => { const c = eng.drawForPlayer(aC); const d = eng.CARDS.find(x => x.id === c.defId); return d ? d.name : '?' + c.defId; });
+    check('予測したカードがそのまま引かれる', JSON.stringify(drawnNames) === JSON.stringify(predicted) &&
+      eng.snapshot(ag, aC).myArtifact.predictions.length === 0,
+      JSON.stringify({ predicted, drawnNames, left: eng.snapshot(ag, aC).myArtifact.predictions }));
+    // ギャンブラー（HPの集合は保たれる・最大HPで頭打ち）
+    aA.hp = 10; aB.hp = 30; aC.hp = 50; aC.maxHp = 50;
+    aC.artifact = 'art16'; aC.artifactReadyAt = 0;
+    check('ギャンブラーでHP入替',
+      eng.useArtifact(ag, aC, null, at) === null &&
+      [aA.hp, aB.hp, aC.hp].sort((x, y) => x - y).join(',') === '10,30,50');
+    // 解放の呪文（編成スキル召喚・手札10枚維持）
+    aA.artifact = 'art17'; aA.artifactReadyAt = 0;
+    aA.hand = aA.hand.map((c, i) => ({ uid: 970000 + i, defId: 'w01' }));
+    check('解放の呪文で編成スキルを召喚',
+      eng.useArtifact(ag, aA, null, at) === null &&
+      aA.hand.filter(Boolean).length === 10 &&
+      aA.hand.some(c => ['s01', 's11'].includes(c.defId)));
+    const noSkillP = eng.makePlayer('NS', false, null, null, null, [], 'art17');
+    ag.players.push(noSkillP);
+    check('解放の呪文は編成スキルなしでは使えない',
+      eng.useArtifact(ag, noSkillP, null, at) !== null && noSkillP.artifactReadyAt === 0);
+    ag.players = ag.players.filter(p => p !== noSkillP);
+    // パッシブはボタンで使えない
+    aC.artifact = 'art01'; aC.artifactReadyAt = 0;
+    check('パッシブは常時発動（ボタン使用不可）', eng.useArtifact(ag, aC, null, at) !== null);
+    // 引き直しの札（捨てたカテゴリが出やすくなる: 重み3倍の境界確認）
+    {
+      const tagP = eng.makePlayer('TAG', false, null, null, null, [], 'art10');
+      const origR2 = Math.random;
+      // 武器を捨てた場合: 武器重み350×3=1050、合計1700。抽選位置50%は通常なら防具域、札ありでは武器域
+      let seq2 = [0.99, 0.5];
+      Math.random = () => seq2.shift();
+      const redrawn = eng.drawForPlayer(tagP, { sameType: 'weapon' });
+      Math.random = origR2;
+      check('引き直しの札で同カテゴリが出やすい',
+        eng.CARDS.find(x => x.id === redrawn.defId).type === 'weapon');
+    }
+
+    // チュートリアルにはスキル・アーティファクトを出さない
+    const tutSkill = eng.handleCreate({ kind: 'tutorial', name: '新人3', skills: ['s01'], artifact: 'art11' });
     const tutGame = tutSkill.game;
-    check('チュートリアルは編成を無視', tutGame.players[0].skills.length === 0);
+    check('チュートリアルは編成を無視', tutGame.players[0].skills.length === 0 && tutGame.players[0].artifact === null);
 
     console.log(`\n結果: ${passed} passed, ${failed} failed`);
     if (failed > 0) { console.log(serverLog); process.exitCode = 1; }
