@@ -2,7 +2,7 @@
 /* ルーンアリーナ クライアント（元UI再現版） */
 const $ = (id) => document.getElementById(id);
 // 表示用バージョン表記（更新時はここだけ変える）
-const GAME_VERSION = 'v1.26.1';
+const GAME_VERSION = 'v1.26.2';
 const TYPE_LABEL = { weapon: '武器', armor: '防御', heal: '回復', miracle: '奇跡', god: '神話', skill: 'スキル' };
 const AVATAR_COLORS = ['#ff5a5a', '#4ab3ff', '#ffb84a', '#b06bff', '#3ddc97', '#ff6bb5', '#4ae3e0', '#ff8a4a'];
 // プレイヤーアイコン（サーバー側と同じ許可リスト。ここに無い値は描画しない）
