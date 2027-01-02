@@ -1452,6 +1452,7 @@ const MIME = {
   '.png': 'image/png',
   '.svg': 'image/svg+xml',
   '.ico': 'image/x-icon',
+  '.txt': 'text/plain; charset=utf-8',
 };
 function sendJson(res, status, obj) {
   const body = JSON.stringify(obj);
