@@ -837,3 +837,9 @@ body:has(#screen-battle:not(.hidden)){overflow:hidden}
 .history-body{margin:6px 0 0;color:var(--dim);font-size:13.5px;font-weight:400;line-height:1.75}
 
 .skill-row .cat-icon{background:#081a42;border:2px solid currentColor;border-radius:6px;padding:5px;line-height:0;flex:none}
+
+/* ルーン指南書 */
+.news-row{flex-wrap:wrap}
+.news-row .news-btn{padding:2px 9px;font-size:12.5px;white-space:nowrap}
+.guide-points{margin:8px 0 0;padding-left:18px;color:var(--dim);font-size:13px;line-height:1.7}
+.guide-points li{margin:2px 0}

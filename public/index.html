@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ルーンアリーナ">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6159065292228455" crossorigin="anonymous"></script>
-<link rel="stylesheet" href="style.css?v=49">
+<link rel="stylesheet" href="style.css?v=50">
 </head>
 <body>
 <main id="app">
@@ -28,6 +28,7 @@
 
     <div class="news-row">
       <button id="btn-history" class="news-btn history-btn" type="button">ルーン歴史書</button>
+      <button id="btn-guide" class="news-btn" type="button">ルーン指南書</button>
       <button id="btn-news" class="news-btn" type="button">お知らせ</button>
     </div>
     <div class="level-bar">
@@ -59,6 +60,11 @@
       <h3>ルーン歴史書</h3>
       <p class="rune-panel-note">ルーンアリーナの誕生から現在までの記録。</p>
       <div id="history-list"></div>
+    </div>
+    <div id="guide-panel" class="panel rune-panel hidden">
+      <h3>ルーン指南書</h3>
+      <p class="rune-panel-note">公式攻略書。基本の立ち回りからスキル編成・アーティファクトの選び方まで。</p>
+      <div id="guide-list"></div>
     </div>
     <div id="gacha-panel" class="panel rune-panel hidden">
       <h3>ガチャ</h3>
@@ -199,6 +205,6 @@
 <div id="offline-banner" class="float-chip warn hidden">オフラインです。対戦には接続が必要です。</div>
 <div id="update-banner" class="float-chip hidden">新しいバージョンがあります <button id="update-btn" type="button">更新する</button></div>
 
-<script src="app.js?v=49"></script>
+<script src="app.js?v=50"></script>
 </body>
 </html>

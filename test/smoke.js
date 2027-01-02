@@ -52,7 +52,7 @@ async function main() {
     check('バトル配置は敵→選択行→手札',
       top.text.indexOf('id="enemies"') < top.text.indexOf('id="selection-status"') &&
       top.text.indexOf('id="selection-status"') < top.text.indexOf('id="hand"'));
-    check('アセット参照がv49・相対パス', top.text.includes('href="style.css?v=49"') && top.text.includes('src="app.js?v=49"'));
+    check('アセット参照がv50・相対パス', top.text.includes('href="style.css?v=50"') && top.text.includes('src="app.js?v=50"'));
     check('AdSenseコード埋め込み', top.text.includes('pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6159065292228455'));
     const adsTxt = await req('GET', '/ads.txt');
     check('ads.txt配信', adsTxt.status === 200 && adsTxt.text.trim() === 'google.com, pub-6159065292228455, DIRECT, f08c47fec0942fa0' && /text\/plain/.test(adsTxt.headers.get('content-type') || ''));
@@ -64,6 +64,8 @@ async function main() {
       top.text.includes('id="artifact-bar"'));
     check('ホームにルーン歴史書ボタンとパネル', top.text.includes('id="btn-history"') &&
       top.text.includes('id="history-panel"') && top.text.includes('id="history-list"'));
+    check('ホームにルーン指南書ボタンとパネル', top.text.includes('id="btn-guide"') &&
+      top.text.includes('id="guide-panel"') && top.text.includes('id="guide-list"'));
     check('ホームにコード入力ボタンとパネル', top.text.includes('id="btn-code"') &&
       top.text.includes('id="code-panel"') && top.text.includes('id="code-redeem-input"') &&
       top.text.includes('id="btn-code-redeem"'));
@@ -85,7 +87,7 @@ async function main() {
     check('sw.js 200', sw.status === 200);
     check('sw.js Content-Type javascript', /javascript/.test(sw.headers.get('content-type') || ''));
     check('sw.js は /api/ をキャッシュしない', sw.text.includes("startsWith('/api/')"));
-    check('sw.js バージョン付きキャッシュ', sw.text.includes("rune-arena-v49") && sw.text.includes('?v=49'));
+    check('sw.js バージョン付きキャッシュ', sw.text.includes("rune-arena-v50") && sw.text.includes('?v=50'));
 
     // CORS（itch.io等の別オリジン埋め込み対応）
     const pre = await fetch(BASE + '/api/create', { method: 'OPTIONS', headers: { Origin: 'https://html-classic.itch.zone', 'Access-Control-Request-Method': 'POST', 'Access-Control-Request-Headers': 'content-type,x-player-token' } });
@@ -96,7 +98,7 @@ async function main() {
     const corsGet = await fetch(BASE + '/api/state?code=XXXX', { headers: { Origin: 'https://html-classic.itch.zone' } });
     check('API応答にCORSヘッダー', corsGet.headers.get('access-control-allow-origin') === '*');
 
-    const css = await req('GET', '/style.css?v=49');
+    const css = await req('GET', '/style.css?v=50');
     check('#appがスクロール領域（iframe内スクロール対応）',
       /#app\{[^}]*height:100dvh;overflow-y:auto/.test(css.text) &&
       css.text.includes('-webkit-overflow-scrolling:touch'));
@@ -107,11 +109,12 @@ async function main() {
       css.text.includes('.card.type-god'));
     check('バトル時は#appスクロール固定',
       /#app:has\(#screen-battle:not\(\.hidden\)\)\{[^}]*overflow:hidden/.test(css.text));
-    const appJs = await req('GET', '/app.js?v=49');
-    check('バージョン表記v1.30.1とお知らせ内容', appJs.text.includes("GAME_VERSION = 'v1.30.1'") &&
-      appJs.text.includes('v1.30.1') && appJs.text.includes('ルーン歴史書を書き直し') && appJs.text.includes('プレイヤーが体験してきた') &&
+    const appJs = await req('GET', '/app.js?v=50');
+    check('バージョン表記v1.31.0とお知らせ内容', appJs.text.includes("GAME_VERSION = 'v1.31.0'") &&
+      appJs.text.includes('v1.31.0') && appJs.text.includes('ルーン指南書を追加') && appJs.text.includes('公式攻略書') &&
+      appJs.text.includes('v1.30.1') && appJs.text.includes('ルーン歴史書を書き直し') &&
       appJs.text.includes('v1.30.0') && appJs.text.includes('アーティファクトを追加') && appJs.text.includes('17種') &&
-      appJs.text.includes('ルーン歴史書') && appJs.text.includes('第一章') && appJs.text.includes('2026-12-30') &&
+      appJs.text.includes('ルーン歴史書') && appJs.text.includes('第一章') &&
       appJs.text.includes('アリーナの誕生') && appJs.text.includes('挑戦者たちの記憶で綴り直す') && appJs.text.includes('const HISTORY') &&
       appJs.text.includes('v1.29.1') && appJs.text.includes('退化') && appJs.text.includes('2.25%') && appJs.text.includes('各3.45%') &&
       appJs.text.includes('v1.29.0') && appJs.text.includes('結果画像の共有を追加') &&
@@ -121,6 +124,16 @@ async function main() {
       appJs.text.includes('const NEWS') && appJs.text.includes('v1.26.2') &&
       appJs.text.includes('進化') && appJs.text.includes('0.5%') &&
       appJs.text.includes('v1.26.1') && appJs.text.includes('新スキル15種'));
+    const historyText = appJs.text.slice(appJs.text.indexOf('const HISTORY'), appJs.text.indexOf('function renderHistory'));
+    check('歴史書に具体的な日付が無い', !/\d{4}-\d{2}-\d{2}/.test(historyText) && !historyText.includes('date:') &&
+      !appJs.text.includes('esc(e.date)'));
+    const guideText = appJs.text.slice(appJs.text.indexOf('const GUIDE'), appJs.text.indexOf('function renderGuide'));
+    check('指南書の内容（立ち回り・結界・立て直し・編成・アーティファクト）',
+      guideText.includes('基本の立ち回り') && guideText.includes('カードカテゴリ別') &&
+      guideText.includes('重ねがけ') && guideText.includes('1発だけ') &&
+      guideText.includes('攻撃より、回復と結界を優先') && guideText.includes('スキル編成の考え方') &&
+      guideText.includes('アーティファクトの選び方') && appJs.text.includes('renderGuide()'));
+    check('指南書に隠しカードが載っていない', !guideText.includes('全知全能') && !guideText.includes('唯一神'));
     check('共有はURL入り文面全体をtextで渡す（URLだけにならない）',
       appJs.text.includes("navigator.share({ title: 'ルーンアリーナ', text: full })") &&
       !appJs.text.includes('url: SHARE_URL') &&
