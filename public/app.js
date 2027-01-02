@@ -2,9 +2,13 @@
 /* ルーンアリーナ クライアント（元UI再現版） */
 const $ = (id) => document.getElementById(id);
 // 表示用バージョン表記（更新時はここだけ変える。変更のたびに上げる）
-const GAME_VERSION = 'v1.28.0';
+const GAME_VERSION = 'v1.28.1';
 // お知らせ（新しい順。更新時は先頭に追記する）
 const NEWS = [
+  {
+    date: '2027-01-02', version: 'v1.28.1', title: 'スキル表示を整理',
+    items: ['ガチャ画面のスキル全一覧を削除しました', 'スキル編成では所持スキルだけが表示されるようになりました'],
+  },
   {
     date: '2027-01-02', version: 'v1.28.0', title: 'コード入力機能を追加',
     items: ['ホーム画面の「コード入力」からコードを入力すると40ルーンもらえます（1コードにつき1回まで）', 'コードは公式YouTube動画のコメント欄で配布しています'],
@@ -298,12 +302,15 @@ function renderRuneUi() {
   $('btn-gacha-draw').textContent = `ガチャを引く（${GACHA_COST}ルーン）`;
   $('gacha-rates').textContent = '排出率：' + GACHA_RATES.map(([r, rate]) => `${stars(r)} ${rate}%`).join('／') +
     '。ダブったら25ルーンに変換。';
-  $('gacha-owned').innerHTML = SKILL_CATALOG.map(sk => skillRowHtml(sk)).join('');
+  $('gacha-owned').textContent = `所持スキル ${ownedSkills.length} / ${SKILL_CATALOG.length}`;
   $('skill-slots').innerHTML = [0, 1, 2].map(i => {
     const sk = SKILL_CATALOG.find(x => x.id === equippedSkills[i]);
     return `<span class="skill-slot${sk ? ' filled' : ''}">${sk ? `${stars(sk.rarity)} ${esc(sk.name)}` : '空き'}</span>`;
   }).join('');
-  $('skill-list').innerHTML = SKILL_CATALOG.map(sk => skillRowHtml(sk, { equip: true })).join('');
+  const ownedCatalog = SKILL_CATALOG.filter(sk => ownedSkills.includes(sk.id));
+  $('skill-list').innerHTML = ownedCatalog.length
+    ? ownedCatalog.map(sk => skillRowHtml(sk, { equip: true })).join('')
+    : '<p class="rune-panel-note">まだスキルを持っていません。ガチャで入手できます。</p>';
   document.querySelectorAll('[data-equip]').forEach(b => {
     b.onclick = () => {
       const id = b.dataset.equip;

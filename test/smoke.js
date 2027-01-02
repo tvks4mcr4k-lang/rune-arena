@@ -52,7 +52,7 @@ async function main() {
     check('バトル配置は敵→選択行→手札',
       top.text.indexOf('id="enemies"') < top.text.indexOf('id="selection-status"') &&
       top.text.indexOf('id="selection-status"') < top.text.indexOf('id="hand"'));
-    check('アセット参照がv41', top.text.includes('/style.css?v=41') && top.text.includes('/app.js?v=41'));
+    check('アセット参照がv42', top.text.includes('/style.css?v=42') && top.text.includes('/app.js?v=42'));
     check('AdSenseコード埋め込み', top.text.includes('pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6159065292228455'));
     const adsTxt = await req('GET', '/ads.txt');
     check('ads.txt配信', adsTxt.status === 200 && adsTxt.text.trim() === 'google.com, pub-6159065292228455, DIRECT, f08c47fec0942fa0' && /text\/plain/.test(adsTxt.headers.get('content-type') || ''));
@@ -80,7 +80,7 @@ async function main() {
     check('sw.js 200', sw.status === 200);
     check('sw.js Content-Type javascript', /javascript/.test(sw.headers.get('content-type') || ''));
     check('sw.js は /api/ をキャッシュしない', sw.text.includes("startsWith('/api/')"));
-    check('sw.js バージョン付きキャッシュ', sw.text.includes("rune-arena-v41") && sw.text.includes('?v=41'));
+    check('sw.js バージョン付きキャッシュ', sw.text.includes("rune-arena-v42") && sw.text.includes('?v=42'));
 
     // CORS（itch.io等の別オリジン埋め込み対応）
     const pre = await fetch(BASE + '/api/create', { method: 'OPTIONS', headers: { Origin: 'https://html-classic.itch.zone', 'Access-Control-Request-Method': 'POST', 'Access-Control-Request-Headers': 'content-type,x-player-token' } });
@@ -91,7 +91,7 @@ async function main() {
     const corsGet = await fetch(BASE + '/api/state?code=XXXX', { headers: { Origin: 'https://html-classic.itch.zone' } });
     check('API応答にCORSヘッダー', corsGet.headers.get('access-control-allow-origin') === '*');
 
-    const css = await req('GET', '/style.css?v=41');
+    const css = await req('GET', '/style.css?v=42');
     check('#appがスクロール領域（iframe内スクロール対応）',
       /#app\{[^}]*height:100dvh;overflow-y:auto/.test(css.text) &&
       css.text.includes('-webkit-overflow-scrolling:touch'));
@@ -102,8 +102,9 @@ async function main() {
       css.text.includes('.card.type-god'));
     check('バトル時は#appスクロール固定',
       /#app:has\(#screen-battle:not\(\.hidden\)\)\{[^}]*overflow:hidden/.test(css.text));
-    const appJs = await req('GET', '/app.js?v=41');
-    check('バージョン表記v1.28.0とお知らせ内容', appJs.text.includes("GAME_VERSION = 'v1.28.0'") &&
+    const appJs = await req('GET', '/app.js?v=42');
+    check('バージョン表記v1.28.1とお知らせ内容', appJs.text.includes("GAME_VERSION = 'v1.28.1'") &&
+      appJs.text.includes('v1.28.1') && appJs.text.includes('スキル表示を整理') &&
       appJs.text.includes('v1.28.0') && appJs.text.includes('コード入力機能を追加') &&
       appJs.text.includes('const NEWS') && appJs.text.includes('v1.26.2') &&
       appJs.text.includes('進化') && appJs.text.includes('0.5%') &&
@@ -111,6 +112,11 @@ async function main() {
     check('コード入力は40ルーン・3コード・使用済み管理', appJs.text.includes('REDEEM_RUNES = 40') &&
       (appJs.text.match(/REDEEM_CODES = \[([^\]]+)\]/) || [])[1].split(',').length === 3 &&
       appJs.text.includes("lsGet('ra-codes-used'") && appJs.text.includes('このコードは使用済みです'));
+    check('ガチャは所持数のみ・編成は所持スキルだけ表示',
+      appJs.text.includes("$('gacha-owned').textContent = `所持スキル ${ownedSkills.length} / ${SKILL_CATALOG.length}`;") &&
+      !appJs.text.includes("$('gacha-owned').innerHTML = SKILL_CATALOG") &&
+      appJs.text.includes('SKILL_CATALOG.filter(sk => ownedSkills.includes(sk.id))') &&
+      appJs.text.includes('まだスキルを持っていません'));
     check('カード一覧に不意打ちと新数値', appJs.text.includes('不意打ち') && appJs.text.includes('障壁6') &&
       appJs.text.includes('4秒止める') && !appJs.text.includes('障壁10') && !appJs.text.includes('6秒止める'));
     check('遊び方に結界1発破壊の説明', top.text.includes('1発で壊れます'));
