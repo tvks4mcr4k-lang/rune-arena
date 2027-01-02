@@ -64,14 +64,14 @@ const CARDS = [
   { id: 'h01', name: '回復薬',   type: 'heal',   power: 10, weight: 90, icon: '🧪', keyword: '回復10',     target: 'ally',       desc: '自分か味方を10回復。' },
   { id: 'h02', name: '大回復',   type: 'heal',   power: 18, weight: 30, icon: '❤️', keyword: '回復18',     target: 'ally',       desc: '自分か味方を18回復。' },
   { id: 'h03', name: '恵みの雨', type: 'heal',   power: 7,  weight: 30, icon: '🌧️', keyword: '全体回復',   target: 'allAllies',  effect: 'healAll', desc: '自分と味方全員を7回復。' },
-  // 奇跡 7（合計200=20%を7種でほぼ等分）
-  { id: 'm01', name: '毒',       type: 'miracle', power: 0, weight: 29, icon: '☠️', keyword: '継続2',         target: 'enemy',      effect: 'poison', desc: '敵1人を毒状態にする（5秒ごとに2ダメージ）。' },
-  { id: 'm02', name: '凍結',     type: 'miracle', power: 0, weight: 29, icon: '🧊', keyword: 'ゲージ停止', target: 'enemy',      effect: 'freeze', desc: '敵1人の行動ゲージを4秒止める。' },
-  { id: 'm03', name: '浄化',     type: 'miracle', power: 0, weight: 29, icon: '🕊️', keyword: '状態異常',   target: 'ally',       effect: 'cleanse', desc: '自分か味方の状態異常をすべて治す。' },
-  { id: 'm04', name: '結界',     type: 'miracle', power: 6, weight: 29, icon: '🔮', keyword: '障壁6',     target: 'ally',       effect: 'shield', desc: '自分か味方に障壁6（攻撃1発を最大6まで肩代わりして壊れる）。' },
-  { id: 'm05', name: '不意打ち', type: 'miracle', power: 0, weight: 28, icon: '⚡', keyword: '着弾0.8秒',  target: 'enemy',      effect: 'ambush', desc: '敵1人を不意打ち状態にする（15秒間、その相手への攻撃が0.8秒で着弾）。' },
-  { id: 'm06', name: '進化',     type: 'miracle', power: 10, weight: 28, icon: '🧬', keyword: '最大HP+10', target: 'self',       effect: 'evolve', desc: '自分の最大HP+10、現在HPも10回復。重ねがけ可。' },
-  { id: 'm07', name: '退化',     type: 'miracle', power: 10, powerLabel: '-10', weight: 28, icon: '🥀', keyword: '最大HP低下', target: 'enemy',    effect: 'devolve', desc: '敵1人の最大HP-10（現在HPが新しい最大HPを超えていたらそこまで下がる。下限10・重ねがけ可・浄化では戻らない）。' },
+  // 奇跡 7（合計200=20%。進化は0.5%=weight5、残り195を他の6種で等分=各32.5=3.25%）
+  { id: 'm01', name: '毒',       type: 'miracle', power: 0, weight: 32.5, icon: '☠️', keyword: '継続2',         target: 'enemy',      effect: 'poison', desc: '敵1人を毒状態にする（5秒ごとに2ダメージ）。' },
+  { id: 'm02', name: '凍結',     type: 'miracle', power: 0, weight: 32.5, icon: '🧊', keyword: 'ゲージ停止', target: 'enemy',      effect: 'freeze', desc: '敵1人の行動ゲージを4秒止める。' },
+  { id: 'm03', name: '浄化',     type: 'miracle', power: 0, weight: 32.5, icon: '🕊️', keyword: '状態異常',   target: 'ally',       effect: 'cleanse', desc: '自分か味方の状態異常をすべて治す。' },
+  { id: 'm04', name: '結界',     type: 'miracle', power: 6, weight: 32.5, icon: '🔮', keyword: '障壁6',     target: 'ally',       effect: 'shield', desc: '自分か味方に障壁6（攻撃1発を最大6まで肩代わりして壊れる）。' },
+  { id: 'm05', name: '不意打ち', type: 'miracle', power: 0, weight: 32.5, icon: '⚡', keyword: '着弾0.8秒',  target: 'enemy',      effect: 'ambush', desc: '敵1人を不意打ち状態にする（15秒間、その相手への攻撃が0.8秒で着弾）。' },
+  { id: 'm06', name: '進化',     type: 'miracle', power: 10, weight: 5, icon: '🧬', keyword: '最大HP+10', target: 'self',       effect: 'evolve', desc: '自分の最大HP+10、現在HPも10回復。重ねがけ可。' },
+  { id: 'm07', name: '退化',     type: 'miracle', power: 10, powerLabel: '-10', weight: 32.5, icon: '🥀', keyword: '最大HP低下', target: 'enemy',    effect: 'devolve', desc: '敵1人の最大HP-10（現在HPが新しい最大HPを超えていたらそこまで下がる。下限10・重ねがけ可・浄化では戻らない）。' },
   // スキル 15（ガチャで入手・3つまで編成・対戦中に低確率で手札にドロップ。通常抽選には入らない）
   // cat: buff/debuff/attack、rarity: 1〜3（ドロップ率 3%/2%/1%）
   { id: 's01', name: '守護',   type: 'skill', cat: 'buff',   rarity: 1, power: 12, weight: 0, icon: '🛡️', keyword: '障壁12',     target: 'self',       effect: 'skillShield', desc: 'スキル。自分に障壁12（攻撃1発を最大12まで肩代わりして壊れる）。' },

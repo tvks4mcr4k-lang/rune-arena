@@ -365,9 +365,10 @@ async function main() {
     check('カテゴリ比 武器35/防具30/回復15/奇跡20',
       byType.weapon === 350 && byType.armor === 300 && byType.heal === 150 && byType.miracle === 200,
       JSON.stringify(byType));
-    check('奇跡7種がほぼ等しい出現率',
+    check('奇跡の出現率（進化0.5%・他6種は各3.25%で等分）',
       eng.CARDS.filter(c => c.type === 'miracle').length === 7 &&
-      eng.CARDS.filter(c => c.type === 'miracle').every(c => c.weight === 28 || c.weight === 29));
+      eng.CARDS.find(c => c.id === 'm06').weight === 5 &&
+      eng.CARDS.filter(c => c.type === 'miracle' && c.id !== 'm06').every(c => c.weight === 32.5));
     check('カード総数は25種＋隠し1種＋スキル15種',
       eng.CARDS.filter(c => !c.hidden && c.type !== 'skill').length === 25 && eng.CARDS.filter(c => c.hidden).length === 1 &&
       eng.CARDS.filter(c => c.type === 'weapon').length === 8 &&
