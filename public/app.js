@@ -1,8 +1,27 @@
 'use strict';
 /* ルーンアリーナ クライアント（元UI再現版） */
 const $ = (id) => document.getElementById(id);
-// 表示用バージョン表記（更新時はここだけ変える）
-const GAME_VERSION = 'v1.26.2';
+// 表示用バージョン表記（更新時はここだけ変える。変更のたびに上げる）
+const GAME_VERSION = 'v1.26.3';
+// お知らせ（新しい順。更新時は先頭に追記する）
+const NEWS = [
+  {
+    date: '2027-01-02', version: 'v1.26.3', title: 'お知らせ機能を追加',
+    items: ['ホーム画面からアップデート内容を確認できるようになりました'],
+  },
+  {
+    date: '2027-01-02', version: 'v1.26.2', title: 'バランス調整',
+    items: ['奇跡「進化」の出現率を0.5%に調整しました（他の奇跡は各3.25%）'],
+  },
+  {
+    date: '2027-01-02', version: 'v1.26.1', title: '新スキル15種・EXPとレベル',
+    items: [
+      '新スキル15種を追加（全30種）。最高レアリティ★4が登場',
+      'EXPとレベルを導入。レベルアップでルーンがもらえます',
+      'スキルアイコンを刷新しました',
+    ],
+  },
+];
 const TYPE_LABEL = { weapon: '武器', armor: '防御', heal: '回復', miracle: '奇跡', god: '神話', skill: 'スキル' };
 const AVATAR_COLORS = ['#ff5a5a', '#4ab3ff', '#ffb84a', '#b06bff', '#3ddc97', '#ff6bb5', '#4ae3e0', '#ff8a4a'];
 // プレイヤーアイコン（サーバー側と同じ許可リスト。ここに無い値は描画しない）
@@ -74,6 +93,7 @@ const ICON_PATHS = {
   share: '<path d="M12 15V4M8 7l4-4 4 4"/><path d="M5 13v7h14v-7"/>',
   cpu: '<rect x="7" y="7" width="10" height="10" rx="1.5"/><rect x="10.2" y="10.2" width="3.6" height="3.6"/><path d="M9.5 7V4M14.5 7V4M9.5 20v-3M14.5 20v-3M7 9.5H4M7 14.5H4M20 9.5h-3M20 14.5h-3"/>',
   play: '<path d="M7 4.5l12 7.5-12 7.5z"/>',
+  bell: '<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 3h-15z"/><path d="M10 21a2.2 2.2 0 0 0 4 0"/>',
   // スキル専用アイコン（白＋カテゴリ色の2色・細線。通常カードと形が被らないよう個別に描画）
   skGuard: '<path stroke="#fff" d="M4 19v-5a8 8 0 0 1 16 0v5"/><path stroke="#fff" d="M2.5 19h19"/><path fill="currentColor" stroke="none" d="M12 8.5l2.6 3.5L12 15.5 9.4 12z"/>',
   skSpirit: '<path fill="currentColor" stroke="none" d="M12 1.5c.8 3.2-1.2 4.6-2.3 6.2C8.4 9.5 7.6 11 7.6 12.8a4.9 4.9 0 0 0 9.8 0c0-1.9-.9-3.4-2-4.9-.4 1.1-1.1 2-2.1 2.6C13.6 7.4 13 4.2 12 1.5z"/><path fill="#fff" stroke="none" d="M12 21.8s-4.6-2.9-4.6-6.2a2.7 2.7 0 0 1 4.6-1.9 2.7 2.7 0 0 1 4.6 1.9c0 3.3-4.6 6.2-4.6 6.2z"/>',
@@ -252,6 +272,12 @@ function skillRowHtml(sk, opts) {
       <span class="cat-desc">${esc(sk.desc)}</span>
     </span>${btn}
   </div>`;
+}
+function renderNews() {
+  $('news-list').innerHTML = NEWS.map(n => `<div class="news-item">
+    <div class="news-head"><span class="news-date">${esc(n.date)}</span><span class="news-version">${esc(n.version)}</span><span class="news-title">${esc(n.title)}</span></div>
+    <ul class="news-body">${n.items.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
+  </div>`).join('');
 }
 function renderRuneUi() {
   const need = expToNextLevel(myLevel);
@@ -1053,15 +1079,24 @@ renderIconPicker();
 renderCardList();
 $('btn-gacha').innerHTML = icon('rune', 18) + 'ガチャ';
 $('btn-skills').innerHTML = icon('layers', 18) + 'スキル編成';
+$('btn-news').innerHTML = icon('bell', 18) + 'お知らせ';
 $('btn-gacha').onclick = () => {
   $('gacha-panel').classList.toggle('hidden');
   $('skill-panel').classList.add('hidden');
+  $('news-panel').classList.add('hidden');
   renderRuneUi();
 };
 $('btn-skills').onclick = () => {
   $('skill-panel').classList.toggle('hidden');
   $('gacha-panel').classList.add('hidden');
+  $('news-panel').classList.add('hidden');
   renderRuneUi();
+};
+$('btn-news').onclick = () => {
+  $('news-panel').classList.toggle('hidden');
+  $('gacha-panel').classList.add('hidden');
+  $('skill-panel').classList.add('hidden');
+  renderNews();
 };
 $('btn-gacha-draw').onclick = drawGacha;
 renderRuneUi();
