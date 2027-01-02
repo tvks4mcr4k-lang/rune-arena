@@ -52,7 +52,8 @@ async function main() {
     check('バトル配置は敵→選択行→手札',
       top.text.indexOf('id="enemies"') < top.text.indexOf('id="selection-status"') &&
       top.text.indexOf('id="selection-status"') < top.text.indexOf('id="hand"'));
-    check('アセット参照がv53・相対パス', top.text.includes('href="style.css?v=53"') && top.text.includes('src="app.js?v=53"'));
+    check('アセット参照がv54・相対パス', top.text.includes('href="style.css?v=54"') && top.text.includes('src="app.js?v=54"'));
+    check('ロゴPNGが壊れていない', (() => { const m = top.text.match(/class="title-logo" src="data:image\/png;base64,([^"]+)"/); if (!m) return false; const buf = Buffer.from(m[1], 'base64'); const zlib = require('zlib'); let off = 8; const idat = []; while (off < buf.length) { const len = buf.readUInt32BE(off); const typ = buf.toString('ascii', off + 4, off + 8); if (typ === 'IDAT') idat.push(buf.slice(off + 8, off + 8 + len)); off += 12 + len; } try { zlib.inflateSync(Buffer.concat(idat)); return true; } catch { return false; } })());
     check('AdSenseコード埋め込み', top.text.includes('pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6159065292228455'));
     const adsTxt = await req('GET', '/ads.txt');
     check('ads.txt配信', adsTxt.status === 200 && adsTxt.text.trim() === 'google.com, pub-6159065292228455, DIRECT, f08c47fec0942fa0' && /text\/plain/.test(adsTxt.headers.get('content-type') || ''));
@@ -87,7 +88,7 @@ async function main() {
     check('sw.js 200', sw.status === 200);
     check('sw.js Content-Type javascript', /javascript/.test(sw.headers.get('content-type') || ''));
     check('sw.js は /api/ をキャッシュしない', sw.text.includes("startsWith('/api/')"));
-    check('sw.js バージョン付きキャッシュ', sw.text.includes("rune-arena-v53") && sw.text.includes('?v=53'));
+    check('sw.js バージョン付きキャッシュ', sw.text.includes("rune-arena-v54") && sw.text.includes('?v=54'));
 
     // CORS（itch.io等の別オリジン埋め込み対応）
     const pre = await fetch(BASE + '/api/create', { method: 'OPTIONS', headers: { Origin: 'https://html-classic.itch.zone', 'Access-Control-Request-Method': 'POST', 'Access-Control-Request-Headers': 'content-type,x-player-token' } });
@@ -98,7 +99,7 @@ async function main() {
     const corsGet = await fetch(BASE + '/api/state?code=XXXX', { headers: { Origin: 'https://html-classic.itch.zone' } });
     check('API応答にCORSヘッダー', corsGet.headers.get('access-control-allow-origin') === '*');
 
-    const css = await req('GET', '/style.css?v=53');
+    const css = await req('GET', '/style.css?v=54');
     check('#appがスクロール領域（iframe内スクロール対応）',
       /#app\{[^}]*height:100dvh;overflow-y:auto/.test(css.text) &&
       css.text.includes('-webkit-overflow-scrolling:touch'));
@@ -110,8 +111,9 @@ async function main() {
       css.text.includes('.card.type-god'));
     check('バトル時は#appスクロール固定',
       /#app:has\(#screen-battle:not\(\.hidden\)\)\{[^}]*overflow:hidden/.test(css.text));
-    const appJs = await req('GET', '/app.js?v=53');
-    check('バージョン表記v1.31.3とお知らせ内容', appJs.text.includes("GAME_VERSION = 'v1.31.3'") &&
+    const appJs = await req('GET', '/app.js?v=54');
+    check('バージョン表記v1.31.4とお知らせ内容', appJs.text.includes("GAME_VERSION = 'v1.31.4'") &&
+      appJs.text.includes('v1.31.4') && appJs.text.includes('ロゴと命の糧の表示を修正') && appJs.text.includes('紋章の輝き、取り戻す') &&
       appJs.text.includes('v1.31.3') && appJs.text.includes('命の糧') && appJs.text.includes('命の糧、代償を刻む') && appJs.text.includes('破竹') && appJs.text.includes('1.8倍') &&
       appJs.text.includes('v1.31.1') && appJs.text.includes('プレゼントコードを追加') &&
       appJs.text.includes('v1.31.0') && appJs.text.includes('ルーン指南書を追加') && appJs.text.includes('公式攻略書') &&
@@ -1293,7 +1295,7 @@ async function main() {
     eng.refillHand(aC);
     check('消費スロットは補充されない',
       aC.hand.filter(Boolean).length === 9 &&
-      eng.snapshot(ag, aC).myHand.some(c => c && c.disabled));
+      eng.snapshot(ag, aC).myHand[aC.disabledSlots[0]] === null && eng.snapshot(ag, aC).myDisabledSlots.length === 1);
     // 命の糧を10回使えば手札0枚、11回目は使えない
     {
       const foodP = eng.makePlayer('FOOD', false, null, null, null, [], 'art14');

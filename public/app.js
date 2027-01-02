@@ -2,9 +2,16 @@
 /* ルーンアリーナ クライアント（元UI再現版） */
 const $ = (id) => document.getElementById(id);
 // 表示用バージョン表記（更新時はここだけ変える。変更のたびに上げる）
-const GAME_VERSION = 'v1.31.3';
+const GAME_VERSION = 'v1.31.4';
 // お知らせ（新しい順。更新時は先頭に追記する）
 const NEWS = [
+  {
+    date: '2027-01-02', version: 'v1.31.4', title: 'ロゴと命の糧の表示を修正',
+    items: [
+      'ホーム画面のロゴが白く表示される不具合を修正しました',
+      '命の糧を使ったときに、消費したスロットとクールダウンが正しく表示されるよう修正しました',
+    ],
+  },
   {
     date: '2027-01-02', version: 'v1.31.3', title: 'アーティファクトの「消費」を修正',
     items: [
@@ -468,6 +475,8 @@ const HISTORY = [
         body: '体力を15まで削る代わりに圧倒的な攻撃力を得る★4スキル「破竹」は、勢いが少しだけ静まった。攻撃力の倍率は下がったが、行動の速さはそのまま。命を賭けて畳みかける切り札であることに変わりはない。あわせて、手札の金枠スキルカードは名前やキーワードが見切れないよう姿を整えられた。' },
       { title: '命の糧、代償を刻む',
         body: '手札のランダムな1枚を捧げて体力を全回復する宝物「命の糧」は、捧げたカードの名がはっきりと刻まれるようになった。捧げた場所は試合の終わりまで空いたままとなり、手札の上限そのものが一枚減る。一方、解放の呪文で捧げた場所にはスキルカードが宿り、手札の枚数は減らない。全回復や召喚の代償として何を差し出したのか、挑戦者はその場で確かめられる。' },
+      { title: '紋章の輝き、取り戻す',
+        body: '入口に掲げられたアリーナの紋章が、白く霞んで見えることがあった。赤と青の宝石、金のルーン印、そして RUNE ARENA の文字。その輝きは元の姿へ戻され、挑戦者を迎える門は再びはっきりと姿を現した。あわせて、命の糧で捧げた場所と、宝物が再び使えるまでの待ち時間も、戦いの最中に正しく見えるようになった。' },
       { title: '挑戦者たちの記憶で綴り直す',
         body: '歴史書は、作り手の記録ではなく、アリーナで戦ってきた挑戦者たちの目線で綴り直された。ここに残るのは、門をくぐり、カードを切り、敗れては戻ってきた者たちが見た世界である。次の章は、まだ白紙だ。新しい挑戦者が現れ、新しい一手が生まれるたび、歴史は静かに書き足されていく。' },
     ],
@@ -544,7 +553,7 @@ const GUIDE = [
         points: ['レベルやルーンを集めたい時期はEXP・ルーン系が効率的です', '攻撃的に戦いたいなら武器、守りを固めたいなら防具や回復の出現率アップを', '魔術士の文字はスキルドロップ率アップ。スキル編成を活かしたい人向けです'] },
       { title: 'アクティブはクールダウン管理が鍵',
         body: 'アクティブは試合中にボタンで使え、行動ゲージを消費しません。運命のダイス（20秒）は手札1枚の交換、時の砂時計（60秒）は手札全交換と、手札事故の救済に便利です。望遠鏡で敵の手札を見れば、攻めるか守るかの判断材料になります。命の糧は手札のランダムな1枚を消費して全回復しますが、消費したスロットは試合中ずっと使えなくなり、手札の上限が1枚減ります。解放の呪文は消費したスロットがスキルカードに置き換わるだけで、手札枚数は減りません。命の糧はクールダウン120秒と長めなので、ここぞという場面まで温存しましょう。',
-        points: ['クールダウンが短いものは序盤から回して損はありません', 'ギャンブラーは全員のHP入れ替え。自分が最下位のときの一発逆転に'] },
+        points: ['命の糧を使うと、消費したスロットは「使用不可」と表示され、ボタンにはクールダウンの残り秒数が表示されます', 'クールダウンが短いものは序盤から回して損はありません', 'ギャンブラーは全員のHP入れ替え。自分が最下位のときの一発逆転に'] },
     ],
   },
 ];
@@ -1110,7 +1119,7 @@ function isEnemy(p) {
   if (!m || p.id === m.id) return false;
   return snap.mode === 'team' ? p.team !== m.team : true;
 }
-function selectedCard() { return snap ? snap.myHand.find(c => c && c.uid === selectedCardUid) || null : null; }
+function selectedCard() { return snap && selectedCardUid != null ? snap.myHand.find(c => c && c.uid === selectedCardUid) || null : null; }
 function validTarget(card, p) {
   if (!p.alive) return false;
   // 退化は最大HPの下限（10）に達した相手には使えない
@@ -1519,7 +1528,7 @@ function renderSignature() {
       p.attackBuff, p.weaken, p.ironWall, p.undying, p.frenzyUntil, p.woundUntil,
       p.regenUntil, p.reflectWall, p.phoenix, p.sealUntil, p.decayUntil, p.curseUntil, p.bashUntil,
     ]),
-    hand: snap.myHand.map(c => (c ? (c.disabled ? 'disabled' : c.uid) : null)), // スロット位置込み
+    hand: snap.myHand.map((c, i) => (c ? (c.disabled ? 'disabled' : c.uid) : ((snap.myDisabledSlots || []).includes(i) ? 'disabled' : null))), // スロット位置込み
     pending: snap.pending.map(a => [
       a.id, a.attackerId, a.targetId, a.cardName, a.power,
       a.impactAt, a.fast, a.reduction, a.expected, a.nullified, a.defenseCount,
@@ -1855,9 +1864,10 @@ function renderBattle() {
   const handEl = $('hand');
   handEl.classList.toggle('compact', compact);
   handEl.classList.toggle('dead-hand', !!(m && !m.alive));
-  let handHtml = snap.myHand.map(c => {
-    if (!c) return `<div class="card empty">${icon('layers', 22)}補充中</div>`;
-    if (c.disabled) return `<div class="card empty disabled-slot">${icon('layers', 22)}使用不可</div>`;
+  let handHtml = snap.myHand.map((c, i) => {
+    if (c && c.disabled) return `<div class="card empty disabled-slot">${icon('layers', 22)}使用不可</div>`;
+    if (!c && (snap.myDisabledSlots || []).includes(i)) return `<div class="card empty disabled-slot">${icon('layers', 22)}使用不可</div>`;
+    if (!c || !c.name) return `<div class="card empty">${icon('layers', 22)}補充中</div>`;
     const defendReady = c.type === 'armor' && hasIncoming && m && m.alive;
     const usable = m && m.alive && (c.type === 'armor' ? hasIncoming : full);
     const isSel = selectedCardUid === c.uid;

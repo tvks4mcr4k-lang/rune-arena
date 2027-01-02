@@ -1235,7 +1235,9 @@ function snapshot(game, me, opts) {
     hostId: game.hostId, myId: me ? me.id : null,
     players: game.players.map(p => publicPlayer(game, p, now)),
     // スロット順、空きはnull。追い討ちの閾値は本人の手札にだけ含める
-    myHand: me ? me.hand.map((c, i) => (c ? { uid: c.uid, ...CARD_BY_ID.get(c.defId), ...(c.threshold != null ? { threshold: c.threshold } : {}) } : (me.disabledSlots && me.disabledSlots.includes(i) ? { uid: null, disabled: true } : null))) : [],
+    // 消費済みスロットはnullで送り、番号はmyDisabledSlotsで伝える（旧クライアントでも描画が壊れないように）
+    myHand: me ? me.hand.map((c) => (c ? { uid: c.uid, ...CARD_BY_ID.get(c.defId), ...(c.threshold != null ? { threshold: c.threshold } : {}) } : null)) : [],
+    myDisabledSlots: me && me.disabledSlots ? me.disabledSlots.slice() : [],
     pending: game.pending
       .slice().sort((a, b) => a.impactAt - b.impactAt)
       .map(a => {
