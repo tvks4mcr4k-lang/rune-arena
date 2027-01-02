@@ -52,7 +52,7 @@ async function main() {
     check('バトル配置は敵→選択行→手札',
       top.text.indexOf('id="enemies"') < top.text.indexOf('id="selection-status"') &&
       top.text.indexOf('id="selection-status"') < top.text.indexOf('id="hand"'));
-    check('アセット参照がv43', top.text.includes('/style.css?v=43') && top.text.includes('/app.js?v=43'));
+    check('アセット参照がv44', top.text.includes('/style.css?v=44') && top.text.includes('/app.js?v=44'));
     check('AdSenseコード埋め込み', top.text.includes('pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6159065292228455'));
     const adsTxt = await req('GET', '/ads.txt');
     check('ads.txt配信', adsTxt.status === 200 && adsTxt.text.trim() === 'google.com, pub-6159065292228455, DIRECT, f08c47fec0942fa0' && /text\/plain/.test(adsTxt.headers.get('content-type') || ''));
@@ -80,7 +80,7 @@ async function main() {
     check('sw.js 200', sw.status === 200);
     check('sw.js Content-Type javascript', /javascript/.test(sw.headers.get('content-type') || ''));
     check('sw.js は /api/ をキャッシュしない', sw.text.includes("startsWith('/api/')"));
-    check('sw.js バージョン付きキャッシュ', sw.text.includes("rune-arena-v43") && sw.text.includes('?v=43'));
+    check('sw.js バージョン付きキャッシュ', sw.text.includes("rune-arena-v44") && sw.text.includes('?v=44'));
 
     // CORS（itch.io等の別オリジン埋め込み対応）
     const pre = await fetch(BASE + '/api/create', { method: 'OPTIONS', headers: { Origin: 'https://html-classic.itch.zone', 'Access-Control-Request-Method': 'POST', 'Access-Control-Request-Headers': 'content-type,x-player-token' } });
@@ -91,7 +91,7 @@ async function main() {
     const corsGet = await fetch(BASE + '/api/state?code=XXXX', { headers: { Origin: 'https://html-classic.itch.zone' } });
     check('API応答にCORSヘッダー', corsGet.headers.get('access-control-allow-origin') === '*');
 
-    const css = await req('GET', '/style.css?v=43');
+    const css = await req('GET', '/style.css?v=44');
     check('#appがスクロール領域（iframe内スクロール対応）',
       /#app\{[^}]*height:100dvh;overflow-y:auto/.test(css.text) &&
       css.text.includes('-webkit-overflow-scrolling:touch'));
@@ -102,9 +102,9 @@ async function main() {
       css.text.includes('.card.type-god'));
     check('バトル時は#appスクロール固定',
       /#app:has\(#screen-battle:not\(\.hidden\)\)\{[^}]*overflow:hidden/.test(css.text));
-    const appJs = await req('GET', '/app.js?v=43');
+    const appJs = await req('GET', '/app.js?v=44');
     check('バージョン表記v1.28.2とお知らせ内容', appJs.text.includes("GAME_VERSION = 'v1.28.2'") &&
-      appJs.text.includes('v1.28.2') && appJs.text.includes('結果共有を修正') &&
+      appJs.text.includes('v1.28.2') && appJs.text.includes('結果共有を修正') && appJs.text.includes('100＋5×現在レベル') &&
       appJs.text.includes('v1.28.1') && appJs.text.includes('スキル表示を整理') &&
       appJs.text.includes('v1.28.0') && appJs.text.includes('コード入力機能を追加') &&
       appJs.text.includes('const NEWS') && appJs.text.includes('v1.26.2') &&
@@ -908,12 +908,12 @@ async function main() {
       const store = {};
       const run = new Function('lsSet', 'myLevel', 'myExp', src + '; return { expToNextLevel, gainExp, state: () => ({ myLevel, myExp }) };');
       const api = run((k, v) => { store[k] = v; }, 1, 0);
-      check('必要EXPは1000+100×レベル', api.expToNextLevel(1) === 1100 && api.expToNextLevel(2) === 1200 && api.expToNextLevel(10) === 2000);
-      let r = api.gainExp(1099);
-      check('1100未満ではレベルアップしない', r.levels === 0 && api.state().myLevel === 1 && api.state().myExp === 1099);
+      check('必要EXPは100+5×レベル', api.expToNextLevel(1) === 105 && api.expToNextLevel(2) === 110 && api.expToNextLevel(10) === 150);
+      let r = api.gainExp(104);
+      check('105未満ではレベルアップしない', r.levels === 0 && api.state().myLevel === 1 && api.state().myExp === 104);
       r = api.gainExp(61);
-      check('1100到達でLv2・超過分繰り越し・10ルーン', r.levels === 1 && r.runes === 10 && api.state().myLevel === 2 && api.state().myExp === 60);
-      r = api.gainExp(1200 + 1300);
+      check('105到達でLv2・超過分繰り越し・10ルーン', r.levels === 1 && r.runes === 10 && api.state().myLevel === 2 && api.state().myExp === 60);
+      r = api.gainExp(110 + 115);
       check('複数レベルアップとルーン加算', r.levels === 2 && r.runes === 20 && api.state().myLevel === 4 && api.state().myExp === 60);
       check('レベル/EXPをlocalStorageに保存', store['ra-level'] === 4 && store['ra-exp'] === 60);
     }

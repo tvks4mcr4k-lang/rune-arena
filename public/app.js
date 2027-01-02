@@ -6,8 +6,8 @@ const GAME_VERSION = 'v1.28.2';
 // お知らせ（新しい順。更新時は先頭に追記する）
 const NEWS = [
   {
-    date: '2027-01-02', version: 'v1.28.2', title: '結果共有を修正',
-    items: ['結果を共有するとき、勝敗・順位とゲームURLを含む文面が共有されるようになりました'],
+    date: '2027-01-02', version: 'v1.28.2', title: '結果共有を修正・レベルアップ緩和',
+    items: ['結果を共有するとき、勝敗・順位とゲームURLを含む文面が共有されるようになりました', 'レベルアップに必要なEXPを「100＋5×現在レベル」に変更しました'],
   },
   {
     date: '2027-01-02', version: 'v1.28.1', title: 'スキル表示を整理',
@@ -251,7 +251,7 @@ let myLevel = lsGet('ra-level', 1);
 if (!Number.isInteger(myLevel) || myLevel < 1) myLevel = 1;
 let myExp = lsGet('ra-exp', 0);
 if (!Number.isInteger(myExp) || myExp < 0) myExp = 0;
-function expToNextLevel(level) { return 1000 + 100 * level; }
+function expToNextLevel(level) { return 100 + 5 * level; }
 // EXPを加算し、レベルアップ回数と獲得ルーンを返す（超過分は繰り越し）
 function gainExp(amount) {
   let levels = 0;
@@ -264,6 +264,12 @@ function gainExp(amount) {
   lsSet('ra-level', myLevel);
   lsSet('ra-exp', myExp);
   return { levels, runes: levels * 10 };
+}
+// 必要EXP引き下げ前に貯まっていたEXPが新基準を超えている場合は、読み込み時にレベルへ変換する
+if (myExp >= expToNextLevel(myLevel)) {
+  const converted = gainExp(0);
+  myRunes += converted.runes;
+  lsSet('ra-runes', myRunes);
 }
 let ownedSkills = lsGet('ra-skills-owned', []);
 if (!Array.isArray(ownedSkills)) ownedSkills = [];
