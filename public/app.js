@@ -2,9 +2,13 @@
 /* ルーンアリーナ クライアント（元UI再現版） */
 const $ = (id) => document.getElementById(id);
 // 表示用バージョン表記（更新時はここだけ変える。変更のたびに上げる）
-const GAME_VERSION = 'v1.31.0';
+const GAME_VERSION = 'v1.31.1';
 // お知らせ（新しい順。更新時は先頭に追記する）
 const NEWS = [
+  {
+    date: '2027-01-02', version: 'v1.31.1', title: 'プレゼントコードを追加',
+    items: ['新しいプレゼントコードを1つ追加しました。ホーム画面の「コード入力」から入力すると40ルーンもらえます（1コードにつき1回まで）'],
+  },
   {
     date: '2027-01-02', version: 'v1.31.0', title: 'ルーン指南書を追加',
     items: [
@@ -303,7 +307,7 @@ const ARTIFACT_KIND_LABEL = { passive: 'パッシブ', active: 'アクティブ'
 const GACHA_COST = 50;
 const GACHA_RATES = [[1, 55], [2, 30], [3, 12], [4, 3]]; // レアリティ排出率（%）
 // コード入力（公式YouTube動画のコメント欄で配布。1コードにつき40ルーン、端末ごとに1回まで）
-const REDEEM_CODES = ['Q9QQC2SE', '4TVYCJH9', 'QWQKV4VW'];
+const REDEEM_CODES = ['Q9QQC2SE', '4TVYCJH9', 'QWQKV4VW', 'T60F0WZQ'];
 const REDEEM_RUNES = 40;
 function lsGet(key, fallback) {
   try { const v = JSON.parse(localStorage.getItem(key)); return v == null ? fallback : v; }

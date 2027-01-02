@@ -52,7 +52,7 @@ async function main() {
     check('バトル配置は敵→選択行→手札',
       top.text.indexOf('id="enemies"') < top.text.indexOf('id="selection-status"') &&
       top.text.indexOf('id="selection-status"') < top.text.indexOf('id="hand"'));
-    check('アセット参照がv50・相対パス', top.text.includes('href="style.css?v=50"') && top.text.includes('src="app.js?v=50"'));
+    check('アセット参照がv51・相対パス', top.text.includes('href="style.css?v=51"') && top.text.includes('src="app.js?v=51"'));
     check('AdSenseコード埋め込み', top.text.includes('pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6159065292228455'));
     const adsTxt = await req('GET', '/ads.txt');
     check('ads.txt配信', adsTxt.status === 200 && adsTxt.text.trim() === 'google.com, pub-6159065292228455, DIRECT, f08c47fec0942fa0' && /text\/plain/.test(adsTxt.headers.get('content-type') || ''));
@@ -87,7 +87,7 @@ async function main() {
     check('sw.js 200', sw.status === 200);
     check('sw.js Content-Type javascript', /javascript/.test(sw.headers.get('content-type') || ''));
     check('sw.js は /api/ をキャッシュしない', sw.text.includes("startsWith('/api/')"));
-    check('sw.js バージョン付きキャッシュ', sw.text.includes("rune-arena-v50") && sw.text.includes('?v=50'));
+    check('sw.js バージョン付きキャッシュ', sw.text.includes("rune-arena-v51") && sw.text.includes('?v=51'));
 
     // CORS（itch.io等の別オリジン埋め込み対応）
     const pre = await fetch(BASE + '/api/create', { method: 'OPTIONS', headers: { Origin: 'https://html-classic.itch.zone', 'Access-Control-Request-Method': 'POST', 'Access-Control-Request-Headers': 'content-type,x-player-token' } });
@@ -98,7 +98,7 @@ async function main() {
     const corsGet = await fetch(BASE + '/api/state?code=XXXX', { headers: { Origin: 'https://html-classic.itch.zone' } });
     check('API応答にCORSヘッダー', corsGet.headers.get('access-control-allow-origin') === '*');
 
-    const css = await req('GET', '/style.css?v=50');
+    const css = await req('GET', '/style.css?v=51');
     check('#appがスクロール領域（iframe内スクロール対応）',
       /#app\{[^}]*height:100dvh;overflow-y:auto/.test(css.text) &&
       css.text.includes('-webkit-overflow-scrolling:touch'));
@@ -109,8 +109,9 @@ async function main() {
       css.text.includes('.card.type-god'));
     check('バトル時は#appスクロール固定',
       /#app:has\(#screen-battle:not\(\.hidden\)\)\{[^}]*overflow:hidden/.test(css.text));
-    const appJs = await req('GET', '/app.js?v=50');
-    check('バージョン表記v1.31.0とお知らせ内容', appJs.text.includes("GAME_VERSION = 'v1.31.0'") &&
+    const appJs = await req('GET', '/app.js?v=51');
+    check('バージョン表記v1.31.1とお知らせ内容', appJs.text.includes("GAME_VERSION = 'v1.31.1'") &&
+      appJs.text.includes('v1.31.1') && appJs.text.includes('プレゼントコードを追加') &&
       appJs.text.includes('v1.31.0') && appJs.text.includes('ルーン指南書を追加') && appJs.text.includes('公式攻略書') &&
       appJs.text.includes('v1.30.1') && appJs.text.includes('ルーン歴史書を書き直し') &&
       appJs.text.includes('v1.30.0') && appJs.text.includes('アーティファクトを追加') && appJs.text.includes('17種') &&
@@ -138,8 +139,8 @@ async function main() {
       appJs.text.includes("navigator.share({ title: 'ルーンアリーナ', text: full })") &&
       !appJs.text.includes('url: SHARE_URL') &&
       appJs.text.includes('人対戦で${rank}位') && appJs.text.includes('チーム戦（${total}人）'));
-    check('コード入力は40ルーン・3コード・使用済み管理', appJs.text.includes('REDEEM_RUNES = 40') &&
-      (appJs.text.match(/REDEEM_CODES = \[([^\]]+)\]/) || [])[1].split(',').length === 3 &&
+    check('コード入力は40ルーン・4コード・使用済み管理', appJs.text.includes('REDEEM_RUNES = 40') &&
+      (appJs.text.match(/REDEEM_CODES = \[([^\]]+)\]/) || [])[1].split(',').length === 4 &&
       appJs.text.includes("lsGet('ra-codes-used'") && appJs.text.includes('このコードは使用済みです'));
     check('ガチャは所持数のみ・編成は所持スキルだけ表示',
       appJs.text.includes('所持スキル ${ownedSkills.length}') && appJs.text.includes('所持アーティファクト ${ownedArtifacts.length}') &&
