@@ -52,7 +52,7 @@ async function main() {
     check('バトル配置は敵→選択行→手札',
       top.text.indexOf('id="enemies"') < top.text.indexOf('id="selection-status"') &&
       top.text.indexOf('id="selection-status"') < top.text.indexOf('id="hand"'));
-    check('アセット参照がv51・相対パス', top.text.includes('href="style.css?v=51"') && top.text.includes('src="app.js?v=51"'));
+    check('アセット参照がv52・相対パス', top.text.includes('href="style.css?v=52"') && top.text.includes('src="app.js?v=52"'));
     check('AdSenseコード埋め込み', top.text.includes('pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6159065292228455'));
     const adsTxt = await req('GET', '/ads.txt');
     check('ads.txt配信', adsTxt.status === 200 && adsTxt.text.trim() === 'google.com, pub-6159065292228455, DIRECT, f08c47fec0942fa0' && /text\/plain/.test(adsTxt.headers.get('content-type') || ''));
@@ -87,7 +87,7 @@ async function main() {
     check('sw.js 200', sw.status === 200);
     check('sw.js Content-Type javascript', /javascript/.test(sw.headers.get('content-type') || ''));
     check('sw.js は /api/ をキャッシュしない', sw.text.includes("startsWith('/api/')"));
-    check('sw.js バージョン付きキャッシュ', sw.text.includes("rune-arena-v51") && sw.text.includes('?v=51'));
+    check('sw.js バージョン付きキャッシュ', sw.text.includes("rune-arena-v52") && sw.text.includes('?v=52'));
 
     // CORS（itch.io等の別オリジン埋め込み対応）
     const pre = await fetch(BASE + '/api/create', { method: 'OPTIONS', headers: { Origin: 'https://html-classic.itch.zone', 'Access-Control-Request-Method': 'POST', 'Access-Control-Request-Headers': 'content-type,x-player-token' } });
@@ -98,19 +98,21 @@ async function main() {
     const corsGet = await fetch(BASE + '/api/state?code=XXXX', { headers: { Origin: 'https://html-classic.itch.zone' } });
     check('API応答にCORSヘッダー', corsGet.headers.get('access-control-allow-origin') === '*');
 
-    const css = await req('GET', '/style.css?v=51');
+    const css = await req('GET', '/style.css?v=52');
     check('#appがスクロール領域（iframe内スクロール対応）',
       /#app\{[^}]*height:100dvh;overflow-y:auto/.test(css.text) &&
       css.text.includes('-webkit-overflow-scrolling:touch'));
     check('カードはフラットな濃紺地+金の細枠+カテゴリ内枠', css.text.includes('border:2px solid #d9a92f') &&
       css.text.includes('.card::before') && css.text.includes('--bg:#010f35'));
+    check('スキルカード見切れ対策CSS', css.text.includes('.card.skill-card .cname') && css.text.includes('.card.skill-card .keyword') && css.text.includes('.power.word-long'));
     check('通常カードにグラデーション/グローなし（虹色の隠しカードは例外）',
       !/\.card\{[^}]*gradient/.test(css.text) && !css.text.includes('radial-gradient') &&
       css.text.includes('.card.type-god'));
     check('バトル時は#appスクロール固定',
       /#app:has\(#screen-battle:not\(\.hidden\)\)\{[^}]*overflow:hidden/.test(css.text));
-    const appJs = await req('GET', '/app.js?v=51');
-    check('バージョン表記v1.31.1とお知らせ内容', appJs.text.includes("GAME_VERSION = 'v1.31.1'") &&
+    const appJs = await req('GET', '/app.js?v=52');
+    check('バージョン表記v1.31.2とお知らせ内容', appJs.text.includes("GAME_VERSION = 'v1.31.2'") &&
+      appJs.text.includes('v1.31.2') && appJs.text.includes('破竹') && appJs.text.includes('1.8倍') && appJs.text.includes('スキルカード表示を改善') && appJs.text.includes('破竹の勢い、少し静まる') &&
       appJs.text.includes('v1.31.1') && appJs.text.includes('プレゼントコードを追加') &&
       appJs.text.includes('v1.31.0') && appJs.text.includes('ルーン指南書を追加') && appJs.text.includes('公式攻略書') &&
       appJs.text.includes('v1.30.1') && appJs.text.includes('ルーン歴史書を書き直し') &&
@@ -1172,13 +1174,13 @@ async function main() {
     check('終焉は全体12＋毒15秒',
       nB.hp === 38 && nC.hp === 38 && nB.poisonUntil === nt + 9000 + 15000);
     nB.poisonUntil = 0; nC.poisonUntil = 0;
-    // 破竹（HP15・攻撃3倍・間隔1/2）
+    // 破竹（HP15・攻撃1.8倍・間隔1/2）
     nA.hp = 40;
     nReady(nA, nt); eng.playCard(ng, nA, nGive(nA, 's28').uid, null, nt);
     check('破竹でHP15・間隔4500',
       nA.hp === 15 && eng.snapshot(ng, nA).players.find(pl => pl.id === nA.id).gaugeIntervalMs === 4500);
     nReady(nA, nt); eng.playCard(ng, nA, nGive(nA, 'w01').uid, nB.id, nt);
-    check('破竹中は武器威力3倍（剣8→24）', ng.pending.some(a => a.targetId === nB.id && a.power === 24));
+    check('破竹中は武器威力1.8倍・切り捨て（剣8→14）', ng.pending.some(a => a.targetId === nB.id && a.power === 14));
     ng.pending = []; nA.bashUntil = 0;
     // 重篤（毒・凍結・不意打ち20秒）
     nReady(nA, nt); eng.playCard(ng, nA, nGive(nA, 's29').uid, nB.id, nt);

@@ -2,9 +2,16 @@
 /* ルーンアリーナ クライアント（元UI再現版） */
 const $ = (id) => document.getElementById(id);
 // 表示用バージョン表記（更新時はここだけ変える。変更のたびに上げる）
-const GAME_VERSION = 'v1.31.1';
+const GAME_VERSION = 'v1.31.2';
 // お知らせ（新しい順。更新時は先頭に追記する）
 const NEWS = [
+  {
+    date: '2027-01-02', version: 'v1.31.2', title: 'バランス調整・スキルカード表示を改善',
+    items: [
+      '★4スキル「破竹」の攻撃力倍率を3倍から1.8倍に調整しました（小数点以下切り捨て。行動間隔1/2はそのまま）',
+      'スキルカードの名前・キーワード・アイコンが見切れないよう表示を調整しました',
+    ],
+  },
   {
     date: '2027-01-02', version: 'v1.31.1', title: 'プレゼントコードを追加',
     items: ['新しいプレゼントコードを1つ追加しました。ホーム画面の「コード入力」から入力すると40ルーンもらえます（1コードにつき1回まで）'],
@@ -278,7 +285,7 @@ const SKILL_CATALOG = [
   { id: 's25', name: '吸血撃', cat: 'attack', rarity: 2, desc: '敵1人に10ダメージ、与えたダメージ分だけ回復' },
   { id: 's26', name: '天罰', cat: 'attack', rarity: 2, desc: 'HPが最も高い敵1人に18ダメージ（着弾6秒・対象は自動）' },
   { id: 's27', name: '終焉', cat: 'attack', rarity: 3, desc: '敵全員に12ダメージ＋毒（5秒ごと2・15秒）。着弾8秒' },
-  { id: 's28', name: '破竹', cat: 'buff', rarity: 4, desc: 'HPが15になり、30秒間攻撃力3倍・行動間隔1/2' },
+  { id: 's28', name: '破竹', cat: 'buff', rarity: 4, desc: 'HPが15になり、30秒間攻撃力1.8倍・行動間隔1/2' },
   { id: 's29', name: '重篤', cat: 'debuff', rarity: 4, desc: '敵1人に毒・凍結・不意打ちを20秒間与える' },
   { id: 's30', name: '破壊の限り', cat: 'attack', rarity: 4, desc: '敵全員の手札2枚を失わせ、敵全員に15ダメージ（着弾4.5秒）' },
 ];
@@ -449,6 +456,8 @@ const HISTORY = [
         body: 'カードともスキルとも異なる宝物「アーティファクト」がアリーナに現れた。身につけられるのは一つだけ。常時力を発揮して経験やルーン、カードの引きを変えるものもあれば、戦いの中で使って手札を見直したり、敵の手札を覗いたり、体力を入れ替えたりするものもある。どの宝物を携えるかで、同じ対戦でも歩き方が変わるようになった。' },
       { title: '歴史書が開かれた',
         body: '入口の一角に、ルーン歴史書が置かれた。門が開いた日から、ルーンとスキル、宝物の登場まで。挑戦者たちが目にしてきた変化を、戦いの合間に振り返れるようになった。' },
+      { title: '破竹の勢い、少し静まる',
+        body: '体力を15まで削る代わりに圧倒的な攻撃力を得る★4スキル「破竹」は、勢いが少しだけ静まった。攻撃力の倍率は下がったが、行動の速さはそのまま。命を賭けて畳みかける切り札であることに変わりはない。あわせて、手札の金枠スキルカードは名前やキーワードが見切れないよう姿を整えられた。' },
       { title: '挑戦者たちの記憶で綴り直す',
         body: '歴史書は、作り手の記録ではなく、アリーナで戦ってきた挑戦者たちの目線で綴り直された。ここに残るのは、門をくぐり、カードを切り、敗れては戻ってきた者たちが見た世界である。次の章は、まだ白紙だ。新しい挑戦者が現れ、新しい一手が生まれるたび、歴史は静かに書き足されていく。' },
     ],
@@ -514,7 +523,7 @@ const GUIDE = [
     sections: [
       { title: '3枠は「役割」で分ける',
         body: 'スキルは3つまで編成でき、対戦中に金枠カードとして低確率で手札にドロップします（★1 3%／★2 2%／★3 1%／★4 0.5%）。高レアリティほど出にくいので、★4だけに頼る編成は安定しません。バフ・デバフ・攻撃を1つずつ、あるいは守り2・攻め1のように、役割のバランスで組むのがおすすめです。',
-        points: ['守護・鉄壁・不屈などの守り系は、HPが低い場面の保険になります', '絶望（敵全員凍結）や毒霧のような全体系は、人数が多いほど強いスキルです', '追い討ちは表示されたHP以下の相手を即脱落させられます。終盤のとどめに', '狂乱や破竹は一気に畳みかける切り札。使うタイミングで勝敗が決まります'] },
+        points: ['守護・鉄壁・不屈などの守り系は、HPが低い場面の保険になります', '絶望（敵全員凍結）や毒霧のような全体系は、人数が多いほど強いスキルです', '追い討ちは表示されたHP以下の相手を即脱落させられます。終盤のとどめに', '狂乱や破竹は一気に畳みかける切り札。破竹はHP15・攻撃力1.8倍・行動間隔1/2になる代償つきなので、使うタイミングで勝敗が決まります'] },
     ],
   },
   {
@@ -822,7 +831,7 @@ async function api(path, body, timeoutMs, tokenOverride) {
   const timer = setTimeout(() => ctrl.abort(), timeoutMs || 4000);
   let res;
   try {
-    res = await fetch(path, {
+    res = await fetch((typeof API_BASE !== 'undefined' ? API_BASE : '') + path, {
       method: body ? 'POST' : 'GET',
       headers: {
         'Content-Type': 'application/json',
@@ -1123,7 +1132,7 @@ function avatarColor(p) {
   const i = snap ? snap.players.findIndex(q => q.id === p.id) : 0;
   return AVATAR_COLORS[Math.max(0, i) % AVATAR_COLORS.length];
 }
-const ZERO_WORD = { m01: '付与', m02: '4秒', m03: '解除', m05: '15秒' }; // 進化はpower10を表示
+const ZERO_WORD = { m01: '付与', m02: '4秒', m03: '解除', m05: '15秒', s03: '無効', s04: '耐える', s05: '1秒', s07: '全体毒', s08: '凍結+毒', s09: '凍結8秒', s10: '被ダメ2倍', s17: '反射', s20: '奇跡封じ', s21: '回復半分', s22: '手札入替', s29: '三重苦' }; // 進化はpower10を表示。スキルは短い語にして見切れを防ぐ
 
 // ---------------------------------------------------------------- ホーム
 function renderCardList() {
@@ -1842,9 +1851,10 @@ function renderBattle() {
     const usable = m && m.alive && (c.type === 'armor' ? hasIncoming : full);
     const isSel = selectedCardUid === c.uid;
     const powerText = c.effect === 'execute' && c.threshold != null ? `HP≤${c.threshold}` : (c.powerLabel || c.power);
+    const zeroWord = ZERO_WORD[c.id] || c.keyword;
     const powerHtml = (c.power > 0 || c.effect === 'execute')
-      ? `<span class="power${String(powerText).length > 3 ? ' word' : ''}">${esc(powerText)}</span>`
-      : `<span class="power word">${ZERO_WORD[c.id] || c.keyword}</span>`;
+      ? `<span class="power${String(powerText).length > 3 ? ' word' : ''}${String(powerText).length > 5 ? ' word-long' : ''}">${esc(powerText)}</span>`
+      : `<span class="power word${zeroWord.length > 4 ? ' word-long' : ''}">${esc(zeroWord)}</span>`;
     // バッジは最下段の専用行に出し、カテゴリ・名前を隠さない（行高は常時確保）
     const badgeHtml = isSel
       ? '<span class="card-badge selected-badge">選択中</span>'
@@ -1855,7 +1865,7 @@ function renderBattle() {
     const tutHighlight = tStepNow != null && TUTORIAL_STEPS[tStepNow] && TUTORIAL_STEPS[tStepNow].highlight === c.type;
     return `
     <div class="card type-${c.type}${c.type === 'skill' ? ' skill-card cat-' + c.cat : ''} ${tutHighlight ? 'tutorial-highlight' : ''} ${isSel ? 'selected' : ''} ${defendReady && !isSel ? 'defend-ready' : ''} ${usable ? '' : 'notready'}" data-card="${c.uid}">
-      <div class="chip">${c.type === 'skill' ? `${runeMark(11)}${stars(c.rarity)} スキル` : TYPE_LABEL[c.type]}</div>
+      <div class="chip">${c.type === 'skill' ? `${runeMark(11)}${stars(c.rarity)}` : TYPE_LABEL[c.type]}</div>
       <div class="icon-box">${icon(cardIconName(c), compact ? 25 : 29)}</div>
       <div class="cname">${esc(c.name)}</div>
       <div class="power-row">${powerHtml}</div>

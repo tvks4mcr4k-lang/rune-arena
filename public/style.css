@@ -843,3 +843,32 @@ body:has(#screen-battle:not(.hidden)){overflow:hidden}
 .news-row .news-btn{padding:2px 9px;font-size:12.5px;white-space:nowrap}
 .guide-points{margin:8px 0 0;padding-left:18px;color:var(--dim);font-size:13px;line-height:1.7}
 .guide-points li{margin:2px 0}
+
+/* スキルカード見切れ対策（v1.31.2）: 長いチップ・名前・キーワードを枠内に収める */
+.card.skill-card{padding:5px 2px}
+.card.skill-card .chip{font-size:10px;padding:0 4px;gap:2px;letter-spacing:-.5px;max-width:calc(100% - 2px);overflow:hidden}
+.card.skill-card .chip .ic{flex:none}
+.card.skill-card .icon-box{padding:2px 6px;max-width:calc(100% - 4px)}
+.card.skill-card .cname{font-size:13px;letter-spacing:-.5px;max-width:calc(100% - 2px)}
+.card.skill-card .keyword{font-size:10.5px;letter-spacing:-.5px;height:auto;min-height:13px;line-height:1.15;white-space:normal;word-break:keep-all;max-width:calc(100% - 2px)}
+.card .power.word-long{font-size:15px;letter-spacing:-.5px;white-space:nowrap}
+#screen-battle.density-3 .card.skill-card .cname{font-size:11.5px}
+#screen-battle.density-3 .card.skill-card .keyword{font-size:9.5px}
+#screen-battle.density-3 .card .power.word-long{font-size:14px}
+#screen-battle.crowded-2.density-3 .card.skill-card .cname{font-size:11px}
+/* 編成・ガチャ結果など一覧側 */
+.skill-row{gap:8px}
+.skill-row .cat-icon{flex:none}
+.skill-row .cat-name{word-break:keep-all;overflow-wrap:anywhere}
+.skill-row .cat-desc{display:block;overflow-wrap:anywhere}
+.skill-cat{display:inline-block;white-space:nowrap}
+.skill-slot{font-size:12px;padding:8px 2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.gacha-result{overflow-wrap:anywhere;line-height:1.4}
+.card.skill-card .cname{font-size:12px;letter-spacing:-1px}
+.card.skill-card .keyword{font-size:9.5px;letter-spacing:-1px;white-space:nowrap;overflow:hidden}
+.card.skill-card .ic{width:22px;height:22px}
+.card .power{white-space:nowrap}
+.card .power.word{font-size:16px}
+.card .power.word-long{font-size:13px}
+.card.skill-card .card-badge-row{height:15px}
+.card.skill-card .keyword{font-size:9px;letter-spacing:-1.5px}

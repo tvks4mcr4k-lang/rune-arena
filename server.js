@@ -102,7 +102,7 @@ const CARDS = [
   { id: 's25', name: '吸血撃', type: 'skill', cat: 'attack', rarity: 2, power: 10, weight: 0, icon: '🧛', keyword: '与ダメ回復', target: 'enemy',      effect: 'vampire',    desc: 'スキル。敵1人に10ダメージ、与えたダメージ分だけ回復。' },
   { id: 's26', name: '天罰',   type: 'skill', cat: 'attack', rarity: 2, power: 18, weight: 0, icon: '⚖️', keyword: '最高HP狙い', target: 'auto',       effect: 'heaven', impactMs: 6000, desc: 'スキル。HPが最も高い敵1人に18ダメージ（着弾6秒・防具軽減可。対象は自動）。' },
   { id: 's27', name: '終焉',   type: 'skill', cat: 'attack', rarity: 3, power: 12, weight: 0, icon: '☠️', keyword: '全体+毒',    target: 'allEnemies', effect: 'doom', impactMs: 8000, desc: 'スキル。敵全員に12ダメージ＋毒（5秒ごと2・15秒）。着弾8秒。' },
-  { id: 's28', name: '破竹',   type: 'skill', cat: 'buff',   rarity: 4, power: 15, weight: 0, icon: '🎋', keyword: '攻撃3倍',    target: 'self',       effect: 'bash',       desc: 'スキル。HPが15になり、30秒間「破竹」状態（攻撃力3倍・行動間隔1/2）。' },
+  { id: 's28', name: '破竹',   type: 'skill', cat: 'buff',   rarity: 4, power: 15, weight: 0, icon: '🎋', keyword: '攻撃1.8倍',    target: 'self',       effect: 'bash',       desc: 'スキル。HPが15になり、30秒間「破竹」状態（攻撃力1.8倍・行動間隔1/2）。' },
   { id: 's29', name: '重篤',   type: 'skill', cat: 'debuff', rarity: 4, power: 0, weight: 0, icon: '🏥', keyword: '三重苦20秒', target: 'enemy',      effect: 'severe',     desc: 'スキル。敵1人に毒・凍結・不意打ちを20秒間与える。' },
   { id: 's30', name: '破壊の限り', type: 'skill', cat: 'attack', rarity: 4, power: 15, weight: 0, icon: '💥', keyword: '全体+手札破壊', target: 'allEnemies', effect: 'destruction', desc: 'スキル。敵全員の手札2枚を失わせ、敵全員に15ダメージ（着弾4.5秒・防具軽減可）。' },
   // 隠しカード（カード一覧・遊び方には載せない。抽選はウェイトではなく0.05%の独立判定）
@@ -626,11 +626,15 @@ function resolveImpacts(game, now) {
   }
 }
 
-// スキル攻撃の威力: 弱体を引いてから、破竹中は3倍（割合・即脱落系には適用しない）
+// スキル攻撃の威力: 弱体を引いてから、破竹中は1.8倍（小数点以下切り捨て。割合・即脱落系には適用しない）
+const BASH_MULTIPLIER = 1.8;
+function bashPower(player, base, now) {
+  return player.bashUntil > now ? Math.floor(base * BASH_MULTIPLIER) : base;
+}
 function skillPower(player, base, now) {
   const p = Math.max(0, base - player.weaken);
   player.weaken = 0;
-  return player.bashUntil > now ? p * 3 : p;
+  return bashPower(player, p, now);
 }
 // 手札のランダムなn枚を失わせて補充する（混乱・破壊の限り）
 function loseRandomCards(game, target, n) {
@@ -741,9 +745,9 @@ function playSkill(game, player, def, target, now, card) {
       pushEvent(game, 'status', target.id, 0, '呪詛！');
       break;
     case 'chainHit': {
-      // 弱体は1発目にだけ適用。破竹の3倍は各発に適用
+      // 弱体は1発目にだけ適用。破竹の1.8倍は各発に適用
       const first = skillPower(player, def.power, now);
-      const rest = player.bashUntil > now ? def.power * 3 : def.power;
+      const rest = bashPower(player, def.power, now);
       launchAttack(game, player, target, def, first, now);
       launchAttack(game, player, target, def, rest, now);
       launchAttack(game, player, target, def, rest, now);
@@ -958,7 +962,7 @@ function playCard(game, player, cardUid, targetId, now) {
 
   if (def.type === 'weapon') {
     // 闘志（次の武器+6）と弱体（次の攻撃-6）はここで消費される
-    const power = Math.max(0, def.power + player.attackBuff - player.weaken) * (player.bashUntil > now ? 3 : 1); // 破竹中は攻撃力3倍
+    const power = bashPower(player, Math.max(0, def.power + player.attackBuff - player.weaken), now); // 破竹中は攻撃力1.8倍
     player.attackBuff = 0; player.weaken = 0;
     if (def.target === 'allEnemies') {
       for (const enemy of aliveEnemies(game, player)) launchAttack(game, player, enemy, def, power, now);
