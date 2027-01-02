@@ -710,9 +710,9 @@ body:has(#screen-battle:not(.hidden)){overflow:hidden}
 .tutorial-done-text{color:var(--dim);font-size:15px;line-height:1.6;margin:0;text-align:center}
 
 /* ルーン・ガチャ・スキル編成 */
-.rune-bar{display:flex;align-items:center;gap:8px;margin:14px 0 4px}
-.rune-balance{display:inline-flex;align-items:center;gap:6px;font-weight:900;font-size:18px;color:var(--accent);border:2px solid var(--accent);border-radius:999px;padding:5px 14px}
-.rune-btn{flex:1;min-height:40px;border:2px solid var(--accent);background:transparent;color:var(--accent);border-radius:8px;font-weight:900;font-size:15px;display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer}
+.rune-bar{display:flex;align-items:center;gap:6px;margin:14px 0 4px}
+.rune-balance{display:inline-flex;align-items:center;gap:6px;font-weight:900;font-size:18px;color:var(--accent);border:2px solid var(--accent);border-radius:999px;padding:5px 10px}
+.rune-btn{flex:1;min-width:0;white-space:nowrap;padding:2px 4px;min-height:40px;border:2px solid var(--accent);background:transparent;color:var(--accent);border-radius:8px;font-weight:900;font-size:14px;display:inline-flex;align-items:center;justify-content:center;gap:4px;cursor:pointer}
 .rune-btn:active{background:rgba(217,169,47,.18)}
 .rune-panel{margin-top:10px}
 .rune-panel-note{color:var(--dim);font-size:13px;font-weight:700;margin:6px 0}
@@ -769,3 +769,7 @@ body:has(#screen-battle:not(.hidden)){overflow:hidden}
 .levelup-line{font-size:18px}
 
 .game-version{text-align:right;color:rgba(255,255,255,.45);font-size:12px;margin:10px 2px 0}
+
+/* コード入力 */
+.code-redeem-row{display:flex;gap:8px;margin:10px 0 0}
+.code-redeem-row .code-input{flex:1;min-width:0}

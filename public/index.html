@@ -13,7 +13,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ルーンアリーナ">
-<link rel="stylesheet" href="/style.css?v=39">
+<link rel="stylesheet" href="/style.css?v=40">
 </head>
 <body>
 <main id="app">
@@ -37,6 +37,16 @@
       <span class="rune-balance" id="rune-balance"></span>
       <button id="btn-gacha" class="rune-btn" type="button">ガチャ</button>
       <button id="btn-skills" class="rune-btn" type="button">スキル編成</button>
+      <button id="btn-code" class="rune-btn" type="button">コード入力</button>
+    </div>
+    <div id="code-panel" class="panel rune-panel hidden">
+      <h3>コード入力</h3>
+      <p class="rune-panel-note">コードを入力すると40ルーンもらえます（1コードにつき1回まで）。コードは公式YouTube動画のコメント欄で配布しています。</p>
+      <div class="code-redeem-row">
+        <input id="code-redeem-input" type="text" maxlength="16" autocomplete="off" placeholder="コードを入力" class="code-input">
+        <button id="btn-code-redeem" class="join-btn" type="button">受け取る</button>
+      </div>
+      <p id="code-redeem-result" class="gacha-result"></p>
     </div>
     <div id="news-panel" class="panel rune-panel hidden">
       <h3>お知らせ</h3>
@@ -174,6 +184,6 @@
 <div id="offline-banner" class="float-chip warn hidden">オフラインです。対戦には接続が必要です。</div>
 <div id="update-banner" class="float-chip hidden">新しいバージョンがあります <button id="update-btn" type="button">更新する</button></div>
 
-<script src="/app.js?v=39"></script>
+<script src="/app.js?v=40"></script>
 </body>
 </html>

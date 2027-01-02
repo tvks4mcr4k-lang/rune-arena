@@ -2,9 +2,13 @@
 /* ルーンアリーナ クライアント（元UI再現版） */
 const $ = (id) => document.getElementById(id);
 // 表示用バージョン表記（更新時はここだけ変える。変更のたびに上げる）
-const GAME_VERSION = 'v1.27.0';
+const GAME_VERSION = 'v1.28.0';
 // お知らせ（新しい順。更新時は先頭に追記する）
 const NEWS = [
+  {
+    date: '2027-01-02', version: 'v1.28.0', title: 'コード入力機能を追加',
+    items: ['ホーム画面の「コード入力」からコードを入力すると40ルーンもらえます（1コードにつき1回まで）', 'コードは公式YouTube動画のコメント欄で配布しています'],
+  },
   {
     date: '2027-01-02', version: 'v1.27.0', title: 'お知らせ機能を追加',
     items: ['ホーム画面からアップデート内容を確認できるようになりました'],
@@ -223,6 +227,9 @@ const SKILL_CATALOG = [
 const SKILL_CAT_LABEL = { buff: 'バフ', debuff: 'デバフ', attack: '攻撃' };
 const GACHA_COST = 50;
 const GACHA_RATES = [[1, 55], [2, 30], [3, 12], [4, 3]]; // レアリティ排出率（%）
+// コード入力（公式YouTube動画のコメント欄で配布。1コードにつき40ルーン、端末ごとに1回まで）
+const REDEEM_CODES = ['Q9QQC2SE', '4TVYCJH9', 'QWQKV4VW'];
+const REDEEM_RUNES = 40;
 function lsGet(key, fallback) {
   try { const v = JSON.parse(localStorage.getItem(key)); return v == null ? fallback : v; }
   catch { return fallback; }
@@ -308,6 +315,24 @@ function renderRuneUi() {
       renderRuneUi();
     };
   });
+}
+let usedCodes = lsGet('ra-codes-used', []);
+if (!Array.isArray(usedCodes)) usedCodes = [];
+usedCodes = usedCodes.filter(c => REDEEM_CODES.includes(c));
+function redeemCode() {
+  const input = $('code-redeem-input');
+  const code = input.value.trim().toUpperCase();
+  const result = $('code-redeem-result');
+  if (!code) { result.textContent = 'コードを入力してください'; return; }
+  if (!REDEEM_CODES.includes(code)) { result.textContent = 'コードが正しくありません'; return; }
+  if (usedCodes.includes(code)) { result.textContent = 'このコードは使用済みです'; return; }
+  usedCodes.push(code);
+  lsSet('ra-codes-used', usedCodes);
+  myRunes += REDEEM_RUNES;
+  lsSet('ra-runes', myRunes);
+  input.value = '';
+  result.textContent = `${REDEEM_RUNES}ルーンを獲得しました！（残高 ${myRunes}）`;
+  renderRuneUi();
 }
 function drawGacha() {
   if (myRunes < GACHA_COST) return;
@@ -1080,24 +1105,36 @@ renderCardList();
 $('btn-gacha').innerHTML = icon('rune', 18) + 'ガチャ';
 $('btn-skills').innerHTML = icon('layers', 18) + 'スキル編成';
 $('btn-news').innerHTML = icon('bell', 18) + 'お知らせ';
+$('btn-code').innerHTML = icon('rune', 18) + 'コード入力';
 $('btn-gacha').onclick = () => {
   $('gacha-panel').classList.toggle('hidden');
   $('skill-panel').classList.add('hidden');
   $('news-panel').classList.add('hidden');
+  $('code-panel').classList.add('hidden');
   renderRuneUi();
 };
 $('btn-skills').onclick = () => {
   $('skill-panel').classList.toggle('hidden');
   $('gacha-panel').classList.add('hidden');
   $('news-panel').classList.add('hidden');
+  $('code-panel').classList.add('hidden');
   renderRuneUi();
 };
 $('btn-news').onclick = () => {
   $('news-panel').classList.toggle('hidden');
   $('gacha-panel').classList.add('hidden');
   $('skill-panel').classList.add('hidden');
+  $('code-panel').classList.add('hidden');
   renderNews();
 };
+$('btn-code').onclick = () => {
+  $('code-panel').classList.toggle('hidden');
+  $('gacha-panel').classList.add('hidden');
+  $('skill-panel').classList.add('hidden');
+  $('news-panel').classList.add('hidden');
+};
+$('btn-code-redeem').onclick = redeemCode;
+$('code-redeem-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') redeemCode(); });
 $('btn-gacha-draw').onclick = drawGacha;
 renderRuneUi();
 
