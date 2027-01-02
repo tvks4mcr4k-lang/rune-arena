@@ -52,7 +52,7 @@ async function main() {
     check('バトル配置は敵→選択行→手札',
       top.text.indexOf('id="enemies"') < top.text.indexOf('id="selection-status"') &&
       top.text.indexOf('id="selection-status"') < top.text.indexOf('id="hand"'));
-    check('アセット参照がv45', top.text.includes('/style.css?v=45') && top.text.includes('/app.js?v=45'));
+    check('アセット参照がv46', top.text.includes('/style.css?v=46') && top.text.includes('/app.js?v=46'));
     check('AdSenseコード埋め込み', top.text.includes('pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6159065292228455'));
     const adsTxt = await req('GET', '/ads.txt');
     check('ads.txt配信', adsTxt.status === 200 && adsTxt.text.trim() === 'google.com, pub-6159065292228455, DIRECT, f08c47fec0942fa0' && /text\/plain/.test(adsTxt.headers.get('content-type') || ''));
@@ -80,7 +80,7 @@ async function main() {
     check('sw.js 200', sw.status === 200);
     check('sw.js Content-Type javascript', /javascript/.test(sw.headers.get('content-type') || ''));
     check('sw.js は /api/ をキャッシュしない', sw.text.includes("startsWith('/api/')"));
-    check('sw.js バージョン付きキャッシュ', sw.text.includes("rune-arena-v45") && sw.text.includes('?v=45'));
+    check('sw.js バージョン付きキャッシュ', sw.text.includes("rune-arena-v46") && sw.text.includes('?v=46'));
 
     // CORS（itch.io等の別オリジン埋め込み対応）
     const pre = await fetch(BASE + '/api/create', { method: 'OPTIONS', headers: { Origin: 'https://html-classic.itch.zone', 'Access-Control-Request-Method': 'POST', 'Access-Control-Request-Headers': 'content-type,x-player-token' } });
@@ -91,7 +91,7 @@ async function main() {
     const corsGet = await fetch(BASE + '/api/state?code=XXXX', { headers: { Origin: 'https://html-classic.itch.zone' } });
     check('API応答にCORSヘッダー', corsGet.headers.get('access-control-allow-origin') === '*');
 
-    const css = await req('GET', '/style.css?v=45');
+    const css = await req('GET', '/style.css?v=46');
     check('#appがスクロール領域（iframe内スクロール対応）',
       /#app\{[^}]*height:100dvh;overflow-y:auto/.test(css.text) &&
       css.text.includes('-webkit-overflow-scrolling:touch'));
@@ -102,8 +102,9 @@ async function main() {
       css.text.includes('.card.type-god'));
     check('バトル時は#appスクロール固定',
       /#app:has\(#screen-battle:not\(\.hidden\)\)\{[^}]*overflow:hidden/.test(css.text));
-    const appJs = await req('GET', '/app.js?v=45');
-    check('バージョン表記v1.29.0とお知らせ内容', appJs.text.includes("GAME_VERSION = 'v1.29.0'") &&
+    const appJs = await req('GET', '/app.js?v=46');
+    check('バージョン表記v1.29.1とお知らせ内容', appJs.text.includes("GAME_VERSION = 'v1.29.1'") &&
+      appJs.text.includes('v1.29.1') && appJs.text.includes('退化') && appJs.text.includes('2.25%') && appJs.text.includes('各3.45%') &&
       appJs.text.includes('v1.29.0') && appJs.text.includes('結果画像の共有を追加') &&
       appJs.text.includes('v1.28.2') && appJs.text.includes('結果共有を修正') && appJs.text.includes('100＋5×現在レベル') &&
       appJs.text.includes('v1.28.1') && appJs.text.includes('スキル表示を整理') &&
@@ -401,10 +402,11 @@ async function main() {
     check('カテゴリ比 武器35/防具30/回復15/奇跡20',
       byType.weapon === 350 && byType.armor === 300 && byType.heal === 150 && byType.miracle === 200,
       JSON.stringify(byType));
-    check('奇跡の出現率（進化0.5%・他6種は各3.25%で等分）',
+    check('奇跡の出現率（進化0.5%・退化2.25%・他5種は各3.45%）',
       eng.CARDS.filter(c => c.type === 'miracle').length === 7 &&
       eng.CARDS.find(c => c.id === 'm06').weight === 5 &&
-      eng.CARDS.filter(c => c.type === 'miracle' && c.id !== 'm06').every(c => c.weight === 32.5));
+      eng.CARDS.find(c => c.id === 'm07').weight === 22.5 &&
+      eng.CARDS.filter(c => c.type === 'miracle' && c.id !== 'm06' && c.id !== 'm07').every(c => c.weight === 34.5));
     check('カード総数は25種＋隠し1種＋スキル15種',
       eng.CARDS.filter(c => !c.hidden && c.type !== 'skill').length === 25 && eng.CARDS.filter(c => c.hidden).length === 1 &&
       eng.CARDS.filter(c => c.type === 'weapon').length === 8 &&
