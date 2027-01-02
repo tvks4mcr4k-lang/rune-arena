@@ -876,3 +876,37 @@ body:has(#screen-battle:not(.hidden)){overflow:hidden}
 
 /* 消費済みスロット（試合中ずっと使用不可） */
 .card.disabled-slot { opacity: .45; filter: grayscale(1); }
+
+/* カードアイコン拡大・統一（v1.31.5）: 枠の高さに絵を連動させ、縮んでも縦横同じ倍率で大きく見せる */
+.card .icon-box{flex:0 1 44px;height:44px;min-height:18px;width:calc(100% - 4px);max-width:58px;padding:2px 6px}
+.card .icon-box .ic{width:auto;height:100%;aspect-ratio:1;max-height:none;flex:none}
+.card.skill-card .icon-box{padding:2px 6px;max-width:58px}
+.card.skill-card .icon-box .ic{width:auto;height:100%}
+#hand.compact .card .icon-box{flex-basis:36px;height:36px}
+#screen-battle.density-2 .card .icon-box{flex-basis:34px;height:34px;padding:1px 5px}
+#screen-battle.density-3 .card .icon-box{flex-basis:32px;height:32px;padding:1px 5px}
+#screen-battle.crowded-2 .card .icon-box{flex-basis:30px;height:30px;min-height:16px}
+#screen-battle.crowded-2.density-3 .card .icon-box{flex-basis:26px;height:26px}
+@media (max-height:720px){
+  .card .icon-box{flex-basis:32px;height:32px}
+  #screen-battle.density-2 .card .icon-box,#screen-battle.density-3 .card .icon-box{flex-basis:28px;height:28px}
+}
+@media (max-height:680px){
+  .card .icon-box{flex-basis:28px;height:28px}
+  #screen-battle.density-2 .card .icon-box,#screen-battle.density-3 .card .icon-box{flex-basis:24px;height:24px}
+}
+/* カード一覧・スキル一覧側も同じ大きさに統一 */
+.cat-row .cat-icon{padding:5px}
+.cat-row .cat-icon .ic,.skill-row .cat-icon .ic{width:32px;height:32px}
+
+/* アイコン枠を確保するため、カード内の他要素の余白を詰める */
+.card{padding:5px 3px;gap:0}
+.card .power{font-size:25px}
+.card-badge-row{height:14px}
+@media (max-height:720px){.card .power{font-size:23px}}
+@media (max-height:680px){.card .power{font-size:21px}}
+
+.card .chip{font-size:10.5px;line-height:1.35}
+.card .cname{font-size:14px;line-height:1.15}
+.card .keyword{height:12px;line-height:1.1}
+.card-badge-row{height:12px}

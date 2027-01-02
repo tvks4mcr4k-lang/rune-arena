@@ -52,7 +52,7 @@ async function main() {
     check('バトル配置は敵→選択行→手札',
       top.text.indexOf('id="enemies"') < top.text.indexOf('id="selection-status"') &&
       top.text.indexOf('id="selection-status"') < top.text.indexOf('id="hand"'));
-    check('アセット参照がv55・相対パス', top.text.includes('href="style.css?v=55"') && top.text.includes('src="app.js?v=55"'));
+    check('アセット参照がv56・相対パス', top.text.includes('href="style.css?v=56"') && top.text.includes('src="app.js?v=56"'));
     check('ロゴPNGが壊れていない', (() => { const m = top.text.match(/class="title-logo" src="data:image\/png;base64,([^"]+)"/); if (!m) return false; const buf = Buffer.from(m[1], 'base64'); const zlib = require('zlib'); let off = 8; const idat = []; while (off < buf.length) { const len = buf.readUInt32BE(off); const typ = buf.toString('ascii', off + 4, off + 8); if (typ === 'IDAT') idat.push(buf.slice(off + 8, off + 8 + len)); off += 12 + len; } try { zlib.inflateSync(Buffer.concat(idat)); return true; } catch { return false; } })());
     check('AdSenseコード埋め込み', top.text.includes('pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6159065292228455'));
     const adsTxt = await req('GET', '/ads.txt');
@@ -88,7 +88,7 @@ async function main() {
     check('sw.js 200', sw.status === 200);
     check('sw.js Content-Type javascript', /javascript/.test(sw.headers.get('content-type') || ''));
     check('sw.js は /api/ をキャッシュしない', sw.text.includes("startsWith('/api/')"));
-    check('sw.js バージョン付きキャッシュ', sw.text.includes("rune-arena-v55") && sw.text.includes('?v=55'));
+    check('sw.js バージョン付きキャッシュ', sw.text.includes("rune-arena-v56") && sw.text.includes('?v=56'));
 
     // CORS（itch.io等の別オリジン埋め込み対応）
     const pre = await fetch(BASE + '/api/create', { method: 'OPTIONS', headers: { Origin: 'https://html-classic.itch.zone', 'Access-Control-Request-Method': 'POST', 'Access-Control-Request-Headers': 'content-type,x-player-token' } });
@@ -99,22 +99,23 @@ async function main() {
     const corsGet = await fetch(BASE + '/api/state?code=XXXX', { headers: { Origin: 'https://html-classic.itch.zone' } });
     check('API応答にCORSヘッダー', corsGet.headers.get('access-control-allow-origin') === '*');
 
-    const css = await req('GET', '/style.css?v=55');
+    const css = await req('GET', '/style.css?v=56');
     check('#appがスクロール領域（iframe内スクロール対応）',
       /#app\{[^}]*height:100dvh;overflow-y:auto/.test(css.text) &&
       css.text.includes('-webkit-overflow-scrolling:touch'));
     check('カードはフラットな濃紺地+金の細枠+カテゴリ内枠', css.text.includes('border:2px solid #d9a92f') &&
       css.text.includes('.card::before') && css.text.includes('--bg:#010f35'));
     check('ホームロゴ拡大表示CSS', css.text.includes('.title-logo{width:min(800px,205vw)') && css.text.includes('height:min(250px,64vw);overflow:hidden'));
+    check('カードアイコン拡大・統一CSS', css.text.includes('.card .icon-box{flex:0 1 44px;height:44px') && css.text.includes('.card .icon-box .ic{width:auto;height:100%') && css.text.includes('.cat-row .cat-icon .ic,.skill-row .cat-icon .ic{width:32px;height:32px}'));
     check('スキルカード見切れ対策CSS', css.text.includes('.card.skill-card .cname') && css.text.includes('.card.skill-card .keyword') && css.text.includes('.power.word-long'));
     check('通常カードにグラデーション/グローなし（虹色の隠しカードは例外）',
       !/\.card\{[^}]*gradient/.test(css.text) && !css.text.includes('radial-gradient') &&
       css.text.includes('.card.type-god'));
     check('バトル時は#appスクロール固定',
       /#app:has\(#screen-battle:not\(\.hidden\)\)\{[^}]*overflow:hidden/.test(css.text));
-    const appJs = await req('GET', '/app.js?v=55');
+    const appJs = await req('GET', '/app.js?v=56');
     check('バージョン表記v1.31.5とお知らせ内容', appJs.text.includes("GAME_VERSION = 'v1.31.5'") &&
-      appJs.text.includes('v1.31.5') && appJs.text.includes('ホーム画面のロゴを大きくしました') && appJs.text.includes('門の紋章、大きく掲げられる') && appJs.text.includes('大きな紋章が挑戦者を迎えます') &&
+      appJs.text.includes('v1.31.5') && appJs.text.includes('ホーム画面のロゴを大きくしました') && appJs.text.includes('門の紋章、大きく掲げられる') && appJs.text.includes('大きな紋章が挑戦者を迎えます') && appJs.text.includes('カードアイコンを全体的に大きくし') && appJs.text.includes('カードアイコンは大きく統一表示') &&
       appJs.text.includes('v1.31.4') && appJs.text.includes('ロゴと命の糧の表示を修正') && appJs.text.includes('紋章の輝き、取り戻す') &&
       appJs.text.includes('v1.31.3') && appJs.text.includes('命の糧') && appJs.text.includes('命の糧、代償を刻む') && appJs.text.includes('破竹') && appJs.text.includes('1.8倍') &&
       appJs.text.includes('v1.31.1') && appJs.text.includes('プレゼントコードを追加') &&
