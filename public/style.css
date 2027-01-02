@@ -45,8 +45,9 @@ svg.ic{flex:none;vertical-align:-3px}
 .float-chip button{background:var(--accent);color:var(--on-accent);border:0;border-radius:var(--radius);padding:2px 12px;margin-left:6px;min-height:30px}
 
 /* ホーム */
-.title-box{background:transparent;border:0;padding:10px 16px 4px;margin:16px 0 8px;text-align:center}
-.title-logo{width:340px;max-width:92vw;height:auto;display:block;margin:0 auto}
+/* ロゴ画像は余白が大きいため、原画そのままを拡大し余白側を切り取って大きく見せる */
+.title-box{background:transparent;border:0;padding:0;margin:4px 0 2px;text-align:center;height:min(250px,64vw);overflow:hidden;display:flex;align-items:center;justify-content:center}
+.title-logo{width:min(800px,205vw);max-width:none;height:auto;display:block;flex:none}
 .title{font-size:34px;font-weight:800;margin:0;line-height:1.15;letter-spacing:.14em;color:var(--accent)}
 .subtitle{color:var(--dim);margin:6px 0 0;font-size:16px;line-height:1.45}
 .title-box .subtitle{color:var(--text);margin-top:10px;font-size:14px;letter-spacing:.14em;display:flex;align-items:center;justify-content:center;gap:10px}
